@@ -580,6 +580,35 @@ window.Hakimi.App = (function () {
     passiveEl.onmouseenter = () => showTooltip(`✦ 职业被动 · ${cls.passive.name}`, setSummary ? `激活套装：${setSummary}` : '常驻职业特性', cls.passive.desc);
     passiveEl.onmouseleave = hideTooltip;
 
+    // 5 格骑士战魂槽 & 战魂超载按钮实时刷新
+    const soul = p.soul || 0;
+    const maxSoul = p.maxSoul || 5;
+    const isFull = soul >= maxSoul;
+    const isArmed = !!p.overcharged;
+    const sgBar = $('soul-gauge-bar');
+    const ocBtn = $('btn-overcharge');
+    const hbShell = $('hotbar-shell');
+    if (sgBar && ocBtn) {
+      sgBar.classList.toggle('is-full', isFull && !isArmed);
+      sgBar.classList.toggle('is-armed', isArmed);
+      if (hbShell) hbShell.classList.toggle('is-overcharged', isArmed);
+      const pips = $('soul-pips').querySelectorAll('.soul-pip');
+      pips.forEach((el, i) => el.classList.toggle('lit', i < soul));
+      ocBtn.disabled = !isPlayerTurn || !isFull;
+      ocBtn.className = 'overcharge-btn' + (isArmed ? ' armed' : isFull ? ' ready' : '');
+      ocBtn.textContent = isArmed ? '⚡ 超载武装·出招' : isFull ? '🔥 超载 [V]' : `战魂 ${soul}/${maxSoul}`;
+      ocBtn.onclick = () => {
+        if (currentBattle) currentBattle.toggleOvercharge();
+      };
+      ocBtn.onmouseenter = () =>
+        showTooltip(
+          '🔥 骑士战魂超载 [快捷键 V]',
+          `当前战魂：${soul} / ${maxSoul}（普攻/技能 +1 · 铁壁弹反 +2 · BREAK破防 +2）`,
+          '攒满 5 魂开启后，下一次技能觉醒为【战魂超载】：伤害 ×1.65 且必定暴击 + 额外破韧 +2 + 25% 吸血 + 全技能冷却 -1！专打 Boss 破防易伤窗口！'
+        );
+      ocBtn.onmouseleave = hideTooltip;
+    }
+
     // 底部 RPG 方形技能图标热键槽
     const actionRow = $('action-buttons');
     actionRow.innerHTML = '';
@@ -1679,6 +1708,7 @@ window.Hakimi.App = (function () {
       else if (e.key === '3') currentBattle.executePlayerAction('skill', 1);
       else if (e.key === '4') currentBattle.executePlayerAction('skill', 2);
       else if (e.key.toLowerCase() === 'g') currentBattle.executePlayerAction('guard');
+      else if (e.key.toLowerCase() === 'v') currentBattle.toggleOvercharge();
       else if (e.key.toLowerCase() === 'q') currentBattle.usePotion('heal');
       else if (e.key.toLowerCase() === 'w') currentBattle.usePotion('shield');
       else if (e.key.toLowerCase() === 'e') currentBattle.usePotion('haste');

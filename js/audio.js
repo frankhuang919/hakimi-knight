@@ -442,6 +442,21 @@ window.Hakimi.Audio = (function () {
       steelClang(1568, 1.65, 320, 0.35, 0.16, -0.1, 0.03);
       subDrop(110, 44, 0.2, 0.28, -0.2);
     },
+    soulReady() {
+      // 🔥 战魂满载（5/5）：神圣高鸣和弦 + 金焰燃起！
+      [587.33, 880, 1174.66].forEach((f, i) => {
+        steelClang(f, 1.8, 160, 0.55, 0.13, (i - 1) * 0.2, i * 0.055);
+      });
+      gothicChoir(587.33, 0.8, 0.12, 0.04, sfxBus);
+    },
+    overchargeCast() {
+      // ⚡ 战魂超载爆发：双层重低音震爆 + 史诗铜管 + 大教堂圣咏！
+      subDrop(180, 24, 0.58, 0.56, 0);
+      zimmerBraaam(73.42, 0.95, 0.32, 0);
+      gothicChoir(440, 1.15, 0.18, 0.05, sfxBus);
+      whooshNoise({ dur: 0.45, fStart: 5400, fEnd: 240, q: 1.5, vol: 0.36, pan: 0 });
+      [880, 1174.66, 1760].forEach((f, i) => steelClang(f, 2.05, 480, 0.48, 0.14, (i - 1) * 0.25, i * 0.04));
+    },
     slash() {
       whooshNoise({ dur: 0.2, fStart: 4200, fEnd: 460, q: 1.7, vol: 0.28, pan: -0.2 });
       steelClang(740, 2.74, 580, 0.26, 0.17, 0.15, 0.02);

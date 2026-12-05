@@ -38,6 +38,15 @@ window.Hakimi.Renderer = (function () {
     return metalPattern;
   }
 
+  // 5 大章节动态环境边缘光与地面漫反射配色（让角色彻底融进 3A 油画场景，消除贴纸感！）
+  const CHAPTER_AMBIENT = {
+    swarm: { rim: '#9ef01a', bounce: 'rgba(130, 235, 45, 0.22)', stroke: 'rgba(14, 30, 12, 0.78)' },
+    ghost: { rim: '#72efdd', bounce: 'rgba(95, 225, 240, 0.24)', stroke: 'rgba(10, 26, 40, 0.78)' },
+    abyss: { rim: '#c77dff', bounce: 'rgba(185, 85, 255, 0.26)', stroke: 'rgba(28, 10, 44, 0.80)' },
+    blood: { rim: '#ff5c77', bounce: 'rgba(255, 72, 92, 0.26)', stroke: 'rgba(40, 9, 16, 0.80)' },
+    finale: { rim: '#ffd166', bounce: 'rgba(255, 205, 85, 0.28)', stroke: 'rgba(34, 22, 8, 0.80)' },
+  };
+
   // ---- 根据当前穿戴的 5 槽装备与独立饰品，实时合成角色纸娃娃外观数据 ----
   function buildGearVisual(runState) {
     if (!runState || !runState.equipped || !window.Hakimi.ItemIcons) return null;
@@ -76,12 +85,15 @@ window.Hakimi.Renderer = (function () {
       tier = 1,
       shield = 0,
       setAura = null,
+      chapterKey = null,
+      overcharged = false,
       style = 'knight', // 'knight' | 'swarm' | 'ghost' | 'abyss' | 'demon' | 'vampire' | 'finale'
       isMinion = false,
       isBoss = false,
       isSelected = false,
     } = opts;
 
+    const amb = chapterKey ? CHAPTER_AMBIENT[chapterKey] : null;
     const gv = style === 'knight' && !isMinion ? gearVisual : null;
     const bodyColor = gv && gv.armor ? gv.armor.palette.mid : color;
     const bodyAccent = gv && gv.armor ? gv.armor.palette.trim : (gv && gv.helmet ? gv.helmet.palette.trim : accent);
@@ -106,9 +118,18 @@ window.Hakimi.Renderer = (function () {
       ctx.restore();
     }
 
-    // 底部厚重落地接触阴影（双层 AO 投影，让角色稳稳压在石桥地面上不漂浮！）
+    // 底部厚重落地接触阴影（双层 AO 投影 + 章节桥面环境反光，让角色稳稳融进油画石桥！）
     ctx.save();
     const shY = r * 0.96 - hover;
+    if (amb) {
+      const bGrad = ctx.createRadialGradient(0, shY, r * 0.2, 0, shY, r * 1.55);
+      bGrad.addColorStop(0, amb.bounce);
+      bGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, shY, r * 1.55, r * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     const shOuter = ctx.createRadialGradient(0, shY, r * 0.12, 0, shY, r * 1.24);
     shOuter.addColorStop(0, 'rgba(0,0,0,0.82)');
     shOuter.addColorStop(0.55, 'rgba(0,0,0,0.46)');
@@ -178,6 +199,46 @@ window.Hakimi.Renderer = (function () {
         ctx.beginPath();
         ctx.arc(0, 0, r * 1.3, 0, Math.PI * 2);
         ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 🔥 骑士战魂超载就绪：周身燃起炽金白焰双旋法阵与升腾圣火粒子！
+    if (overcharged) {
+      ctx.save();
+      const pulse = 0.85 + 0.15 * Math.sin(t * 11);
+      const og = ctx.createRadialGradient(0, 0, r * 0.55, 0, 0, r * 1.82 * pulse);
+      og.addColorStop(0, 'rgba(255,248,200,0.08)');
+      og.addColorStop(0.5, 'rgba(255,190,40,0.45)');
+      og.addColorStop(0.8, 'rgba(255,95,20,0.22)');
+      og.addColorStop(1, 'rgba(255,158,0,0)');
+      ctx.fillStyle = og;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.82 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#fff3b0';
+      ctx.shadowColor = '#ff9e00';
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 2.6;
+      ctx.save();
+      ctx.rotate(t * 2.6);
+      ctx.setLineDash([14, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.38, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 上升炽金战魂火点
+      for (let i = 0; i < 8; i++) {
+        const phase = (t * 1.9 + i * 0.37) % 1;
+        const fx = Math.sin(i * 2.4 + t * 3) * r * 1.15;
+        const fy = r * 0.85 - phase * r * 2.3;
+        ctx.globalAlpha = (1 - phase) * 0.92;
+        ctx.fillStyle = i % 2 === 0 ? '#fffbeb' : '#ffd166';
+        ctx.beginPath();
+        ctx.arc(fx, fy, (1 - phase) * 4.2 + 1.2, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     }
@@ -353,14 +414,41 @@ window.Hakimi.Renderer = (function () {
         ctx.stroke();
       });
     }
+    // 章节环境边缘光（Directional Rim Light：让球体表面自然吃进月光/火盆/深渊/日食环境光！）
+    if (amb && hitFlash <= 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const rimG = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.52, 0, 0, r * 1.04);
+      rimG.addColorStop(0, 'rgba(0,0,0,0)');
+      rimG.addColorStop(0.76, 'rgba(0,0,0,0)');
+      rimG.addColorStop(1, amb.rim);
+      ctx.globalAlpha = 0.56;
+      ctx.fillStyle = rimG;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.restore();
 
-    // 柔和深棕黑手绘质感外轮廓（非生硬黑粗线）
-    ctx.strokeStyle = 'rgba(12,10,16,0.88)';
-    ctx.lineWidth = isMinion ? 1.8 : 2.2;
+    // 柔化后的章节染色外轮廓（彻底告别生硬黑粗描边贴纸感！）
+    ctx.strokeStyle = amb ? amb.stroke : 'rgba(18,14,24,0.78)';
+    ctx.lineWidth = isMinion ? 1.5 : 1.85;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
+
+    // 顶部外沿细微环境反光月牙
+    if (amb && hitFlash <= 0) {
+      ctx.save();
+      ctx.strokeStyle = amb.rim;
+      ctx.globalAlpha = 0.52;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, r - 0.6, -Math.PI * 0.88, -Math.PI * 0.16);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // 3. 真·中世纪金属骑士头盔 + 面甲内凌厉发光表情（支持装备头盔实时变材/加角/加王冠！）
     drawArmoredHelmetAndEyes(ctx, r, helmet, bodyAccent, visual, eyeColor, expression, tier, style, t, gv && gv.helmet);
@@ -1509,6 +1597,7 @@ window.Hakimi.Renderer = (function () {
         expression: m.expr || 'normal',
         facing: 1,
         t: t + idx * 0.9,
+        chapterKey: state.chapterKey,
         isMinion: true,
       });
     });
@@ -1534,6 +1623,8 @@ window.Hakimi.Renderer = (function () {
         tier: p.tier || 1,
         shield: p.shield || 0,
         setAura: p.setAura || null,
+        chapterKey: state.chapterKey,
+        overcharged: !!p.overcharged,
         weaponSwing: p.weaponSwing || 0,
         castCharge: p.castCharge || 0,
         guarding: !!p.guarding,
@@ -1563,6 +1654,7 @@ window.Hakimi.Renderer = (function () {
         style: e.style || 'demon',
         isBoss: !!e.isBoss,
         shield: e.shield || 0,
+        chapterKey: state.chapterKey,
         isSelected: idx === state.selectedEnemy && e.hp > 0,
         weaponSwing: e.weaponSwing || 0,
         castCharge: e.castCharge || 0,

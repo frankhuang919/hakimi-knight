@@ -989,3 +989,66 @@ html, body {
 }
 .lca-body { flex: 1; min-width: 0; }
 .lca-actions { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+
+/* ==================== 5 格骑士战魂槽 & 战魂超载开关 ==================== */
+.soul-gauge-bar {
+  display: flex; align-items: center; gap: 9px;
+  background: linear-gradient(180deg, rgba(18, 13, 28, 0.92), rgba(10, 7, 16, 0.88));
+  border: 1.5px solid #524269; border-radius: 99px;
+  padding: 3px 6px 3px 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.72);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.soul-gauge-bar.is-full {
+  border-color: var(--gold);
+  box-shadow: 0 0 20px rgba(255, 209, 102, 0.45);
+}
+.soul-gauge-bar.is-armed {
+  border-color: #ff9e00;
+  background: linear-gradient(180deg, rgba(66, 28, 10, 0.96), rgba(32, 12, 8, 0.94));
+  box-shadow: 0 0 26px rgba(255, 136, 0, 0.72);
+}
+.sg-label { font-size: 11px; font-weight: 900; color: #ffd166; letter-spacing: 0.5px; }
+.soul-pips { display: flex; align-items: center; gap: 6px; }
+.soul-pip {
+  width: 11px; height: 11px; transform: rotate(45deg);
+  background: #241c33; border: 1.5px solid #63537a; border-radius: 2px;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.soul-pip.lit {
+  background: linear-gradient(135deg, #fff4b8, #ff9e00);
+  border-color: #fffbeb;
+  box-shadow: 0 0 10px rgba(255, 190, 60, 0.9);
+  transform: rotate(45deg) scale(1.14);
+}
+.overcharge-btn {
+  padding: 3px 11px; border-radius: 99px; font-size: 11px; font-weight: 900;
+  font-family: inherit; cursor: pointer; border: 1.5px solid #524269;
+  background: rgba(34, 26, 48, 0.85); color: #8c80a0;
+  transition: all 0.16s;
+}
+.overcharge-btn.ready {
+  background: linear-gradient(180deg, #ffe082, #d9820b);
+  color: #1c1002; border-color: #fff4cc;
+  box-shadow: 0 0 14px rgba(255, 209, 102, 0.65);
+  animation: ocPulse 1.3s ease-in-out infinite;
+}
+.overcharge-btn.armed {
+  background: linear-gradient(180deg, #ff758f, #d00000);
+  color: #fff; border-color: #ffe082;
+  box-shadow: 0 0 18px rgba(255, 90, 30, 0.85);
+}
+.overcharge-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+@keyframes ocPulse {
+  0%, 100% { filter: brightness(1); transform: scale(1); }
+  50% { filter: brightness(1.18); transform: scale(1.04); }
+}
+
+.hotbar-shell.is-overcharged {
+  border-color: #ff9e00 !important;
+  box-shadow: 0 0 30px rgba(255, 136, 0, 0.65), inset 0 0 14px rgba(255, 180, 40, 0.22) !important;
+}
+.hotbar-shell.is-overcharged .slot-btn:not(:disabled):not(.guard-slot) {
+  border-color: #ffb703;
+  box-shadow: 0 0 12px rgba(255, 158, 0, 0.45);
+}

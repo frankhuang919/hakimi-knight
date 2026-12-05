@@ -141,9 +141,18 @@
         <div id="tt-desc" class="tt-desc"></div>
       </div>
 
-      <div class="hotbar-shell">
+      <!-- 5 格骑士战魂槽 + 战魂超载开关（居中悬浮在热键台正上方空隙，零遮挡！） -->
+      <div class="soul-gauge-bar" id="soul-gauge-bar">
+        <span class="sg-label">🔥 骑士战魂</span>
+        <div id="soul-pips" class="soul-pips">
+          <span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span>
+        </div>
+        <button id="btn-overcharge" class="overcharge-btn" disabled title="攒满 5 格战魂可开启超载（伤害×1.65必爆 · +2破韧 · 25%吸血 · 全CD-1）">🔥 战魂超载 [V]</button>
+      </div>
+
+      <div class="hotbar-shell" id="hotbar-shell">
         <div id="action-buttons" class="hotbar-skills"></div>
-        <button id="btn-guard-stance" class="slot-btn guard-slot" title="骑士架势：减伤60%+精准弹反削2点韧性+全冷却-1">
+        <button id="btn-guard-stance" class="slot-btn guard-slot" title="骑士架势：减伤60%+精准弹反削2点韧性+全冷却-1+2战魂">
           <span class="slot-key">G</span>
           <span class="slot-icon">🛡️</span>
           <span class="slot-name">铁壁弹反</span>
@@ -152,7 +161,7 @@
         <div class="hotbar-divider"></div>
         <div id="potion-buttons" class="hotbar-potions"></div>
       </div>
-      <div class="hotbar-hint">点击敌方切目标 ｜ 打空金色韧性触发【BREAK破防打断】｜ 1~4 出招 · G 铁壁弹反 · Q/W/E/R 喝药</div>
+      <div class="hotbar-hint">点击敌方切目标 ｜ 普攻/弹反/破防攒战魂，满5格按 V 触发【🔥战魂超载】｜ 1~4 出招 · G 弹反 · Q/W/E/R 喝药</div>
     </div>
 
     <!-- 电影级过场黑幕字幕 & BOSS 登场特写台词叠层（点击可跳过） -->
