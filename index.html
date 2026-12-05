@@ -3,66 +3,94 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>哈基米骑士 2.0 · 暗黑奇幻史诗回合制</title>
+  <title>哈基米骑士 · 暗黑奇幻回合制远征</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- ==================== 界面一：初始职业选择 ==================== -->
-  <section id="screen-select" class="screen">
-    <header class="hero-header">
-      <div class="hero-emblem">⚔️</div>
-      <h1>哈 基 米 骑 士</h1>
-      <p class="hero-sub">2.0 暗黑奇幻史诗重制 · 6 大真盔球体骑士 · 720 独立分叉进化树 · 18 大套装 · 15 款传说神器 · 无上限饰品</p>
-      <div class="hero-actions">
-        <button id="btn-codex-home" class="btn btn-outline">📖 进化树与神器图鉴</button>
-      </div>
-    </header>
+  <!-- ==================== 场景一：全屏 3A 角色选择祭坛 ==================== -->
+  <section id="screen-select" class="game-viewport">
+    <canvas id="select-bg-canvas" class="full-canvas"></canvas>
 
-    <div id="resume-bar" class="resume-bar hidden">
-      <span id="resume-info"></span>
-      <button id="btn-resume" class="btn btn-gold">继续远征 ▶</button>
+    <!-- 顶栏游戏标题与右上菜单 -->
+    <div class="select-topbar">
+      <div class="game-logo-box">
+        <div class="logo-crest">⚔️</div>
+        <div>
+          <h1 class="game-title">哈 基 米 骑 士</h1>
+          <div class="game-tagline">DARK MEDIEVAL TURN-BASED EXPEDITION · 720 独立进化树 · 18 套装 · 15 传说神器</div>
+        </div>
+      </div>
+      <div class="hud-icon-dock">
+        <button id="btn-resume" class="game-pill-btn gold hidden">▶ 继续上次远征</button>
+        <button id="btn-codex-home" class="game-icon-btn" title="进化树与神器图鉴">📖<span>图鉴</span></button>
+        <button id="btn-bgm-home" class="game-icon-btn" title="背景音乐开关">🎵<span>音乐</span></button>
+        <button id="btn-mute-home" class="game-icon-btn" title="总音量开关">🔊<span>音效</span></button>
+      </div>
     </div>
 
-    <div id="class-grid" class="class-grid"></div>
-  </section>
-
-  <!-- ==================== 界面二：3A 暗黑奇幻主战场 ==================== -->
-  <section id="screen-battle" class="screen hidden">
-    <header class="battle-topbar">
-      <div class="top-left">
-        <div id="hud-knight-title" class="knight-badge">重骑士（1阶）</div>
-        <div id="hud-gold" class="gold-badge">💰 50</div>
-        <div id="hud-stats" class="stats-pill">❤️145 ⚔️26 🛡️9 💥12%</div>
+    <!-- 中央：左侧祭坛大骑士展示 + 右侧暗黑锻铁职业档案卡 -->
+    <div class="select-stage">
+      <div class="hero-pedestal-zone">
+        <div class="pedestal-halo"></div>
+        <canvas id="hero-showcase-canvas" width="320" height="320"></canvas>
+        <div class="pedestal-stone"></div>
+        <div id="showcase-caption" class="showcase-caption">重骑士 · 十字军锻铁桶盔</div>
       </div>
 
-      <div class="top-center">
-        <div id="hud-chapter" class="chapter-text">第一章 · 虫族入侵</div>
-        <div id="hud-stage" class="stage-text">第 1/40 关 · 虫卵异动</div>
+      <aside class="hero-dossier">
+        <div class="dossier-header">
+          <div id="dossier-name" class="dossier-name">重骑士</div>
+          <div id="dossier-role" class="dossier-role">巨剑爆发 / 破甲斩杀</div>
+        </div>
+        <p id="dossier-desc" class="dossier-desc"></p>
+        <div id="dossier-stats" class="dossier-stats"></div>
+        <div id="dossier-passive" class="dossier-passive"></div>
+        <div id="dossier-skills" class="dossier-skills"></div>
+        <button id="btn-start-expedition" class="btn-start-game">⚔️ 踏 入 征 途</button>
+      </aside>
+    </div>
+
+    <!-- 底部：6 大骑士锻铁徽章选择坞 -->
+    <div id="class-dock" class="class-dock"></div>
+  </section>
+
+  <!-- ==================== 场景二：100% 满屏 3A 战斗客户端 ==================== -->
+  <section id="screen-battle" class="game-viewport hidden">
+    <!-- 铺满全屏的 2D 暗黑奇幻主战场画布 -->
+    <canvas id="battle-canvas" class="full-canvas"></canvas>
+
+    <!-- 左上角：RPG 英雄肖像框与金币属性 -->
+    <div class="hud-hero-frame">
+      <div class="hero-portrait-ring">
+        <canvas id="hud-avatar-canvas" width="64" height="64"></canvas>
+        <span id="hud-tier-orb" class="tier-orb">1阶</span>
+      </div>
+      <div class="hero-frame-info">
+        <div class="hero-frame-top">
+          <span id="hud-knight-title" class="hero-title-txt">重骑士</span>
+          <span id="hud-gold" class="gold-counter">💰 50</span>
+        </div>
+        <div id="hud-stats" class="hero-stats-line">❤️145 ⚔️26 🛡️9 💥12% 💨4%</div>
+        <div id="hud-passive-mini" class="hero-passive-mini">✦ 重甲蓄势</div>
+      </div>
+    </div>
+
+    <!-- 顶部中央：哥特章节横幅 + 《艾尔登法环》式 BOSS 血条 + 深渊侵蚀仪 -->
+    <div class="hud-top-center">
+      <div class="stage-crest">
+        <div id="hud-chapter" class="crest-chapter">第一章 · 虫族入侵</div>
+        <div id="hud-stage" class="crest-stage">第 1/40 关 · 虫卵异动</div>
         <div id="stage-dots" class="stage-dots"></div>
       </div>
 
-      <div class="top-right">
-        <button id="btn-equip" class="btn btn-gold btn-sm">🛡️ 装备/饰品 <span id="equip-count-badge" class="mini-cnt">0装·0饰</span></button>
-        <button id="btn-shop" class="btn btn-outline btn-sm">⚒️ 锻造/药水</button>
-        <button id="btn-map" class="btn btn-outline btn-sm">🗺️ 地图</button>
-        <button id="btn-codex-battle" class="btn btn-outline btn-sm">📖 图鉴</button>
-        <button id="btn-speed" class="btn btn-outline btn-sm">⏩ 1.5x</button>
-        <button id="btn-mute" class="btn btn-outline btn-sm">🔊 音效</button>
-        <button id="btn-new-run" class="btn btn-outline btn-sm">🔄 换职业</button>
-      </div>
-    </header>
-
-    <main class="battle-stage-wrap">
-      <!-- 《艾尔登法环》风格史诗 BOSS 顶栏血条 -->
       <div id="boss-epic-bar" class="boss-epic-bar hidden">
         <div class="boss-epic-meta">
           <span id="boss-epic-name">暴君虫巢女皇</span>
-          <span id="boss-epic-hp-text">360 / 360</span>
+          <span id="boss-epic-hp-text">720 / 720</span>
         </div>
         <div class="boss-epic-track"><div id="boss-epic-fill" class="boss-epic-fill"></div></div>
       </div>
 
-      <!-- 第3/5章：深渊侵蚀危机关槽（0/15，无净化圣水！） -->
       <div id="abyss-meter" class="abyss-meter hidden">
         <div class="abyss-meta">
           <span>👁️ 深渊侵蚀（无净化圣水）</span>
@@ -70,25 +98,48 @@
         </div>
         <div class="abyss-track">
           <div id="abyss-fill" class="abyss-fill"></div>
-          <span class="ab-tick" style="left:26.6%" title="4层封锁技能1">4</span>
-          <span class="ab-tick" style="left:53.3%" title="8层封锁技能2">8</span>
-          <span class="ab-tick" style="left:80%" title="12层封锁技能3">12</span>
+          <span class="ab-tick" style="left:26.6%">4</span>
+          <span class="ab-tick" style="left:53.3%">8</span>
+          <span class="ab-tick" style="left:80%">12</span>
         </div>
       </div>
+    </div>
 
-      <canvas id="battle-canvas" width="920" height="390"></canvas>
-      <div class="canvas-tip">💡 点击敌方球体切换目标 ｜ 快捷键：1~4 出招，Q/W/E/R 喝药（不占回合）｜ 击败敌人必爆 6 品质装备/饰品，极小概率突变 3 神技神器！</div>
-    </main>
+    <!-- 右上角：紧凑游戏功能图标坞 -->
+    <div class="hud-top-right hud-icon-dock">
+      <button id="btn-equip" class="game-icon-btn gold-edge" title="打开 5 槽装备、18 套装与无上限饰品">
+        🛡️<span>军械库</span>
+        <em id="equip-count-badge" class="icon-badge">0</em>
+      </button>
+      <button id="btn-shop" class="game-icon-btn" title="暗黑神炉锻造与炼金药水">⚒️<span>神炉</span></button>
+      <button id="btn-map" class="game-icon-btn" title="5 章 40 关远征地图">🗺️<span>地图</span></button>
+      <button id="btn-codex-battle" class="game-icon-btn" title="进化树与神器图鉴">📖<span>图鉴</span></button>
+      <button id="btn-speed" class="game-icon-btn" title="切换战斗动画速度">⏩<span id="speed-txt">1x</span></button>
+      <button id="btn-bgm" class="game-icon-btn" title="切换中世纪背景音乐">🎵<span id="bgm-txt">音乐</span></button>
+      <button id="btn-mute" class="game-icon-btn" title="总音量开关">🔊<span id="mute-txt">音效</span></button>
+      <button id="btn-new-run" class="game-icon-btn" title="返回选人祭坛">🚪<span>祭坛</span></button>
+    </div>
 
-    <section class="command-deck">
-      <div id="passive-bar" class="passive-bar"></div>
-      <div id="gear-skill-bar" class="gear-skill-bar hidden"></div>
-      <div id="action-buttons" class="action-buttons"></div>
-      <div class="deck-bottom">
-        <div id="potion-buttons" class="potion-buttons"></div>
-        <div id="battle-log" class="battle-log"></div>
+    <!-- 左下角：极简半透明战报浮动字幕 -->
+    <div id="battle-log" class="floating-log"></div>
+
+    <!-- 底部中央：《暗黑4 / 博德3》风格锻铁悬浮技能热键栏 + 悬停 RPG 详情浮窗 -->
+    <div class="hud-bottom-dock">
+      <!-- 鼠标悬停任意技能/药水时弹出的 3A 级 RPG 说明浮窗 -->
+      <div id="rpg-tooltip" class="rpg-tooltip hidden">
+        <div id="tt-title" class="tt-title"></div>
+        <div id="tt-meta" class="tt-meta"></div>
+        <div id="tt-desc" class="tt-desc"></div>
       </div>
-    </section>
+
+      <div class="hotbar-shell">
+        <div id="action-buttons" class="hotbar-skills"></div>
+        <div id="gear-skill-bar" class="hotbar-gear-skills hidden"></div>
+        <div class="hotbar-divider"></div>
+        <div id="potion-buttons" class="hotbar-potions"></div>
+      </div>
+      <div class="hotbar-hint">点击敌方球体切目标 ｜ 悬停技能查看详情 ｜ 快捷键 1~4 出招 · Q/W/E/R 喝药（不占回合）</div>
+    </div>
   </section>
 
   <!-- ==================== 弹窗：战斗结算与爆装战利品 ==================== -->
@@ -98,8 +149,8 @@
       <p id="result-desc" class="modal-desc center-text"></p>
       <div id="result-loot-list" class="result-loot-list"></div>
       <div class="modal-actions">
-        <button id="btn-result-equip" class="btn btn-outline">🛡️ 打开装备/套装面板</button>
-        <button id="btn-result-shop" class="btn btn-outline">⚒️ 去营地锻造/买药</button>
+        <button id="btn-result-equip" class="btn btn-outline">🛡️ 打开军械库/套装</button>
+        <button id="btn-result-shop" class="btn btn-outline">⚒️ 神炉锻造/买药</button>
         <button id="btn-result-primary" class="btn btn-gold">继续下一关 (Space)</button>
       </div>
     </div>
@@ -115,7 +166,7 @@
         </div>
         <div class="modal-head-right">
           <button id="btn-auto-equip" class="btn btn-gold btn-sm">⚡ 一键穿最强</button>
-          <button id="btn-sell-low" class="btn btn-outline btn-sm">💰 一键分解黑铁/青铜</button>
+          <button id="btn-sell-low" class="btn btn-outline btn-sm">💰 分解黑铁/青铜</button>
           <button class="btn btn-outline btn-sm" data-close-modal="modal-equip">返回战场 ✕</button>
         </div>
       </div>
@@ -127,7 +178,7 @@
           <div id="equip-sets-active" class="equip-list"></div>
         </div>
         <div class="equip-col">
-          <h3 class="shop-col-title">行囊背包（点击穿戴或分解换金币）</h3>
+          <h3 class="shop-col-title">行囊背包（含 18 套装与 36 款独立名器）</h3>
           <div id="equip-bag-list" class="equip-scroll"></div>
         </div>
         <div class="equip-col">
@@ -150,19 +201,19 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗：营地锻造高炉与炼金台（无净化圣水） ==================== -->
+  <!-- ==================== 弹窗：暗黑神炉与炼金台（无净化圣水） ==================== -->
   <div id="modal-shop" class="modal hidden">
     <div class="modal-card modal-lg">
       <div class="modal-head">
-        <h2>⚒️ 暗黑营地 · 神炉锻造 & 炼金台</h2>
+        <h2>⚒️ 暗黑神炉 · 装备锻造 & 炼金台</h2>
         <div class="modal-head-right">
-          <span id="shop-gold" class="gold-badge">💰 当前金币：0</span>
+          <span id="shop-gold" class="gold-counter">💰 当前金币：0</span>
           <button class="btn btn-outline btn-sm" data-close-modal="modal-shop">返回战场 ✕</button>
         </div>
       </div>
       <div class="shop-columns">
         <div>
-          <h3 class="shop-col-title">铁匠神炉锻造（消耗金币直接锻造装备/无上限饰品）</h3>
+          <h3 class="shop-col-title">铁匠神炉锻造（随机出套装/独立名器/神器突变）</h3>
           <div id="shop-forge-list" class="shop-list"></div>
         </div>
         <div>
@@ -173,11 +224,11 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗：5章40关地图 ==================== -->
+  <!-- ==================== 弹窗：5章40关远征地图 ==================== -->
   <div id="modal-map" class="modal hidden">
     <div class="modal-card modal-lg">
       <div class="modal-head">
-        <h2>🗺️ 灾难远征地图（可点击已解锁关卡反复刷装备与无上限饰品）</h2>
+        <h2>🗺️ 灾难远征地图（可回前关反复刷神装与饰品）</h2>
         <button class="btn btn-outline btn-sm" data-close-modal="modal-map">关闭 ✕</button>
       </div>
       <div id="map-content" class="map-content"></div>
@@ -188,7 +239,7 @@
   <div id="modal-codex" class="modal hidden">
     <div class="modal-card modal-lg">
       <div class="modal-head">
-        <h2>📖 哈基米骑士团 · 独立进化树与神器图鉴</h2>
+        <h2>📖 哈基米骑士团 · 独立进化树与 15 神器图鉴</h2>
         <button class="btn btn-outline btn-sm" data-close-modal="modal-codex">关闭 ✕</button>
       </div>
       <div id="codex-content" class="codex-content"></div>
@@ -200,10 +251,10 @@
     <div class="modal-card modal-md final-modal">
       <div class="ascend-crown">🏆</div>
       <h2>传 说 终 局 达 成 ！</h2>
-      <canvas id="final-knight-canvas" width="150" height="150"></canvas>
+      <canvas id="final-knight-canvas" width="160" height="160"></canvas>
       <div id="final-summary" class="final-summary"></div>
       <div class="modal-actions">
-        <button id="btn-final-keep" class="btn btn-outline">🗺️ 留在本局继续刷神器</button>
+        <button id="btn-final-keep" class="btn btn-outline">🗺️ 留在本局刷神器</button>
         <button id="btn-final-new" class="btn btn-gold">⚔️ 开启新职业进化树</button>
       </div>
     </div>

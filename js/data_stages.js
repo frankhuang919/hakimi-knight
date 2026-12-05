@@ -417,6 +417,69 @@ window.Hakimi.ENEMIES = {
   },
 };
 
+// =====================================================================
+// 敌人专属命名技能库（让每个章节的小怪与 BOSS 都拥有鲜明机制、招式名与酷炫特效！）
+// =====================================================================
+window.Hakimi.ENEMY_SKILLS = {
+  // 虫族专属技能
+  swarm_hatch: { name: '虫巢分裂孵化', icon: '🥚', kind: 'hatch', vfx: 'war_horn', color: '#9ef01a', desc: '从甲壳分裂出新虫群增援' },
+  acid_barrage: { name: '腐蚀酸液喷射', icon: '🧪', kind: 'attack', mult: 1.25, debuff: 'poison', shredShield: 0.4, vfx: 'fire_blast', color: '#9ef01a', desc: '酸液融化 40% 护盾并施毒' },
+  chitin_shell: { name: '甲壳硬化壁垒', icon: '🛡️', kind: 'shield', shieldPct: 0.26, healAllPct: 0.08, vfx: 'shield_slam', color: '#52b788', desc: '厚甲叠盾并为全体虫群微疗' },
+  mantis_flurry: { name: '镰刃三连撕裂', icon: '⚡', kind: 'attack', mult: 1.48, hits: 3, debuff: 'bleed', vfx: 'spear_flurry', color: '#ffea00', desc: '3 段疾速镰斩附加流血' },
+  queen_decree: { name: '虫皇狂潮号令', icon: '👑', kind: 'queen_decree', mult: 1.35, vfx: 'war_horn', color: '#ccff33', desc: '孵化增援 + 全体虫群狂暴攻击提升！' },
+
+  // 鬼魂专属技能
+  wraith_wail: { name: '亡灵哀嚎诅咒', icon: '👻', kind: 'attack', mult: 1.2, debuff: 'vuln', vfx: 'frost_nova', color: '#72efdd', desc: '穿透尖啸挂破甲并削弱护盾' },
+  soul_siphon: { name: '幽冥吸魂斩', icon: '💀', kind: 'attack', mult: 1.4, vamp: 0.5, vfx: 'heavy_cleave', color: '#00f5d4', desc: '汲取生魂重斩并回复自身生命' },
+  reaper_exec: { name: '死神断魂大镰', icon: '🌙', kind: 'attack', mult: 1.72, debuff: 'bleed', vfx: 'whirlwind', color: '#72efdd', desc: '巨型幽冥镰刀高爆重创' },
+  ghost_sanctuary: { name: '冥界鬼火庇护', icon: '🏮', kind: 'shield', shieldPct: 0.3, healAllPct: 0.14, vfx: 'holy_smite', color: '#90e0ef', desc: '全体鬼魂回复并展开幽魂护盾' },
+
+  // 深渊专属技能
+  abyss_pulse: { name: '深渊回血侵蚀', icon: '👁️', kind: 'abyss', vfx: 'abyss_curse', color: '#c77dff', desc: '汲取深渊回血并叠加致命侵蚀' },
+  void_whisper: { name: '古神疯狂低语', icon: '🌀', kind: 'attack', mult: 1.38, extraErosion: 1, debuff: 'curse', vfx: 'meteor_rain', color: '#e0aaff', desc: '精神重创 + 额外叠加侵蚀与诅咒' },
+  eldritch_crush: { name: '裂隙触须碾压', icon: '💥', kind: 'attack', mult: 1.65, shredShield: 0.5, vfx: 'heavy_cleave', color: '#ff006e', desc: '粉碎一半护盾的深渊重压' },
+  abyss_barrier: { name: '虚空暗影结界', icon: '🛡️', kind: 'shield', shieldPct: 0.28, extraErosion: 1, vfx: 'shield_slam', color: '#9d4edd', desc: '展开厚盾同时扩散 1 层侵蚀' },
+
+  // 魔族与血族专属技能
+  demon_chaos: { name: '炼狱随机魔咒', icon: '😈', kind: 'demon_hex', mult: 1.28, vfx: 'fire_blast', color: '#ff5400', desc: '魔火打击并施加随机冰冻/燃烧/诅咒/中毒' },
+  hellfire_nova: { name: '地狱火流星雨', icon: '☄️', kind: 'demon_hex', mult: 1.62, hits: 3, vfx: 'meteor_rain', color: '#ff9e00', desc: '3 段地狱火陨石 + 随机异常' },
+  blood_feast: { name: '血月猩红盛宴', icon: '🩸', kind: 'vamp_bite', mult: 1.42, vfx: 'heavy_cleave', color: '#ff0054', desc: '高额猩红撕咬并按高比例疯狂吸血' },
+  crimson_flurry: { name: '血刃五连狂噬', icon: '🦇', kind: 'vamp_bite', mult: 1.68, hits: 3, vfx: 'spear_flurry', color: '#ff4d6d', desc: '3 连血刃突刺吸干对手生命' },
+  blood_aegis: { name: '猩红血幕护盾', icon: '🛡️', kind: 'shield', shieldPct: 0.3, vfx: 'shield_slam', color: '#d90429', desc: '凝结浓稠血盾抵御爆发' },
+
+  // 第五章终局专属神技
+  cataclysm_slash: { name: '终焉灭世神斩', icon: '☠️', kind: 'ultimate', mult: 2.05, shredShield: 0.5, vfx: 'artifact_ult', color: '#ff0054', desc: '劈碎护盾的灭世终极一击！' },
+  apocalypse_rain: { name: '万灾天陨审判', icon: '🌌', kind: 'demon_hex', mult: 1.75, hits: 3, extraErosion: 1, vfx: 'meteor_rain', color: '#ffd166', desc: '融合侵蚀、吸血与随机异常的终局轰炸！' },
+};
+
+// 自动为全部 5 章怪物与 BOSS 装配专属命名技能循环（零遗漏，每只怪都有招式！）
+(function bindEnemySkillPools() {
+  const E = window.Hakimi.ENEMIES;
+  Object.entries(E).forEach(([id, tpl]) => {
+    if (tpl.skillPool) return;
+    if (id === 'boss_final_emperor') tpl.skillPool = ['apocalypse_rain', 'blood_feast', 'abyss_pulse', 'blood_aegis', 'cataclysm_slash'];
+    else if (id === 'boss_finale_marshal') tpl.skillPool = ['abyss_pulse', 'apocalypse_rain', 'blood_feast', 'cataclysm_slash'];
+    else if (tpl.style === 'finale') tpl.skillPool = ['swarm_hatch', 'demon_chaos', 'blood_feast', 'void_whisper'];
+    else if (id === 'boss_hive_queen' || id === 'boss_broodmother') tpl.skillPool = ['queen_decree', 'acid_barrage', 'chitin_shell', 'mantis_flurry'];
+    else if (tpl.style === 'swarm') {
+      if (id === 'swarm_larva') tpl.skillPool = ['acid_barrage', 'mantis_flurry'];
+      else if (id === 'swarm_beetle' || id === 'swarm_guard') tpl.skillPool = ['chitin_shell', 'swarm_hatch', 'mantis_flurry'];
+      else if (id === 'swarm_mantis') tpl.skillPool = ['mantis_flurry', 'swarm_hatch', 'acid_barrage'];
+      else tpl.skillPool = ['swarm_hatch', 'acid_barrage', 'mantis_flurry'];
+    } else if (id === 'boss_phantom_duke' || id === 'boss_grave_lord') tpl.skillPool = ['wraith_wail', 'reaper_exec', 'ghost_sanctuary', 'soul_siphon'];
+    else if (tpl.style === 'ghost') {
+      if (id === 'ghost_priest' || id === 'ghost_knight') tpl.skillPool = ['ghost_sanctuary', 'soul_siphon', 'wraith_wail'];
+      else tpl.skillPool = ['wraith_wail', 'soul_siphon', 'reaper_exec'];
+    } else if (id === 'boss_abyss_god' || id === 'boss_abyss_herald') tpl.skillPool = ['abyss_pulse', 'void_whisper', 'abyss_barrier', 'eldritch_crush'];
+    else if (tpl.style === 'abyss') tpl.skillPool = ['abyss_pulse', 'void_whisper', 'eldritch_crush'];
+    else if (id === 'boss_blood_emperor') tpl.skillPool = ['hellfire_nova', 'crimson_flurry', 'blood_aegis', 'blood_feast'];
+    else if (id === 'boss_blood_duke') tpl.skillPool = ['blood_feast', 'crimson_flurry', 'blood_aegis', 'blood_feast'];
+    else if (tpl.style === 'vampire') tpl.skillPool = ['blood_feast', 'crimson_flurry', 'blood_aegis'];
+    else if (tpl.style === 'demon') tpl.skillPool = ['demon_chaos', 'hellfire_nova', 'eldritch_crush'];
+    else tpl.skillPool = ['acid_barrage', 'mantis_flurry'];
+  });
+})();
+
 // 炼金药水（严格遵守：无净化圣水！仅保留 4 款经典战斗药水，使用不占回合）
 window.Hakimi.POTIONS = {
   heal: { id: 'heal', name: '生命药水', icon: '🧪', cost: 35, maxCarry: 5, desc: '立即回复 48% 最大生命（不消耗回合）。' },

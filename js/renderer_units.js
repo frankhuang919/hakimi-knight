@@ -232,7 +232,11 @@ window.Hakimi.Renderer = (function () {
     drawArmoredHelmetAndEyes(ctx, r, helmet, accent, visual, eyeColor, expression, tier, style, t);
 
     // 4. 浮空精雕职业兵器（纯球体无手脚，武器靠磁悬浮/魔法力场帅气悬在身侧，支持挥砍旋转！）
-    drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeColor, tier, t, opts.weaponSwing || 0);
+    // 3.5 后手（悬空圆球小手·左手）：待机呼吸微浮，蓄力/施法抬起！
+    drawFloatingHandOrb(ctx, -r * 0.92, r * 0.34 - (opts.castCharge || 0) * r * 0.35 + Math.sin(t * 4.4 + 1.2) * 3.5, r * 0.22, color, accent, visual, hitFlash);
+
+    // 4. 浮空精雕职业兵器 + 前手（悬空圆球小手·右手紧握武器柄随挥砍同步旋转！）
+    drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeColor, tier, t, opts.weaponSwing || 0, color, hitFlash);
 
     // 4.5 技能蓄力聚能光环（释放技能前摇清晰可见！）
     if (opts.castCharge > 0) {
@@ -724,12 +728,40 @@ window.Hakimi.Renderer = (function () {
     ctx.restore();
   }
 
-  // ---- 浮空精雕职业兵器（双面刃金属折光 + 挥砍动态偏转，无手无脚纯粹帅气！） ----
-  function drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeCol, tier, t, weaponSwing) {
+  // ---- 悬空立体装甲圆球手（Rayman / Kirby 风格悬空圆点手，带金属立体高光！） ----
+  function drawFloatingHandOrb(ctx, hx, hy, hr, color, accent, visual, hitFlash) {
+    ctx.save();
+    ctx.translate(hx, hy);
+    const hg = ctx.createRadialGradient(-hr * 0.32, -hr * 0.32, hr * 0.1, 0, 0, hr * 1.05);
+    if (hitFlash > 0) {
+      hg.addColorStop(0, '#ffffff');
+      hg.addColorStop(1, '#ff758f');
+    } else {
+      hg.addColorStop(0, '#f8fafc');
+      hg.addColorStop(0.45, shade(color, 26));
+      hg.addColorStop(1, shade(color, -45));
+    }
+    ctx.fillStyle = hg;
+    ctx.strokeStyle = 'rgba(12,10,16,0.92)';
+    ctx.lineWidth = Math.max(1.5, hr * 0.18);
+    ctx.beginPath();
+    ctx.arc(0, 0, hr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // 护手金边高光点
+    ctx.fillStyle = (visual && visual.helmTrim) || accent || '#ffd166';
+    ctx.beginPath();
+    ctx.arc(-hr * 0.28, -hr * 0.28, hr * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ---- 浮空精雕职业兵器 + 悬空圆手握柄（双面刃金属折光 + 挥砍动态偏转！） ----
+  function drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeCol, tier, t, weaponSwing, bodyColor, hitFlash) {
     ctx.save();
     const bob = Math.sin(t * 4.2) * 3.5;
     const sc = 1 + (tier - 1) * 0.055;
-    ctx.translate(r * 1.06 + (weaponSwing > 0 ? weaponSwing * 14 : 0), r * 0.08 + bob);
+    ctx.translate(r * 1.04 + (weaponSwing > 0 ? weaponSwing * 14 : 0), r * 0.16 + bob);
     if (weaponSwing) ctx.rotate(weaponSwing * 1.15);
     ctx.scale(sc, sc);
 
@@ -873,6 +905,10 @@ window.Hakimi.Renderer = (function () {
       ctx.fill();
       ctx.stroke();
     }
+
+    // 右侧悬空圆点手（稳稳握在兵器握柄处，随武器旋转挥舞！）
+    ctx.shadowBlur = 0;
+    drawFloatingHandOrb(ctx, 0, r * 0.14, r * 0.21, bodyColor || '#94a3b8', accent, visual, hitFlash || 0);
 
     ctx.restore();
   }
@@ -1023,31 +1059,44 @@ window.Hakimi.Renderer = (function () {
     });
   }
 
-  // ---- 主战场高清帧渲染 ----
+  // ---- 主战场全屏高清帧渲染（自适应 100vw × 100vh 满画幅电影视口！） ----
   function renderBattleFrame(canvas, state, t) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = 920;
-    const h = 390;
-    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
+    const rect = canvas.getBoundingClientRect();
+    const cw = Math.max(800, Math.round(rect.width || window.innerWidth));
+    const ch = Math.max(460, Math.round(rect.height || window.innerHeight));
+    if (canvas.width !== cw * dpr || canvas.height !== ch * dpr) {
+      canvas.width = cw * dpr;
+      canvas.height = ch * dpr;
     }
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     ctx.save();
     if (state.shake > 0) {
-      ctx.translate((Math.random() - 0.5) * state.shake * 11, (Math.random() - 0.5) * state.shake * 9);
+      ctx.translate((Math.random() - 0.5) * state.shake * 12, (Math.random() - 0.5) * state.shake * 10);
     }
 
-    // 1. 3A 离线烘焙+实时动态灾难场景
-    window.Hakimi.BgRenderer.render(ctx, w, h, state.chapterKey, t, state.erosionStacks || 0);
+    // 1. 满屏铺满 3A 暗黑奇幻灾难场景（无黑边！）
+    window.Hakimi.BgRenderer.render(ctx, cw, ch, state.chapterKey, t, state.erosionStacks || 0);
 
-    // 1.5 释放技能/神器大招时的电影聚光压暗层（瞬间突出技能光效！）
+    // 将逻辑战斗坐标 (920 × 390) 丝滑映射至全屏中下黄金战斗区域（避开顶部标题与底部悬浮技能栏）
+    const scale = Math.min(cw / 940, (ch * 0.68) / 390);
+    const offsetX = (cw - 920 * scale) / 2;
+    const offsetY = ch * 0.68 - 270 * scale;
+    state._view = { scale, offsetX, offsetY, cw, ch };
+
+    // 1.5 释放技能/神器大招时的全屏电影聚光压暗层
     if (state.screenDim > 0) {
-      ctx.fillStyle = `rgba(6, 3, 14, ${(clamp(state.screenDim, 0, 1) * 0.56).toFixed(3)})`;
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = `rgba(5, 2, 12, ${(clamp(state.screenDim, 0, 1) * 0.58).toFixed(3)})`;
+      ctx.fillRect(0, 0, cw, ch);
     }
+
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+    const w = 920;
+    const h = 390;
 
     // 2. 爆装品质冲天光柱（胜利或怪物死亡时升起）
     (state.lootBeams || []).forEach((bm) => {
@@ -1234,7 +1283,8 @@ window.Hakimi.Renderer = (function () {
       ctx.restore();
     }
 
-    ctx.restore();
+    ctx.restore(); // 结束逻辑坐标系变换
+    ctx.restore(); // 结束震屏变换
   }
 
   // ---- 10 套定制全屏级 2D 技能特效渲染实现 ----
@@ -1453,6 +1503,23 @@ window.Hakimi.Renderer = (function () {
         ctx.lineTo(ax, ay);
         ctx.stroke();
       }
+    } else if (v.type === 'abyss_curse') {
+      // 深渊诅咒紫黑法阵与冲天魔眼漩涡
+      ctx.shadowColor = '#c77dff';
+      ctx.shadowBlur = 24;
+      ctx.strokeStyle = '#c77dff';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(v.tx, v.ty + 40, 28 + p * 120, 10 + p * 28, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      const vg = ctx.createRadialGradient(v.tx, v.ty, 4, v.tx, v.ty, 30 + p * 110);
+      vg.addColorStop(0, 'rgba(255,0,110,0.85)');
+      vg.addColorStop(0.5, 'rgba(123,44,191,0.55)');
+      vg.addColorStop(1, 'rgba(30,0,60,0)');
+      ctx.fillStyle = vg;
+      ctx.beginPath();
+      ctx.arc(v.tx, v.ty, 30 + p * 110, 0, Math.PI * 2);
+      ctx.fill();
     } else if (v.type === 'artifact_ult') {
       // 神器七彩烈阳全屏十字终极裁决！
       ctx.shadowColor = '#ff9e00';

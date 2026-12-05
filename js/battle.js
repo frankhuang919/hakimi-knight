@@ -2,7 +2,7 @@
 window.Hakimi = window.Hakimi || {};
 
 window.Hakimi.Battle = (function () {
-  const { CLASSES, CHAPTERS, ENEMIES, RARITIES, Loot, Audio, Renderer } = window.Hakimi;
+  const { CLASSES, CHAPTERS, ENEMIES, ENEMY_SKILLS, RARITIES, Loot, Audio, Renderer } = window.Hakimi;
 
   function createBattle(canvas, runState, chapterIdx, groupIdx, stageIdx, callbacks) {
     const chapter = CHAPTERS[chapterIdx];
@@ -100,6 +100,8 @@ window.Hakimi.Battle = (function () {
         turnsAlive: 0,
         lootDropped: false,
         intents: tpl.intents,
+        skillPool: tpl.skillPool || [],
+        skillCursor: 0,
         intentIdx: 0,
         nextIntent: null,
         shield: 0,
@@ -158,6 +160,7 @@ window.Hakimi.Battle = (function () {
       state.player.shield += Math.round(state.player.maxHp * initShPct);
     }
 
+    Audio.setBGMMode(state.isBossStage ? 'boss' : 'battle');
     if (state.isBossStage) {
       Audio.bossRoar();
       state.logs.unshift(`⚠️ 遭遇强敌【${stage.name}】！${chapter.mechanicHint}`);
@@ -285,40 +288,43 @@ window.Hakimi.Battle = (function () {
     }
 
     function rollIntent(enemy) {
-      const kind = enemy.intents[enemy.intentIdx % enemy.intents.length];
-      enemy.intentIdx++;
-      const rage = enemy.isFinal && state.finalPhase2 ? 1.22 : 1;
+      const rage = enemy.isFinal && state.finalPhase2 ? 1.24 : 1;
       const atk = Math.round(enemy.atk * rage);
+      const pool = enemy.skillPool || [];
 
-      if (kind === 'hatch') {
-        enemy.nextIntent = { kind: 'hatch', val: atk, label: `🥚 虫巢孵化`, bg: 'rgba(27,67,50,0.94)', border: '#9ef01a' };
-      } else if (kind === 'abyss') {
-        const hl = Math.round(enemy.maxHp * (enemy.traits.abyssHealPct || 0.08));
-        enemy.nextIntent = { kind: 'abyss', val: hl, label: `👁️ 回血+${hl}·侵蚀`, bg: 'rgba(60,9,108,0.95)', border: '#e0aaff' };
-      } else if (kind === 'demon_hex') {
-        enemy.nextIntent = { kind: 'demon_hex', val: Math.round(atk * 1.1), label: `😈 魔咒侵袭 ${Math.round(atk * 1.1)}`, bg: 'rgba(106,4,15,0.94)', border: '#ff9e00' };
-      } else if (kind === 'vamp_bite') {
-        const v = Math.round(atk * 1.2);
-        enemy.nextIntent = { kind: 'vamp_bite', val: v, label: `🩸 猩红嗜血 ${v}`, bg: 'rgba(89,13,34,0.95)', border: '#ff4d6d' };
-      } else if (kind === 'heavy') {
-        enemy.nextIntent = { kind: 'heavy', val: Math.round(atk * 1.55), label: `💥 蓄力重击 ${Math.round(atk * 1.55)}`, bg: 'rgba(157,2,8,0.92)', border: '#ff4d6d' };
-      } else if (kind === 'ultimate') {
-        enemy.nextIntent = { kind: 'ultimate', val: Math.round(atk * 1.95), label: `☠️ 终焉灭世 ${Math.round(atk * 1.95)}`, bg: 'rgba(40,6,68,0.96)', border: '#ffd166' };
-      } else if (kind === 'shield') {
-        const sh = Math.round(enemy.maxHp * 0.22);
-        enemy.nextIntent = { kind: 'shield', val: sh, label: `🛡️ 护盾 +${sh}`, bg: 'rgba(29,53,87,0.92)', border: '#72efdd' };
-      } else if (kind === 'heal') {
-        const hl = Math.round(enemy.maxHp * 0.16);
-        enemy.nextIntent = { kind: 'heal', val: hl, label: `💚 治愈 +${hl}`, bg: 'rgba(27,67,50,0.92)', border: '#52b788' };
-      } else if (kind === 'poison') {
-        enemy.nextIntent = { kind: 'poison', val: Math.round(atk * 0.9), label: `🧪 剧毒 ${Math.round(atk * 0.9)}`, bg: 'rgba(74,20,140,0.92)', border: '#c77dff' };
-      } else if (kind === 'bleed') {
-        enemy.nextIntent = { kind: 'bleed', val: Math.round(atk * 1.05), label: `🩸 撕裂 ${Math.round(atk * 1.05)}`, bg: 'rgba(128,15,47,0.92)', border: '#ff758f' };
-      } else if (kind === 'vuln') {
-        enemy.nextIntent = { kind: 'vuln', val: Math.round(atk * 0.92), label: `💔 破甲 ${Math.round(atk * 0.92)}`, bg: 'rgba(106,4,15,0.92)', border: '#ffd166' };
-      } else {
-        enemy.nextIntent = { kind: 'attack', val: atk, label: `⚔️ 进攻 ${atk}`, bg: 'rgba(28,24,38,0.92)', border: '#f4a261' };
+      // 优先使用敌人专属命名技能库（让每个怪物与 BOSS 都有辨识度极高的特色技能预告！）
+      if (pool.length > 0 && ENEMY_SKILLS) {
+        const skId = pool[enemy.skillCursor % pool.length];
+        enemy.skillCursor++;
+        const sk = ENEMY_SKILLS[skId];
+        if (sk) {
+          const val =
+            sk.kind === 'shield' ? Math.round(enemy.maxHp * (sk.shieldPct || 0.25)) :
+            sk.kind === 'abyss' ? Math.round(enemy.maxHp * (enemy.traits.abyssHealPct || 0.09)) :
+            sk.kind === 'hatch' ? atk :
+            Math.round(atk * (sk.mult || 1.2));
+          const numTxt = sk.kind === 'hatch' ? '' : sk.kind === 'shield' || sk.kind === 'abyss' ? ` +${val}` : ` ${val}`;
+          enemy.nextIntent = {
+            kind: sk.kind,
+            skillId: skId,
+            skill: sk,
+            val,
+            label: `${sk.icon} ${sk.name}${numTxt}`,
+            bg: sk.kind === 'ultimate' ? 'rgba(55,6,78,0.96)' : sk.kind === 'abyss' ? 'rgba(60,9,108,0.95)' : sk.kind === 'vamp_bite' ? 'rgba(89,13,34,0.95)' : 'rgba(26,18,38,0.94)',
+            border: sk.color || '#ffd166',
+          };
+          return;
+        }
       }
+
+      // 兜底基础意图
+      enemy.nextIntent = {
+        kind: 'attack',
+        val: atk,
+        label: `⚔️ 进攻 ${atk}`,
+        bg: 'rgba(28,24,38,0.92)',
+        border: '#f4a261',
+      };
     }
 
     function ensureValidTarget() {
@@ -831,24 +837,52 @@ window.Hakimi.Battle = (function () {
         }
 
         const intent = e.nextIntent;
-        setExpr(e, 'attack', 0.45);
+        const sk = intent.skill || null;
+        setExpr(e, 'attack', 0.65);
 
-        if (intent.kind === 'hatch') {
+        if (intent.kind === 'queen_decree') {
+          // 虫皇狂潮号令：全军攻击提升 + 孵化增援 + 发动攻击！
+          showBanner(`👑 ${e.name} · ${sk.name}！`, sk.color, false, true);
+          spawnVFX('war_horn', e.x, e.y, p.x, p.y, '#ccff33', 0.72);
+          Audio.horn();
+          await wait(320);
+          if (aliveEnemies().length < 4) {
+            const baby = createEnemyUnit(e.traits.hatchId || 'swarm_larva', e.x - 40, e.y + 15);
+            state.enemies.push(baby);
+            layoutEnemyPositions();
+            Audio.hatch();
+          }
+          aliveEnemies().forEach((al) => {
+            al.atk = Math.round(al.atk * 1.12);
+            spawnFloat(al.x, al.y - 48, '⚔️虫群狂暴+12%', '#ccff33', 16);
+          });
+          addLog(`👑 ${e.name} 施放【${sk.name}】：孵化增援并令全体虫群攻击 +12%！`);
+          await wait(240);
+          await performEnemyAttack(e, intent.val, 'attack', sk);
+          if (p.hp <= 0) { triggerDefeat(); return; }
+        } else if (intent.kind === 'hatch') {
           // 第一章/第五章：虫巢孵化！
+          showBanner(`🥚 ${e.name} · ${sk ? sk.name : '虫巢孵化'}！`, '#9ef01a', false, true);
+          e.castCharge = 1;
+          await wait(260);
+          e.castCharge = 0;
           if (aliveEnemies().length < 4) {
             const hatchId = e.traits.hatchId || 'swarm_larva';
             const baby = createEnemyUnit(hatchId, e.x - 40, e.y + 15);
             state.enemies.push(baby);
             layoutEnemyPositions();
             Audio.hatch();
-            spawnBurst(baby.x, baby.y, '#9ef01a', 18, 'ring');
-            spawnFloat(baby.x, baby.y - 42, `🥚 孵化出 ${baby.name}!`, '#ccff33', 18);
-            addLog(`🥚 ${e.name} 发动虫巢战术，孵化出 1 只【${baby.name}】！`);
+            spawnBurst(baby.x, baby.y, '#9ef01a', 20, 'ring');
+            spawnFloat(baby.x, baby.y - 42, `🥚 孵化出 ${baby.name}!`, '#ccff33', 19);
+            addLog(`🥚 ${e.name} 施放【${sk ? sk.name : '虫巢孵化'}】，孵化出 1 只【${baby.name}】！`);
           } else {
-            // 虫群已满 4 只时改为直接攻击
-            await performEnemyAttack(e, e.atk, 'attack');
+            await performEnemyAttack(e, e.atk, 'attack', sk);
+            if (p.hp <= 0) { triggerDefeat(); return; }
           }
         } else if (intent.kind === 'abyss') {
+          showBanner(`👁️ ${e.name} · ${sk ? sk.name : '深渊侵蚀'}！`, '#c77dff', false, true);
+          spawnVFX('abyss_curse', e.x, e.y, p.x, p.y, '#c77dff', 0.72);
+          await wait(300);
           const abyssKill = triggerAbyssErosion(e);
           if (abyssKill) {
             triggerDefeat();
@@ -859,11 +893,24 @@ window.Hakimi.Battle = (function () {
             return;
           }
         } else if (intent.kind === 'shield') {
+          if (sk) showBanner(`${sk.icon} ${e.name} · ${sk.name}！`, sk.color, false, true);
           e.shield += intent.val;
           Audio.shield();
-          spawnFloat(e.x, e.y - 45, `🛡️+${intent.val}`, '#72efdd', 19);
-          spawnBurst(e.x, e.y, '#72efdd', 12, 'ring');
-          addLog(`🛡️ ${e.name} 展开护盾 +${intent.val}。`);
+          spawnVFX(sk && sk.vfx ? sk.vfx : 'shield_slam', e.x, e.y, e.x, e.y, (sk && sk.color) || '#72efdd', 0.58);
+          spawnFloat(e.x, e.y - 45, `🛡️+${intent.val}`, '#72efdd', 20);
+          if (sk && sk.healAllPct) {
+            aliveEnemies().forEach((al) => {
+              const hl = Math.round(al.maxHp * sk.healAllPct);
+              al.hp = Math.min(al.maxHp, al.hp + hl);
+              spawnFloat(al.x, al.y - 68, `💚+${hl}`, '#52b788', 16);
+            });
+          }
+          if (sk && sk.extraErosion) {
+            state.erosionStacks = Math.min(15, state.erosionStacks + sk.extraErosion);
+            spawnFloat(p.x, p.y - 54, `👁️侵蚀+${sk.extraErosion} (${state.erosionStacks}/15)`, '#e0aaff', 18);
+            if (state.erosionStacks >= 15) { p.hp = 0; triggerDefeat(); return; }
+          }
+          addLog(`🛡️ ${e.name} 施放【${sk ? sk.name : '护盾'}】，获得 ${intent.val} 护盾！`);
         } else if (intent.kind === 'heal') {
           const actual = Math.min(e.maxHp - e.hp, intent.val);
           e.hp += actual;
@@ -871,7 +918,7 @@ window.Hakimi.Battle = (function () {
           spawnFloat(e.x, e.y - 45, `💚+${actual}`, '#52b788', 19);
           addLog(`💚 ${e.name} 施展治愈回复 ${actual} 生命。`);
         } else {
-          await performEnemyAttack(e, intent.val, intent.kind);
+          await performEnemyAttack(e, intent.val, intent.kind, sk);
           if (p.hp <= 0) {
             triggerDefeat();
             return;
@@ -951,28 +998,44 @@ window.Hakimi.Battle = (function () {
       if (callbacks.onUpdate) callbacks.onUpdate(state);
     }
 
-    async function performEnemyAttack(e, baseVal, kind) {
+    async function performEnemyAttack(e, baseVal, kind, sk) {
       const p = state.player;
       const ps = p.passive;
-      // 敌方大招/Boss 重击也带清晰的蓄力前摇与招式名横幅！
-      if (e.isBoss || kind === 'heavy' || kind === 'ultimate' || kind === 'demon_hex' || kind === 'vamp_bite') {
-        e.castCharge = 1.0;
-        e.lungeTarget = 16;
-        e.weaponSwingTarget = -0.6;
-        if (e.isBoss || kind === 'ultimate') {
-          showBanner(`⚠️ ${e.name} · ${e.nextIntent ? e.nextIntent.label : '重击'}！`, '#ff4d6d', false, true);
+      // 敌方命名技能均展示醒目招式名横幅 + 蓄力光环 + 专属全屏级技能特效！
+      e.castCharge = 1.0;
+      e.lungeTarget = 18;
+      e.weaponSwingTarget = -0.6;
+      if (sk) {
+        showBanner(`${sk.icon} ${e.name} · ${sk.name}！`, sk.color || '#ff4d6d', kind === 'ultimate', true);
+        if (e.isBoss || kind === 'ultimate') state.screenDim = 0.65;
+      }
+      await wait(300);
+      e.castCharge = 0;
+
+      e.lungeTarget = -86;
+      e.weaponSwingTarget = 1.1;
+      const vfxType = (sk && sk.vfx) || (kind === 'ultimate' ? 'artifact_ult' : 'heavy_cleave');
+      spawnVFX(vfxType, e.x, e.y, p.x, p.y, (sk && sk.color) || '#ff4d6d', 0.65);
+      await wait(270);
+
+      // 技能护盾粉碎特性（如腐蚀酸液 / 裂隙碾压 / 终焉灭世）
+      if (sk && sk.shredShield && p.shield > 0) {
+        const lostSh = Math.round(p.shield * sk.shredShield);
+        p.shield = Math.max(0, p.shield - lostSh);
+        spawnFloat(p.x, p.y - 82, `💔碎盾 -${lostSh}`, '#ff9e00', 17);
+      }
+      // 技能额外深渊侵蚀叠加
+      if (sk && sk.extraErosion) {
+        state.erosionStacks = Math.min(15, state.erosionStacks + sk.extraErosion);
+        spawnFloat(p.x, p.y - 96, `👁️侵蚀+${sk.extraErosion} (${state.erosionStacks}/15)`, '#e0aaff', 18);
+        if (state.erosionStacks >= 15) {
+          p.shield = 0;
+          p.hp = 0;
+          e.lungeTarget = 0;
+          e.weaponSwingTarget = 0;
+          return;
         }
-        await wait(260);
-        e.castCharge = 0;
       }
-      e.lungeTarget = -78;
-      e.weaponSwingTarget = 1.05;
-      if (kind === 'heavy' || kind === 'ultimate') {
-        spawnVFX('heavy_cleave', e.x, e.y, p.x, p.y, '#ff4d6d', 0.56);
-      } else if (kind === 'demon_hex') {
-        spawnVFX('fire_blast', e.x, e.y, p.x, p.y, '#ff5400', 0.58);
-      }
-      await wait(240);
 
       const dodgeChance = Math.min(72, p.dodge + (ps.dodgeBonus || 0) + (p.statuses.evade > 0 ? 32 : 0));
       if (Math.random() * 100 < dodgeChance) {
@@ -1052,6 +1115,28 @@ window.Hakimi.Battle = (function () {
       } else if (kind === 'vuln') {
         p.statuses.vuln = 2;
         spawnFloat(p.x, p.y - 62, '💔破甲', '#ffd166', 15);
+      }
+
+      // 技能附带异常（如腐蚀酸液施毒 / 亡灵哀嚎破甲 / 镰刃三连流血 / 古神低语诅咒）
+      if (sk && sk.debuff === 'poison') {
+        p.statuses.poison = 2;
+        spawnFloat(p.x, p.y - 66, '🧪中毒', '#9ef01a', 16);
+      } else if (sk && sk.debuff === 'bleed') {
+        p.statuses.bleed = 2;
+        spawnFloat(p.x, p.y - 66, '🩸流血', '#e63946', 16);
+      } else if (sk && sk.debuff === 'vuln') {
+        p.statuses.vuln = 2;
+        spawnFloat(p.x, p.y - 66, '💔破甲', '#ffd166', 16);
+      } else if (sk && sk.debuff === 'curse') {
+        p.statuses.curse = 2;
+        spawnFloat(p.x, p.y - 66, '🕯️诅咒', '#c77dff', 16);
+      }
+      // 技能自带吸血（如幽冥吸魂斩）
+      if (sk && sk.vamp && !(e.traits && e.traits.vampire) && dmg > 0) {
+        const vh = Math.max(4, Math.round(dmg * sk.vamp));
+        e.hp = Math.min(e.maxHp, e.hp + vh);
+        spawnBeam(p.x, p.y, e.x, e.y, '#72efdd', 4);
+        spawnFloat(e.x, e.y - 46, `👻吸魂 +${vh}`, '#72efdd', 17);
       }
 
       // 反伤结算
@@ -1214,11 +1299,14 @@ window.Hakimi.Battle = (function () {
 
     function onCanvasClick(ev) {
       const rect = canvas.getBoundingClientRect();
-      const mx = ((ev.clientX - rect.left) / rect.width) * 920;
-      const my = ((ev.clientY - rect.top) / rect.height) * 390;
+      const px = ev.clientX - rect.left;
+      const py = ev.clientY - rect.top;
+      const v = state._view || { scale: rect.width / 920, offsetX: 0, offsetY: 0 };
+      const mx = (px - v.offsetX) / v.scale;
+      const my = (py - v.offsetY) / v.scale;
       state.enemies.forEach((e, idx) => {
         if (e.hp <= 0) return;
-        const rad = 48 * (e.size || 1);
+        const rad = 52 * (e.size || 1);
         if (Math.hypot(mx - e.x, my - e.y) <= rad) {
           state.selectedEnemy = idx;
           Audio.click();
