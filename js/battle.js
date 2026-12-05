@@ -1,32 +1,35 @@
-// 哈基米骑士 - 纯冷却制回合制战斗核心引擎
+// 哈基米骑士 2.0 - 5大灾难机制回合制战斗核心引擎
 window.Hakimi = window.Hakimi || {};
 
 window.Hakimi.Battle = (function () {
-  const { CLASSES, CHAPTERS, ENEMIES, POTIONS, Audio, Renderer } = window.Hakimi;
+  const { CLASSES, CHAPTERS, ENEMIES, RARITIES, Loot, Audio, Renderer } = window.Hakimi;
 
   function createBattle(canvas, runState, chapterIdx, groupIdx, stageIdx, callbacks) {
-    const ctx = canvas.getContext('2d');
     const chapter = CHAPTERS[chapterIdx];
     const group = chapter.groups[groupIdx];
     const stage = group.stages[stageIdx];
     const cls = CLASSES[runState.classId];
-
-    // 计算玩家综合属性与被动词条
     const computed = window.Hakimi.computePlayerStats(runState);
 
     const state = {
       running: true,
       phase: 'player', // 'player' | 'animating' | 'enemy' | 'won' | 'lost'
       turn: 1,
-      speed: runState.battleSpeed || 1,
-      theme: chapter.theme,
+      speed: runState.battleSpeed || 1.5,
+      chapterIdx,
+      chapterKey: chapter.key,
       stageName: stage.name,
       isBossStage: !!stage.isBoss,
       bossType: stage.bossType || null,
       selectedEnemy: 0,
       shake: 0,
+      erosionStacks: 0, // 第3/5章深渊侵蚀层数（4/8/12封技，15层穿透复活必死！）
       particles: [],
       floats: [],
+      beams: [],
+      lootBeams: [],
+      stageDrops: [], // 本关击败敌人爆出的全部装备与饰品
+      totalGoldEarned: 0,
       minions: [],
       logs: [],
       critReducedThisTurn: false,
@@ -37,10 +40,12 @@ window.Hakimi.Battle = (function () {
         classId: cls.id,
         color: cls.color,
         accent: cls.accent,
+        eyeColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
         helmet: cls.helmet,
         weapon: cls.weapon,
         tier: runState.tier,
         visual: Object.assign({}, runState.visual),
+        setAura: computed.activeSetAura || null,
         maxHp: computed.maxHp,
         hp: computed.maxHp,
         atk: computed.atk,
@@ -48,28 +53,26 @@ window.Hakimi.Battle = (function () {
         crit: computed.crit,
         dodge: computed.dodge,
         shield: computed.startShield,
-        x: 215,
-        y: 258,
+        x: 210,
+        y: 256,
         lunge: 0,
         hitFlash: 0,
         expr: 'normal',
         exprTimer: 0,
         cooldowns: [0, 0, 0],
-        statuses: { vuln: 0, burn: 0, bleed: 0, poison: 0, stun: 0, thorns: 0, evade: 0, fury: 0 },
+        gearCooldowns: computed.gearActiveSkills.map(() => 0),
+        statuses: { vuln: 0, burn: 0, bleed: 0, poison: 0, curse: 0, stun: 0, stunType: '', thorns: 0, evade: 0, fury: 0 },
         passive: computed.passive,
         skills: computed.skills,
+        gearActiveSkills: computed.gearActiveSkills,
         basic: cls.basic,
       },
       enemies: [],
     };
 
-    // 初始化敌人站位
-    const count = stage.enemies.length;
-    stage.enemies.forEach((eid, idx) => {
+    function createEnemyUnit(eid, x, y) {
       const tpl = ENEMIES[eid];
-      const baseX = count === 1 ? 660 : count === 2 ? 595 + idx * 145 : 535 + idx * 120;
-      const baseY = count === 3 && idx === 1 ? 236 : 258 + (idx % 2) * 14;
-      const enemy = {
+      const u = {
         id: eid,
         name: tpl.name,
         maxHp: tpl.hp,
@@ -78,48 +81,77 @@ window.Hakimi.Battle = (function () {
         def: tpl.def,
         gold: tpl.gold,
         color: tpl.color,
+        eyeColor: tpl.eyeColor || '#ff4d6d',
+        style: tpl.style || chapter.key,
         helmet: tpl.helmet,
         weapon: tpl.weapon,
         size: tpl.size || 1,
         isBoss: !!tpl.isBoss,
         isFinal: !!tpl.isFinal,
+        traits: Object.assign({}, tpl.traits || {}),
+        revivesUsed: 0,
+        turnsAlive: 0,
+        lootDropped: false,
         intents: tpl.intents,
-        intentIdx: idx % tpl.intents.length,
+        intentIdx: 0,
         nextIntent: null,
         shield: 0,
-        x: baseX,
-        y: baseY,
+        x,
+        y,
         lunge: 0,
         hitFlash: 0,
         expr: 'normal',
         exprTimer: 0,
         deadAlpha: 1,
-        statuses: { vuln: 0, burn: 0, burnDmg: 0, bleed: 0, bleedDmg: 0, poison: 0, poisonDmg: 0, stun: 0, stunType: '' },
+        statuses: { vuln: 0, burn: 0, burnDmg: 0, bleed: 0, bleedDmg: 0, stun: 0, stunType: '' },
       };
-      rollIntent(enemy);
-      state.enemies.push(enemy);
-    });
-
-    // 骑士指挥官开局召唤侍从
-    if (cls.id === 'commander') {
-      const startM = state.player.passive.startMinions || 1;
-      spawnMinions(startM);
+      rollIntent(u);
+      return u;
     }
 
-    // 盾卫开战首回合被动护盾
-    if (cls.id === 'shield' || state.player.passive.turnShieldPct > 0) {
-      const pct = (cls.id === 'shield' ? 0.12 : 0) + (state.player.passive.turnShieldPct || 0);
-      if (pct > 0) {
-        const gain = Math.round(state.player.maxHp * pct);
-        state.player.shield += gain;
-      }
+    function layoutEnemyPositions() {
+      const alive = state.enemies.filter((e) => e.hp > 0);
+      const n = alive.length;
+      alive.forEach((e, i) => {
+        if (n === 1) {
+          e.x = 670;
+          e.y = 256;
+        } else if (n === 2) {
+          e.x = 590 + i * 165;
+          e.y = 252 + (i % 2) * 16;
+        } else if (n === 3) {
+          e.x = 525 + i * 135;
+          e.y = i === 1 ? 236 : 264;
+        } else {
+          e.x = 490 + i * 118;
+          e.y = i % 2 === 0 ? 242 : 268;
+        }
+      });
+    }
+
+    stage.enemies.forEach((eid, idx) => {
+      const u = createEnemyUnit(eid, 660, 256);
+      u.intentIdx = idx % u.intents.length;
+      rollIntent(u);
+      state.enemies.push(u);
+    });
+    layoutEnemyPositions();
+
+    // 指挥官开局侍从
+    if (cls.id === 'commander') {
+      spawnMinions(state.player.passive.startMinions || 1);
+    }
+    // 盾卫/装备开局首回合护盾
+    const initShPct = (cls.id === 'shield' ? 0.14 : 0) + (state.player.passive.turnShieldPct || 0);
+    if (initShPct > 0) {
+      state.player.shield += Math.round(state.player.maxHp * initShPct);
     }
 
     if (state.isBossStage) {
       Audio.bossRoar();
-      addLog(`⚠️ 遭遇强敌：${stage.name}！注意观察头顶行动意图！`);
+      addLog(`⚠️ 遭遇强敌【${stage.name}】！${chapter.mechanicHint}`);
     } else {
-      addLog(`⚔️ 进入关卡：${stage.name}，战斗开始！`);
+      addLog(`⚔️ ${stage.name} — ${chapter.mechanicHint}`);
     }
 
     function wait(ms) {
@@ -128,39 +160,55 @@ window.Hakimi.Battle = (function () {
 
     function addLog(msg) {
       state.logs.unshift(msg);
-      if (state.logs.length > 30) state.logs.pop();
+      if (state.logs.length > 35) state.logs.pop();
       if (callbacks.onUpdate) callbacks.onUpdate(state);
     }
 
     function spawnFloat(x, y, text, color, size) {
       state.floats.push({
-        x: x + (Math.random() - 0.5) * 26,
+        x: x + (Math.random() - 0.5) * 28,
         y,
-        vy: -42,
+        vy: -44,
         text,
         color,
         size: size || 20,
-        life: 0.95,
-        maxLife: 0.95,
+        life: 0.98,
+        maxLife: 0.98,
       });
     }
 
     function spawnBurst(x, y, color, countNum, shape) {
       for (let i = 0; i < countNum; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = 45 + Math.random() * 115;
+        const spd = 45 + Math.random() * 125;
         state.particles.push({
           x,
           y,
           vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 20,
+          vy: Math.sin(ang) * spd - 22,
           color,
-          size: shape === 'ring' ? 34 : 3 + Math.random() * 4,
+          size: shape === 'ring' ? 36 : shape === 'slash' ? 5 : 3 + Math.random() * 4,
           shape: shape || 'dot',
-          life: 0.45 + Math.random() * 0.2,
-          maxLife: 0.65,
+          life: 0.45 + Math.random() * 0.22,
+          maxLife: 0.67,
         });
       }
+    }
+
+    function spawnBeam(x1, y1, x2, y2, color, width) {
+      state.beams.push({ x1, y1, x2, y2, color, width: width || 4, life: 0.52, maxLife: 0.52 });
+    }
+
+    function spawnLootBeam(x, y, rarityId) {
+      const r = RARITIES[rarityId] || RARITIES.iron;
+      state.lootBeams.push({
+        x: x + (Math.random() - 0.5) * 32,
+        y: y + 32,
+        color: r.color,
+        width: rarityId === 'artifact' ? 56 : rarityId === 'star' ? 38 : 24,
+        life: rarityId === 'artifact' ? 2.4 : 1.5,
+        maxLife: rarityId === 'artifact' ? 2.4 : 1.5,
+      });
     }
 
     function setExpr(unit, expr, sec) {
@@ -175,99 +223,57 @@ window.Hakimi.Battle = (function () {
         if (state.minions.length >= maxM) break;
         const idx = state.minions.length;
         state.minions.push({
-          x: 112 + (idx % 2) * 44,
-          y: 230 + Math.floor(idx / 2) * 52 + (idx % 2) * 16,
+          x: 102 + (idx % 2) * 44,
+          y: 230 + Math.floor(idx / 2) * 52 + (idx % 2) * 14,
           lunge: 0,
           expr: 'normal',
         });
         added++;
       }
-      if (added > 0) {
-        spawnBurst(140, 265, '#ffd166', 12);
-      }
+      if (added > 0) spawnBurst(130, 260, '#ffd166', 10);
       return added;
+    }
+
+    // 计算当前侵蚀层数封锁了哪些技能槽 (4层禁1技能, 8层禁2技能, 12层禁3技能)
+    function isSkillLockedByErosion(skillIdx) {
+      const thresholds = [4, 8, 12];
+      return state.erosionStacks >= thresholds[skillIdx];
     }
 
     function rollIntent(enemy) {
       const kind = enemy.intents[enemy.intentIdx % enemy.intents.length];
       enemy.intentIdx++;
-      const rageMult = enemy.isFinal && state.finalPhase2 ? 1.2 : 1;
-      const atk = Math.round(enemy.atk * rageMult);
+      const rage = enemy.isFinal && state.finalPhase2 ? 1.22 : 1;
+      const atk = Math.round(enemy.atk * rage);
 
-      if (kind === 'heavy') {
-        enemy.nextIntent = {
-          kind: 'heavy',
-          val: Math.round(atk * 1.55),
-          label: `💥 蓄力重击 ${Math.round(atk * 1.55)}`,
-          bg: 'rgba(157,2,8,0.9)',
-          border: '#ff4d6d',
-        };
+      if (kind === 'hatch') {
+        enemy.nextIntent = { kind: 'hatch', val: atk, label: `🥚 虫巢孵化`, bg: 'rgba(27,67,50,0.94)', border: '#9ef01a' };
+      } else if (kind === 'abyss') {
+        const hl = Math.round(enemy.maxHp * (enemy.traits.abyssHealPct || 0.08));
+        enemy.nextIntent = { kind: 'abyss', val: hl, label: `👁️ 回血+${hl}·侵蚀`, bg: 'rgba(60,9,108,0.95)', border: '#e0aaff' };
+      } else if (kind === 'demon_hex') {
+        enemy.nextIntent = { kind: 'demon_hex', val: Math.round(atk * 1.1), label: `😈 魔咒侵袭 ${Math.round(atk * 1.1)}`, bg: 'rgba(106,4,15,0.94)', border: '#ff9e00' };
+      } else if (kind === 'vamp_bite') {
+        const v = Math.round(atk * 1.2);
+        enemy.nextIntent = { kind: 'vamp_bite', val: v, label: `🩸 猩红嗜血 ${v}`, bg: 'rgba(89,13,34,0.95)', border: '#ff4d6d' };
+      } else if (kind === 'heavy') {
+        enemy.nextIntent = { kind: 'heavy', val: Math.round(atk * 1.55), label: `💥 蓄力重击 ${Math.round(atk * 1.55)}`, bg: 'rgba(157,2,8,0.92)', border: '#ff4d6d' };
       } else if (kind === 'ultimate') {
-        enemy.nextIntent = {
-          kind: 'ultimate',
-          val: Math.round(atk * 1.95),
-          label: `☠️ 终焉灭世 ${Math.round(atk * 1.95)}`,
-          bg: 'rgba(60,9,108,0.95)',
-          border: '#e0aaff',
-        };
+        enemy.nextIntent = { kind: 'ultimate', val: Math.round(atk * 1.95), label: `☠️ 终焉灭世 ${Math.round(atk * 1.95)}`, bg: 'rgba(40,6,68,0.96)', border: '#ffd166' };
       } else if (kind === 'shield') {
         const sh = Math.round(enemy.maxHp * 0.22);
-        enemy.nextIntent = {
-          kind: 'shield',
-          val: sh,
-          label: `🛡️ 铁壁护盾 +${sh}`,
-          bg: 'rgba(29,53,87,0.9)',
-          border: '#72efdd',
-        };
+        enemy.nextIntent = { kind: 'shield', val: sh, label: `🛡️ 护盾 +${sh}`, bg: 'rgba(29,53,87,0.92)', border: '#72efdd' };
       } else if (kind === 'heal') {
         const hl = Math.round(enemy.maxHp * 0.16);
-        enemy.nextIntent = {
-          kind: 'heal',
-          val: hl,
-          label: `💚 秘法治愈 +${hl}`,
-          bg: 'rgba(27,67,50,0.9)',
-          border: '#52b788',
-        };
+        enemy.nextIntent = { kind: 'heal', val: hl, label: `💚 治愈 +${hl}`, bg: 'rgba(27,67,50,0.92)', border: '#52b788' };
       } else if (kind === 'poison') {
-        enemy.nextIntent = {
-          kind: 'poison',
-          val: Math.round(atk * 0.85),
-          label: `🧪 剧毒喷吐 ${Math.round(atk * 0.85)}`,
-          bg: 'rgba(90,24,154,0.9)',
-          border: '#c77dff',
-        };
-      } else if (kind === 'burn') {
-        enemy.nextIntent = {
-          kind: 'burn',
-          val: Math.round(atk * 1.05),
-          label: `🔥 烈焰灼击 ${Math.round(atk * 1.05)}`,
-          bg: 'rgba(155,34,38,0.9)',
-          border: '#ff9e00',
-        };
+        enemy.nextIntent = { kind: 'poison', val: Math.round(atk * 0.9), label: `🧪 剧毒 ${Math.round(atk * 0.9)}`, bg: 'rgba(74,20,140,0.92)', border: '#c77dff' };
       } else if (kind === 'bleed') {
-        enemy.nextIntent = {
-          kind: 'bleed',
-          val: Math.round(atk * 1.0),
-          label: `🩸 撕裂爪击 ${Math.round(atk * 1.0)}`,
-          bg: 'rgba(128,15,47,0.9)',
-          border: '#ff758f',
-        };
+        enemy.nextIntent = { kind: 'bleed', val: Math.round(atk * 1.05), label: `🩸 撕裂 ${Math.round(atk * 1.05)}`, bg: 'rgba(128,15,47,0.92)', border: '#ff758f' };
       } else if (kind === 'vuln') {
-        enemy.nextIntent = {
-          kind: 'vuln',
-          val: Math.round(atk * 0.9),
-          label: `💔 破甲诅咒 ${Math.round(atk * 0.9)}`,
-          bg: 'rgba(106,4,15,0.9)',
-          border: '#ffd166',
-        };
+        enemy.nextIntent = { kind: 'vuln', val: Math.round(atk * 0.92), label: `💔 破甲 ${Math.round(atk * 0.92)}`, bg: 'rgba(106,4,15,0.92)', border: '#ffd166' };
       } else {
-        enemy.nextIntent = {
-          kind: 'attack',
-          val: atk,
-          label: `⚔️ 进攻 ${atk}`,
-          bg: 'rgba(35,35,48,0.88)',
-          border: '#f4a261',
-        };
+        enemy.nextIntent = { kind: 'attack', val: atk, label: `⚔️ 进攻 ${atk}`, bg: 'rgba(28,24,38,0.92)', border: '#f4a261' };
       }
     }
 
@@ -290,9 +296,8 @@ window.Hakimi.Battle = (function () {
       const missing = p.maxHp - p.hp;
       const actual = Math.min(missing, amount);
       p.hp = Math.min(p.maxHp, p.hp + actual);
-      spawnFloat(p.x, p.y - 44, `+${Math.round(amount)}`, '#52b788', 21);
-      spawnBurst(p.x, p.y, '#52b788', 10);
-      // 圣骑士被动：溢出治疗转为圣光护盾
+      spawnFloat(p.x, p.y - 44, `+${Math.round(amount)}`, '#52b788', 20);
+      spawnBurst(p.x, p.y, '#52b788', 9);
       if (p.classId === 'paladin' && amount > missing) {
         const overflow = Math.round(amount - missing);
         if (overflow > 0) {
@@ -302,25 +307,71 @@ window.Hakimi.Battle = (function () {
       }
     }
 
+    // 处理敌人阵亡（检测第二/五章鬼魂概率复活最多 3 次；彻底死亡则爆装备+金币！）
+    function handleEnemyDeathCheck(enemy) {
+      if (!enemy || enemy.hp > 0 || enemy.lootDropped) return;
+
+      // 第二章/第五章特性：鬼魂死亡概率复活，单怪最多复活 3 次！
+      if (enemy.traits && enemy.traits.ghost && enemy.revivesUsed < (enemy.traits.maxRevives || 3)) {
+        if (Math.random() < (enemy.traits.reviveChance || 0.52)) {
+          enemy.revivesUsed++;
+          enemy.hp = Math.max(12, Math.round(enemy.maxHp * (enemy.traits.reviveHpPct || 0.42)));
+          enemy.deadAlpha = 1;
+          enemy.statuses.stun = 0;
+          Audio.revive();
+          spawnBurst(enemy.x, enemy.y, '#72efdd', 22, 'ring');
+          spawnLootBeam(enemy.x, enemy.y, 'diamond');
+          spawnFloat(enemy.x, enemy.y - 62, `👻 亡灵复活 (${enemy.revivesUsed}/3)!`, '#72efdd', 21);
+          addLog(`👻 ${enemy.name} 触发亡灵复活（第 ${enemy.revivesUsed}/3 次），重燃 ${enemy.hp} 生命！`);
+          return;
+        }
+      }
+
+      // 彻底阵亡：爆金币 + 爆装备（6品质梯度概率 + 极小概率突变神器！）
+      enemy.lootDropped = true;
+      const goldMult = 1 + (state.player.passive.goldBonus || 0);
+      const gGain = Math.round(enemy.gold * goldMult);
+      state.totalGoldEarned += gGain;
+
+      const drops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss);
+      drops.forEach((d) => {
+        state.stageDrops.push(d);
+        spawnLootBeam(enemy.x, enemy.y, d.rarity);
+        const rInfo = RARITIES[d.rarity];
+        if (d.isArtifact) {
+          Audio.artifact();
+          spawnFloat(enemy.x, enemy.y - 78, `🌟神器突变·${d.name}!`, '#ffd166', 23);
+          addLog(`🌟 【神器突变】击败 ${enemy.name} 爆出神话神器【${d.name}】！`);
+        } else if (d.kind === 'accessory') {
+          spawnFloat(enemy.x, enemy.y - 62, `💎饰品·${d.name}`, rInfo.color, 16);
+          addLog(`💎 击败 ${enemy.name} 爆出无上限饰品【${d.name}】！`);
+        } else {
+          Audio.loot();
+          spawnFloat(enemy.x, enemy.y - 54, `📦${rInfo.name}·${d.name}`, rInfo.color, 16);
+        }
+      });
+    }
+
     function dealPlayerDamage(enemy, opts) {
       if (!enemy || enemy.hp <= 0) return 0;
       const p = state.player;
       const ps = p.passive;
 
-      let raw = p.atk * (opts.mult || 1);
+      // 诅咒降低玩家 25% 攻击
+      const curseAtkMult = p.statuses.curse > 0 ? 0.75 : 1;
+      let raw = p.atk * curseAtkMult * (opts.mult || 1);
       if (opts.defToDmg) raw += p.def * opts.defToDmg;
       if (opts.shieldToDmg) raw += p.shield * opts.shieldToDmg;
       if (ps.hpToDmgPct) raw += p.maxHp * ps.hpToDmgPct;
 
-      // 各类被动增伤
       let dmgMult = 1 + (ps.allDmgBonus || 0) + (computed.skillDmgBonus || 0);
       if (p.classId === 'heavy' && p.hp / p.maxHp < 0.6) {
-        dmgMult += 0.22 + (ps.bonusLowHpDmg || 0);
+        dmgMult += 0.24 + (ps.bonusLowHpDmg || 0);
       }
       if (p.classId === 'magic') {
         const hasStatus = enemy.statuses.burn > 0 || enemy.statuses.bleed > 0 || enemy.statuses.vuln > 0 || enemy.statuses.stun > 0;
         if (hasStatus) {
-          dmgMult += 0.25;
+          dmgMult += 0.28;
           healPlayer(Math.round(p.maxHp * 0.06));
         }
       }
@@ -328,78 +379,65 @@ window.Hakimi.Battle = (function () {
         dmgMult += state.minions.length * ps.minionAuraDmg;
       }
       if (opts.executePct && enemy.hp / enemy.maxHp <= opts.executePct) {
-        dmgMult += opts.executeBonus || 0.4;
+        dmgMult += opts.executeBonus || 0.45;
       }
-      if (enemy.statuses.vuln > 0) {
-        dmgMult *= 1.3;
-      }
-      if (p.statuses.fury > 0) {
-        dmgMult *= 1.65;
-      }
+      if (enemy.statuses.vuln > 0) dmgMult *= 1.3;
+      if (p.statuses.fury > 0) dmgMult *= 1.7;
 
       raw *= dmgMult;
 
-      // 破甲穿透
       const basePen = p.classId === 'spear' ? 0.25 : 0;
       const pen = Math.min(1, Math.max(basePen, opts.armorPen || 0, ps.armorPen || 0));
-      const effDef = enemy.def * (1 - pen);
-      let finalDmg = Math.max(4, raw - effDef * 0.72);
+      let finalDmg = Math.max(5, raw - enemy.def * (1 - pen) * 0.72);
 
-      // 暴击判定
       const critRate = p.crit + (opts.bonusCrit || 0) + (p.classId === 'commander' && ps.minionAuraDmg ? state.minions.length * 15 : 0);
       const isCrit = opts.forceCrit || p.statuses.fury > 0 || Math.random() * 100 < critRate;
       if (isCrit) {
-        const critM = 1.55 + (ps.critMultBonus || 0);
-        finalDmg *= critM;
-        // 长矛骑士被动：暴击冷却 -1（每回合 1 次）
+        finalDmg *= 1.55 + (ps.critMultBonus || 0);
         if (p.classId === 'spear' && !state.critReducedThisTurn) {
           state.critReducedThisTurn = true;
           p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
-          spawnFloat(p.x, p.y - 72, '⚡破阵CD-1!', '#90e0ef', 15);
+          spawnFloat(p.x, p.y - 72, '⚡破阵CD-1', '#90e0ef', 15);
         }
         if (ps.cdResetChance && Math.random() < ps.cdResetChance) {
           p.cooldowns = [0, 0, 0];
+          p.gearCooldowns = p.gearCooldowns.map(() => 0);
           spawnFloat(p.x, p.y - 90, '✨冷却全清!', '#ffd166', 16);
         }
       }
 
-      finalDmg = Math.max(3, Math.round(finalDmg * (0.95 + Math.random() * 0.1)));
+      finalDmg = Math.max(4, Math.round(finalDmg * (0.95 + Math.random() * 0.1)));
 
-      // 护盾扣除
       let dmgToHp = finalDmg;
       if (enemy.shield > 0 && !opts.ignoreShield && !ps.ignoreShield) {
-        const absorbed = Math.min(enemy.shield, dmgToHp);
-        enemy.shield -= absorbed;
-        dmgToHp -= absorbed;
+        const abs = Math.min(enemy.shield, dmgToHp);
+        enemy.shield -= abs;
+        dmgToHp -= abs;
       }
       enemy.hp = Math.max(0, enemy.hp - dmgToHp);
       enemy.hitFlash = 0.22;
       setExpr(enemy, enemy.hp <= 0 ? 'dead' : 'hurt', 0.55);
-      state.shake = Math.max(state.shake, isCrit ? 0.9 : 0.45);
+      state.shake = Math.max(state.shake, isCrit ? 0.95 : 0.45);
 
-      spawnFloat(
-        enemy.x,
-        enemy.y - 34,
-        isCrit ? `💥${finalDmg}!` : `${finalDmg}`,
-        isCrit ? '#ffd166' : '#ffffff',
-        isCrit ? 26 : 21
-      );
-      spawnBurst(enemy.x, enemy.y, isCrit ? '#ffd166' : p.color, isCrit ? 16 : 9, isCrit ? 'slash' : 'dot');
+      spawnFloat(enemy.x, enemy.y - 34, isCrit ? `💥${finalDmg}!` : `${finalDmg}`, isCrit ? '#ffd166' : '#ffffff', isCrit ? 26 : 21);
+      spawnBurst(enemy.x, enemy.y, isCrit ? '#ffd166' : p.eyeColor, isCrit ? 16 : 9, isCrit ? 'slash' : 'dot');
 
-      // 吸血
       const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0);
       if (ls > 0 && finalDmg > 0) {
         healPlayer(Math.max(2, Math.round(finalDmg * ls)));
       }
 
-      // 终极 Boss 二阶段检测
       if (enemy.isFinal && !state.finalPhase2 && enemy.hp > 0 && enemy.hp / enemy.maxHp <= 0.5) {
         state.finalPhase2 = true;
-        enemy.shield += Math.round(enemy.maxHp * 0.16);
+        enemy.shield += Math.round(enemy.maxHp * 0.18);
         Audio.bossRoar();
-        state.shake = 1.4;
-        spawnBurst(enemy.x, enemy.y, '#9d4edd', 28, 'ring');
-        addLog('🔥 哈基米暗影皇血量跌破 50%！进入终焉二阶段：攻击大幅提升并展开暗影护盾！');
+        state.shake = 1.5;
+        spawnBurst(enemy.x, enemy.y, '#ff0054', 30, 'ring');
+        addLog('🔥 哈基米暗影皇跌破半血！进入终焉二阶段：全属性暴涨并展开虚空护盾！');
+      }
+
+      if (enemy.hp <= 0) {
+        handleEnemyDeathCheck(enemy);
       }
 
       return finalDmg;
@@ -424,21 +462,24 @@ window.Hakimi.Battle = (function () {
         }
       }
       if (eff.stunChance && Math.random() < eff.stunChance) {
-        // Boss 控制略微抗性但仍高概率生效
         enemy.statuses.stun = 1;
         enemy.statuses.stunType = eff.stunType || 'stun';
         spawnFloat(enemy.x, enemy.y - 76, eff.stunType === 'freeze' ? '❄️冻结!' : '💫眩晕!', '#72efdd', 18);
       }
     }
 
-    // ---- 玩家执行行动：'basic' 或 skillIndex (0,1,2) ----
+    // ---- 玩家执行行动：'basic' | 'skill' (0..2) | 'gearSkill' (idx) ----
     async function executePlayerAction(actionType, skillIdx) {
       if (!state.running || state.phase !== 'player') return;
       const p = state.player;
       const ps = p.passive;
 
       if (actionType === 'skill') {
+        if (isSkillLockedByErosion(skillIdx)) return;
         if (p.cooldowns[skillIdx] > 0) return;
+      }
+      if (actionType === 'gearSkill') {
+        if (p.gearCooldowns[skillIdx] > 0) return;
       }
 
       state.phase = 'animating';
@@ -460,42 +501,39 @@ window.Hakimi.Battle = (function () {
         });
         if (ps.basicBleed && primaryTarget.hp > 0) {
           primaryTarget.statuses.bleed = Math.max(primaryTarget.statuses.bleed, 2);
-          primaryTarget.statuses.bleedDmg = Math.max(primaryTarget.statuses.bleedDmg || 0, Math.round(p.atk * 0.35));
+          primaryTarget.statuses.bleedDmg = Math.max(primaryTarget.statuses.bleedDmg || 0, Math.round(p.atk * 0.38));
         }
         if (ps.basicBurn && primaryTarget.hp > 0) {
           primaryTarget.statuses.burn = Math.max(primaryTarget.statuses.burn, 2);
-          primaryTarget.statuses.burnDmg = Math.max(primaryTarget.statuses.burnDmg || 0, Math.round(p.atk * 0.35));
+          primaryTarget.statuses.burnDmg = Math.max(primaryTarget.statuses.burnDmg || 0, Math.round(p.atk * 0.38));
         }
         if (b.healPct) healPlayer(Math.round(p.maxHp * b.healPct));
-        addLog(`⚔️ 你施放【${b.name}】，对 ${primaryTarget.name} 造成 ${dmg} 点伤害。`);
+        addLog(`⚔️ 施放【${b.name}】，对 ${primaryTarget.name} 造成 ${dmg} 点伤害。`);
         p.lunge = 0;
 
-        // 指挥官普攻触发 1 名侍从协击
         if (b.triggerMinion && state.minions.length > 0 && aliveEnemies().length > 0) {
-          await wait(130);
+          await wait(120);
           const m = state.minions[0];
           const tEnemy = ensureValidTarget();
           m.lunge = 45;
           Audio.pierce();
-          const mMult = 0.55 * (1 + (ps.minionDmgBonus || 0));
-          const mdmg = dealPlayerDamage(tEnemy, { mult: mMult });
-          addLog(`🛡️ 侍从球发起协击，造成 ${mdmg} 点伤害！`);
-          await wait(120);
+          dealPlayerDamage(tEnemy, { mult: 0.55 * (1 + (ps.minionDmgBonus || 0)) });
+          await wait(100);
           m.lunge = 0;
         }
       } else {
-        // 主动技能
-        const sk = p.skills[skillIdx];
+        const isGear = actionType === 'gearSkill';
+        const sk = isGear ? p.gearActiveSkills[skillIdx] : p.skills[skillIdx];
         const eff = sk.effect;
         const baseCd = Math.max(1, sk.cd - (ps.cdReduce || 0));
-        p.cooldowns[skillIdx] = baseCd;
+        if (isGear) p.gearCooldowns[skillIdx] = baseCd;
+        else p.cooldowns[skillIdx] = baseCd;
 
         setExpr(p, eff.dmgMult ? 'attack' : 'cast', 0.55);
         Audio[eff.sfx || 'magic']();
 
-        // 重骑士被动：释放主动技能获护盾
-        if (p.classId === 'heavy' || ps.skillShieldPct > 0) {
-          const shPct = (p.classId === 'heavy' ? 0.1 : 0) + (ps.skillShieldPct || 0);
+        if (!isGear && (p.classId === 'heavy' || ps.skillShieldPct > 0)) {
+          const shPct = (p.classId === 'heavy' ? 0.12 : 0) + (ps.skillShieldPct || 0);
           if (shPct > 0) {
             const g = Math.round(p.maxHp * shPct);
             p.shield += g;
@@ -503,62 +541,54 @@ window.Hakimi.Battle = (function () {
           }
         }
 
-        // 自身增益/召唤/回血/净化
         if (eff.selfShieldPct) {
           const sh = Math.round(p.maxHp * eff.selfShieldPct);
           p.shield += sh;
           spawnFloat(p.x, p.y - 52, `🛡️护盾 +${sh}`, '#72efdd', 20);
           spawnBurst(p.x, p.y, '#72efdd', 14, 'ring');
         }
-        if (eff.healPct) {
-          healPlayer(Math.round(p.maxHp * eff.healPct));
-        }
+        if (eff.healPct) healPlayer(Math.round(p.maxHp * eff.healPct));
         if (eff.cleanse) {
           p.statuses.vuln = 0;
           p.statuses.burn = 0;
           p.statuses.bleed = 0;
           p.statuses.poison = 0;
-          spawnFloat(p.x, p.y - 78, '✨净化负面!', '#fff3b0', 17);
+          p.statuses.curse = 0;
+          spawnFloat(p.x, p.y - 78, '✨净化常规异常!', '#fff3b0', 16);
         }
         if (eff.buff) {
           p.statuses[eff.buff.type] = Math.max(p.statuses[eff.buff.type] || 0, eff.buff.turns);
-          spawnFloat(p.x, p.y - 72, eff.buff.type === 'thorns' ? '🌵荆棘反伤!' : '💨身轻如燕!', '#95d5b2', 17);
+          spawnFloat(p.x, p.y - 72, eff.buff.type === 'thorns' ? '🌵荆棘反伤!' : eff.buff.type === 'fury' ? '🔥狂暴!' : '💨身轻如燕!', '#95d5b2', 17);
         }
         if (eff.summon) {
           const got = spawnMinions(eff.summon);
-          addLog(`🚩 施放【${sk.name}】，召唤了 ${got} 名骑士侍从（当前 ${state.minions.length} 名）！`);
+          addLog(`🚩 施放【${sk.name}】，召唤了 ${got} 名铁盔侍从（当前 ${state.minions.length} 名）！`);
         }
-        if (eff.reduceOtherCd) {
+        if (eff.reduceOtherCd && !isGear) {
           p.cooldowns = p.cooldowns.map((c, i) => (i === skillIdx ? c : Math.max(0, c - eff.reduceOtherCd)));
         }
-
-        // 盾卫反震脉冲
         if (eff.aoeDefPulse) {
-          for (const e of aliveEnemies()) {
-            dealPlayerDamage(e, { mult: 0.2, defToDmg: eff.aoeDefPulse });
-          }
+          for (const e of aliveEnemies()) dealPlayerDamage(e, { mult: 0.2, defToDmg: eff.aoeDefPulse });
         }
 
-        // 伤害结算
         if (eff.dmgMult) {
-          p.lunge = eff.aoe ? 40 : 72;
+          p.lunge = eff.aoe ? 42 : 74;
           await wait(140);
           const targets = eff.aoe ? aliveEnemies() : [primaryTarget];
           const hits = eff.hits || 1;
           let totalDmg = 0;
 
           for (let h = 0; h < hits; h++) {
-            const perHitMult = (eff.dmgMult + (eff.minionScaleAll ? state.minions.length * eff.minionScaleAll : 0)) / hits;
+            const perHit = (eff.dmgMult + (eff.minionScaleAll ? state.minions.length * eff.minionScaleAll : 0)) / hits;
             for (const tEnemy of targets) {
               if (tEnemy.hp <= 0) continue;
-              // 火焰引爆检测
               let extra = 0;
               if (eff.detonateBurn && tEnemy.statuses.burn > 0 && h === 0) {
                 extra = eff.detonateBurn;
-                spawnFloat(tEnemy.x, tEnemy.y - 75, '🔥烈焰引爆!', '#ff9e00', 20);
+                spawnFloat(tEnemy.x, tEnemy.y - 76, '🔥烈焰引爆!', '#ff9e00', 20);
               }
               totalDmg += dealPlayerDamage(tEnemy, {
-                mult: perHitMult + extra,
+                mult: perHit + extra,
                 armorPen: eff.armorPen || 0,
                 ignoreShield: !!eff.ignoreShield,
                 forceCrit: !!eff.forceCrit,
@@ -568,80 +598,115 @@ window.Hakimi.Battle = (function () {
                 shieldToDmg: h === 0 ? eff.shieldToDmg || 0 : 0,
                 defToDmg: h === 0 ? eff.defToDmg || 0 : 0,
               });
-              if (h === hits - 1) {
-                applyEnemyDebuffs(tEnemy, eff);
-              }
+              if (h === hits - 1) applyEnemyDebuffs(tEnemy, eff);
             }
             if (hits > 1 && h < hits - 1) {
               Audio[eff.sfx || 'pierce']();
-              await wait(105);
+              await wait(100);
             }
           }
           p.lunge = 0;
           addLog(`✨ 施放【${sk.name}】，总计造成 ${totalDmg} 点伤害！`);
 
-          // 指挥官全军冲锋（每名侍从追加冲锋）
           if (eff.volleyMult && state.minions.length > 0 && aliveEnemies().length > 0) {
             for (const m of state.minions) {
               const tEnemy = ensureValidTarget();
               if (!tEnemy || tEnemy.hp <= 0) break;
-              await wait(110);
-              m.lunge = 52;
+              await wait(100);
+              m.lunge = 50;
               Audio.pierce();
-              const mult = eff.volleyMult * (1 + (ps.minionDmgBonus || 0));
-              const mdmg = dealPlayerDamage(tEnemy, { mult, forceCrit: !!eff.forceCrit });
-              addLog(`📯 侍从冲锋命中 ${tEnemy.name}，造成 ${mdmg} 点伤害！`);
-              await wait(90);
+              dealPlayerDamage(tEnemy, { mult: eff.volleyMult * (1 + (ps.minionDmgBonus || 0)), forceCrit: !!eff.forceCrit });
+              await wait(85);
               m.lunge = 0;
             }
           }
-        } else if (!eff.summon) {
-          addLog(`✨ 施放了【${sk.name}】！`);
         }
 
-        // 5阶随机减冷却被动
         if (ps.cdResetChance && Math.random() < ps.cdResetChance) {
           p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
           spawnFloat(p.x, p.y - 88, '⚡瞬发祝福 CD-1', '#ffd166', 15);
         }
       }
 
-      // 本回合狂暴药剂消耗
       p.statuses.fury = 0;
 
-      // 指挥官回合末所有侍从自动追击
+      // 指挥官回合末侍从自动追击
       if (p.classId === 'commander' && state.minions.length > 0 && aliveEnemies().length > 0) {
-        await wait(160);
+        await wait(150);
         for (const m of state.minions) {
           const tEnemy = ensureValidTarget();
           if (!tEnemy || tEnemy.hp <= 0) break;
           m.lunge = 38;
           Audio.slash();
-          const mMult = 0.42 * (1 + (ps.minionDmgBonus || 0));
-          dealPlayerDamage(tEnemy, { mult: mMult });
-          await wait(90);
+          dealPlayerDamage(tEnemy, { mult: 0.44 * (1 + (ps.minionDmgBonus || 0)) });
+          await wait(85);
           m.lunge = 0;
         }
       }
 
-      // 玩家回合末被动回血 & 自动全体灼烧
-      const regenPct = (p.classId === 'paladin' ? 0.07 : 0) + (ps.turnRegenPct || 0);
-      if (regenPct > 0 && p.hp > 0 && aliveEnemies().length > 0) {
-        healPlayer(Math.round(p.maxHp * regenPct));
-      }
+      const regenPct = (p.classId === 'paladin' ? 0.08 : 0) + (ps.turnRegenPct || 0);
+      if (regenPct > 0 && p.hp > 0 && aliveEnemies().length > 0) healPlayer(Math.round(p.maxHp * regenPct));
       if (ps.turnAoeBurn && aliveEnemies().length > 0) {
         for (const e of aliveEnemies()) {
           e.statuses.burn = Math.max(e.statuses.burn, 2);
           e.statuses.burnDmg = Math.max(e.statuses.burnDmg || 0, Math.round(p.atk * 0.45));
         }
       }
-      if (ps.autoSummon && p.classId === 'commander') {
-        spawnMinions(1);
-      }
+      if (ps.autoSummon && p.classId === 'commander') spawnMinions(1);
 
       if (checkVictory()) return;
-      await wait(240);
+      await wait(220);
       await executeEnemyTurn();
+    }
+
+    // ---- 触发深渊侵蚀（第3/5章核心硬核机制：回血 + 成比例递增侵蚀伤 + 封技 + 15层无视复活必死！） ----
+    function triggerAbyssErosion(enemy) {
+      const p = state.player;
+      const healPct = enemy.traits.abyssHealPct || 0.08;
+      const healVal = Math.max(10, Math.round(enemy.maxHp * healPct));
+      enemy.hp = Math.min(enemy.maxHp, enemy.hp + healVal);
+
+      const addStacks = enemy.traits.abyssStacks || 1;
+      state.erosionStacks = Math.min(15, state.erosionStacks + addStacks);
+
+      // 侵蚀伤害严格与敌人回血量成正比，且随侵蚀层数线性累加！
+      const ratio = enemy.traits.abyssRatio || 0.44;
+      const resist = p.passive.abyssResist || 0;
+      const erosionDmg = Math.max(6, Math.round(healVal * ratio * (1 + state.erosionStacks * 0.22) * (1 - resist)));
+
+      Audio.abyss();
+      spawnBeam(enemy.x, enemy.y, p.x, p.y, '#c77dff', 5);
+      spawnBurst(p.x, p.y, '#9d4edd', 14, 'ring');
+      spawnFloat(enemy.x, enemy.y - 44, `👁️回血 +${healVal}`, '#c77dff', 17);
+
+      // 达到 15 层：直接清空血条且无视任何复活必死！
+      if (state.erosionStacks >= 15) {
+        p.shield = 0;
+        p.hp = 0;
+        setExpr(p, 'dead', 10);
+        state.shake = 1.8;
+        spawnFloat(p.x, p.y - 54, '☠️ 深渊15层·灵魂湮灭!', '#ff0054', 25);
+        addLog(`☠️ 深渊侵蚀达到 15/15 层！你的生命被彻底清空，一切复活效果均被深渊吞噬！`);
+        return true; // lethalabyss
+      }
+
+      let rem = erosionDmg;
+      if (p.shield > 0) {
+        const abs = Math.min(p.shield, rem);
+        p.shield -= abs;
+        rem -= abs;
+      }
+      p.hp = Math.max(0, p.hp - rem);
+      p.hitFlash = 0.24;
+      setExpr(p, 'hurt', 0.5);
+      spawnFloat(p.x, p.y - 40, `👁️侵蚀 -${erosionDmg} (${state.erosionStacks}/15)`, '#e0aaff', 19);
+
+      const lockMsg =
+        state.erosionStacks === 4 ? '【技能1已被深渊锁死！】' :
+        state.erosionStacks === 8 ? '【技能2已被深渊锁死！】' :
+        state.erosionStacks === 12 ? '【技能3已被深渊锁死！警告：即将15层必死！】' : '';
+      addLog(`👁️ ${enemy.name} 吸取深渊回复 ${healVal} 血，造成 ${erosionDmg} 点侵蚀伤（侵蚀 ${state.erosionStacks}/15）${lockMsg}`);
+      return false;
     }
 
     // ---- 敌方回合 ----
@@ -650,43 +715,74 @@ window.Hakimi.Battle = (function () {
       const p = state.player;
       const ps = p.passive;
 
-      // 先结算敌方身上的持续伤害（灼烧/流血）
+      // 1. 敌方持续灼烧/流血结算
       for (const e of aliveEnemies()) {
         if (e.statuses.burn > 0) {
-          const bd = e.statuses.burnDmg || Math.round(p.atk * 0.38);
+          const bd = e.statuses.burnDmg || Math.round(p.atk * 0.4);
           e.hp = Math.max(0, e.hp - bd);
           e.statuses.burn--;
           spawnFloat(e.x, e.y - 38, `🔥-${bd}`, '#ff9e00', 18);
           spawnBurst(e.x, e.y, '#ff9e00', 7);
-          await wait(140);
+          if (e.hp <= 0) handleEnemyDeathCheck(e);
+          await wait(130);
         }
         if (e.hp > 0 && e.statuses.bleed > 0) {
-          const bld = e.statuses.bleedDmg || Math.round(p.atk * 0.38);
+          const bld = e.statuses.bleedDmg || Math.round(p.atk * 0.4);
           e.hp = Math.max(0, e.hp - bld);
           e.statuses.bleed--;
           spawnFloat(e.x, e.y - 46, `🩸-${bld}`, '#e63946', 18);
           spawnBurst(e.x, e.y, '#e63946', 7);
-          await wait(140);
+          if (e.hp <= 0) handleEnemyDeathCheck(e);
+          await wait(130);
         }
       }
 
       if (checkVictory()) return;
 
-      // 每个存活敌人按头顶意图行动
-      for (const e of aliveEnemies()) {
+      // 2. 每个存活敌人按意图行动（快照防止刚孵化的小虫本回合立刻出手）
+      const actors = aliveEnemies().slice();
+      for (const e of actors) {
+        if (e.hp <= 0) continue;
+        e.turnsAlive++;
+
         if (e.statuses.stun > 0) {
           e.statuses.stun--;
           spawnFloat(e.x, e.y - 44, e.statuses.stunType === 'freeze' ? '❄️被冻结!' : '💫眩晕跳过!', '#72efdd', 18);
-          addLog(`💫 ${e.name} 被控制，本回合无法行动！`);
+          addLog(`💫 ${e.name} 被控制跳过回合！`);
           rollIntent(e);
-          await wait(260);
+          await wait(240);
           continue;
         }
 
         const intent = e.nextIntent;
         setExpr(e, 'attack', 0.45);
 
-        if (intent.kind === 'shield') {
+        if (intent.kind === 'hatch') {
+          // 第一章/第五章：虫巢孵化！
+          if (aliveEnemies().length < 4) {
+            const hatchId = e.traits.hatchId || 'swarm_larva';
+            const baby = createEnemyUnit(hatchId, e.x - 40, e.y + 15);
+            state.enemies.push(baby);
+            layoutEnemyPositions();
+            Audio.hatch();
+            spawnBurst(baby.x, baby.y, '#9ef01a', 18, 'ring');
+            spawnFloat(baby.x, baby.y - 42, `🥚 孵化出 ${baby.name}!`, '#ccff33', 18);
+            addLog(`🥚 ${e.name} 发动虫巢战术，孵化出 1 只【${baby.name}】！`);
+          } else {
+            // 虫群已满 4 只时改为直接攻击
+            await performEnemyAttack(e, e.atk, 'attack');
+          }
+        } else if (intent.kind === 'abyss') {
+          const abyssKill = triggerAbyssErosion(e);
+          if (abyssKill) {
+            triggerDefeat();
+            return;
+          }
+          if (p.hp <= 0 && !tryRevivePlayer()) {
+            triggerDefeat();
+            return;
+          }
+        } else if (intent.kind === 'shield') {
           e.shield += intent.val;
           Audio.shield();
           spawnFloat(e.x, e.y - 45, `🛡️+${intent.val}`, '#72efdd', 19);
@@ -699,141 +795,62 @@ window.Hakimi.Battle = (function () {
           spawnFloat(e.x, e.y - 45, `💚+${actual}`, '#52b788', 19);
           addLog(`💚 ${e.name} 施展治愈回复 ${actual} 生命。`);
         } else {
-          // 攻击类意图
-          e.lunge = -60;
-          await wait(140);
-
-          // 闪避判定
-          const dodgeChance = Math.min(68, p.dodge + (ps.dodgeBonus || 0) + (p.statuses.evade > 0 ? 32 : 0));
-          if (Math.random() * 100 < dodgeChance) {
-            Audio.pierce();
-            spawnFloat(p.x, p.y - 45, '💨闪避!', '#90e0ef', 22);
-            addLog(`💨 你灵巧闪避了 ${e.name} 的【${intent.label}】！`);
-            // 闪避反击被动
-            if (ps.dodgeCounter) {
-              await wait(110);
-              const cdmg = dealPlayerDamage(e, { mult: ps.dodgeCounter });
-              addLog(`⚡ 闪避反击！刺伤 ${e.name} 造成 ${cdmg} 点伤害！`);
-            }
-          } else {
-            let dmg = intent.val;
-            if (p.statuses.vuln > 0) dmg *= 1.25;
-            // 指挥官侍从减伤
-            if (p.classId === 'commander' && state.minions.length > 0) {
-              const dr = Math.min(0.4, state.minions.length * 0.1);
-              dmg *= 1 - dr;
-            }
-            // 防御减伤
-            dmg = Math.max(3, Math.round(dmg - p.def * 0.72));
-
-            let remain = dmg;
-            if (p.shield > 0) {
-              const abs = Math.min(p.shield, remain);
-              p.shield -= abs;
-              remain -= abs;
-            }
-            p.hp = Math.max(0, p.hp - remain);
-            p.hitFlash = 0.25;
-            setExpr(p, p.hp <= 0 ? 'dead' : 'hurt', 0.55);
-            state.shake = Math.max(state.shake, intent.kind === 'heavy' || intent.kind === 'ultimate' ? 1.0 : 0.5);
-            Audio.hurt();
-
-            spawnFloat(
-              p.x,
-              p.y - 36,
-              remain > 0 ? `-${remain}` : `🛡️格挡(${dmg})`,
-              remain > 0 ? '#ff4d6d' : '#72efdd',
-              remain > 0 ? 23 : 18
-            );
-            spawnBurst(p.x, p.y, '#ff4d6d', 10);
-            addLog(`💥 ${e.name} 发动攻击，造成 ${dmg} 伤害（实际扣血 ${remain}）。`);
-
-            // 负面状态附加
-            if (intent.kind === 'poison') {
-              p.statuses.poison = 2;
-              spawnFloat(p.x, p.y - 62, '🧪中毒', '#c77dff', 15);
-            } else if (intent.kind === 'burn') {
-              p.statuses.burn = 2;
-              spawnFloat(p.x, p.y - 62, '🔥灼烧', '#ff9e00', 15);
-            } else if (intent.kind === 'bleed') {
-              p.statuses.bleed = 2;
-              spawnFloat(p.x, p.y - 62, '🩸流血', '#e63946', 15);
-            } else if (intent.kind === 'vuln') {
-              p.statuses.vuln = 2;
-              spawnFloat(p.x, p.y - 62, '💔破甲', '#ffd166', 15);
-            }
-
-            // 盾卫反伤 & 荆棘反伤
-            let reflect = 0;
-            if (p.classId === 'shield') {
-              reflect += Math.round(p.def * (1.6 + (ps.defReflectBonus || 0)));
-            }
-            const thornPct = (p.statuses.thorns > 0 ? 0.45 + (ps.thornsBonus || 0) : 0) + (ps.permanentThorns || 0);
-            if (thornPct > 0) {
-              reflect += Math.round(dmg * thornPct);
-            }
-            if (reflect > 0 && e.hp > 0) {
-              e.hp = Math.max(0, e.hp - reflect);
-              e.hitFlash = 0.2;
-              spawnFloat(e.x, e.y - 42, `🌵反伤 ${reflect}`, '#52b788', 19);
-              addLog(`🌵 钢铁荆棘反弹 ${reflect} 点伤害给 ${e.name}！`);
-            }
-
-            // 致命伤免死复活被动
-            if (p.hp <= 0 && ps.cheatDeath && !state.cheatDeathUsed) {
-              state.cheatDeathUsed = true;
-              p.hp = Math.round(p.maxHp * 0.6);
-              p.shield += Math.round(p.maxHp * 0.35);
-              Audio.heal();
-              spawnFloat(p.x, p.y - 64, '🌟不灭复活!', '#ffd166', 24);
-              spawnBurst(p.x, p.y, '#ffd166', 24, 'ring');
-              addLog('🌟 触发传奇被动【不灭复活】！锁血重生并获得巨额圣盾！');
-            }
+          await performEnemyAttack(e, intent.val, intent.kind);
+          if (p.hp <= 0) {
+            triggerDefeat();
+            return;
           }
-          e.lunge = 0;
         }
 
-        // 敌人状态倒计时 & 刷新下回合意图
+        // 第三章/第五章深渊被动：即使本回合不是 abyss 意图，深渊怪每回合也必然回血并叠加深渊侵蚀！
+        if (e.hp > 0 && e.traits && e.traits.abyss && intent.kind !== 'abyss') {
+          await wait(160);
+          const abyssKill = triggerAbyssErosion(e);
+          if (abyssKill) {
+            triggerDefeat();
+            return;
+          }
+          if (p.hp <= 0 && !tryRevivePlayer()) {
+            triggerDefeat();
+            return;
+          }
+        }
+
         if (e.statuses.vuln > 0) e.statuses.vuln--;
         rollIntent(e);
         if (callbacks.onUpdate) callbacks.onUpdate(state);
-
         if (checkVictory()) return;
-        if (p.hp <= 0) {
-          triggerDefeat();
-          return;
-        }
-        await wait(260);
+        await wait(240);
       }
 
-      // 玩家回合开始前的持续毒/烧伤结算
+      // 3. 玩家持续异常伤害结算（毒/烧/流血）
       if (p.statuses.poison > 0) {
-        const pd = Math.max(4, Math.round(p.maxHp * 0.06));
+        const pd = Math.max(5, Math.round(p.maxHp * 0.06));
         p.hp = Math.max(1, p.hp - pd);
         p.statuses.poison--;
-        spawnFloat(p.x, p.y - 46, `🧪-${pd}`, '#c77dff', 17);
+        spawnFloat(p.x, p.y - 48, `🧪-${pd}`, '#c77dff', 17);
       }
       if (p.statuses.burn > 0) {
-        const bd = Math.max(4, Math.round(p.maxHp * 0.06));
+        const bd = Math.max(5, Math.round(p.maxHp * 0.06));
         p.hp = Math.max(1, p.hp - bd);
         p.statuses.burn--;
-        spawnFloat(p.x, p.y - 46, `🔥-${bd}`, '#ff9e00', 17);
+        spawnFloat(p.x, p.y - 48, `🔥-${bd}`, '#ff9e00', 17);
       }
       if (p.statuses.bleed > 0) {
-        const bld = Math.max(4, Math.round(p.maxHp * 0.06));
+        const bld = Math.max(5, Math.round(p.maxHp * 0.06));
         p.hp = Math.max(1, p.hp - bld);
         p.statuses.bleed--;
-        spawnFloat(p.x, p.y - 46, `🩸-${bld}`, '#e63946', 17);
+        spawnFloat(p.x, p.y - 48, `🩸-${bld}`, '#e63946', 17);
       }
 
-      // 状态 & 冷却递减，开启下一玩家回合
       if (p.statuses.vuln > 0) p.statuses.vuln--;
+      if (p.statuses.curse > 0) p.statuses.curse--;
       if (p.statuses.thorns > 0) p.statuses.thorns--;
       if (p.statuses.evade > 0) p.statuses.evade--;
       p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
+      p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 1));
 
-      // 每回合自动护盾（盾卫/被动）
-      const turnSh = (p.classId === 'shield' ? 0.12 : 0) + (ps.turnShieldPct || 0);
+      const turnSh = (p.classId === 'shield' ? 0.14 : 0) + (ps.turnShieldPct || 0);
       if (turnSh > 0) {
         const g = Math.round(p.maxHp * turnSh);
         p.shield += g;
@@ -841,12 +858,145 @@ window.Hakimi.Battle = (function () {
       }
 
       state.turn++;
-      state.phase = 'player';
       ensureValidTarget();
+
+      // 魔族冰冻效果：若玩家被冻结，跳过本回合直接进入敌方下一回合！
+      if (p.statuses.stun > 0) {
+        p.statuses.stun--;
+        spawnFloat(p.x, p.y - 62, '❄️ 被魔族冰冻跳过回合!', '#72efdd', 20);
+        addLog('❄️ 你被魔族寒冰冻结，跳过本回合行动！');
+        if (callbacks.onUpdate) callbacks.onUpdate(state);
+        await wait(520);
+        await executeEnemyTurn();
+        return;
+      }
+
+      state.phase = 'player';
       if (callbacks.onUpdate) callbacks.onUpdate(state);
     }
 
-    // ---- 战斗中使用炼金药水（不消耗回合！） ----
+    async function performEnemyAttack(e, baseVal, kind) {
+      const p = state.player;
+      const ps = p.passive;
+      e.lunge = -60;
+      await wait(135);
+
+      const dodgeChance = Math.min(72, p.dodge + (ps.dodgeBonus || 0) + (p.statuses.evade > 0 ? 32 : 0));
+      if (Math.random() * 100 < dodgeChance) {
+        Audio.pierce();
+        spawnFloat(p.x, p.y - 46, '💨闪避!', '#90e0ef', 22);
+        addLog(`💨 你完美闪避了 ${e.name} 的进攻！`);
+        if (ps.dodgeCounter) {
+          await wait(100);
+          const cdmg = dealPlayerDamage(e, { mult: ps.dodgeCounter, forceCrit: true });
+          addLog(`⚡ 闪避反击重创 ${e.name} ${cdmg} 点伤害！`);
+        }
+        e.lunge = 0;
+        return;
+      }
+
+      let dmg = baseVal;
+      if (p.statuses.vuln > 0) dmg *= 1.25;
+      if (p.statuses.curse > 0) dmg *= 1.2;
+      if (p.classId === 'commander' && state.minions.length > 0) {
+        dmg *= 1 - Math.min(0.4, state.minions.length * 0.1);
+      }
+      dmg = Math.max(4, Math.round(dmg - p.def * 0.72));
+
+      let remain = dmg;
+      if (p.shield > 0) {
+        const abs = Math.min(p.shield, remain);
+        p.shield -= abs;
+        remain -= abs;
+      }
+      p.hp = Math.max(0, p.hp - remain);
+      p.hitFlash = 0.24;
+      setExpr(p, p.hp <= 0 ? 'dead' : 'hurt', 0.55);
+      state.shake = Math.max(state.shake, kind === 'heavy' || kind === 'ultimate' ? 1.05 : 0.52);
+      Audio[e.traits && e.traits.vampire ? 'blood' : 'hurt']();
+
+      spawnFloat(p.x, p.y - 36, remain > 0 ? `-${remain}` : `🛡️格挡(${dmg})`, remain > 0 ? '#ff4d6d' : '#72efdd', remain > 0 ? 23 : 18);
+      spawnBurst(p.x, p.y, '#ff4d6d', 10);
+      addLog(`💥 ${e.name} 攻击造成 ${dmg} 伤害（实际扣血 ${remain}）。`);
+
+      // 第四/五章血族核心机制：全部攻击按造成伤害比例吸血，BOSS 比例更高！
+      if (e.traits && e.traits.vampire && dmg > 0) {
+        const vampHeal = Math.max(4, Math.round(dmg * (e.traits.vampRatio || 0.6)));
+        e.hp = Math.min(e.maxHp, e.hp + vampHeal);
+        spawnBeam(p.x, p.y, e.x, e.y, '#ff0054', 4.5);
+        spawnFloat(e.x, e.y - 46, `🩸吸血 +${vampHeal}`, '#ff4d6d', 18);
+        addLog(`🩸 ${e.name} 发动血族吸血，回复 ${vampHeal} 点生命！`);
+      }
+
+      // 第四/五章魔族核心机制：技能/攻击附带随机异常（冰冻/燃烧/诅咒/中毒）！
+      if ((e.traits && e.traits.demon) || kind === 'demon_hex') {
+        const pool = ['freeze', 'burn', 'curse', 'poison'];
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        if (pick === 'freeze') {
+          p.statuses.stun = 1;
+          p.statuses.stunType = 'freeze';
+          spawnFloat(p.x, p.y - 68, '❄️魔族冰冻!', '#72efdd', 17);
+          addLog(`😈 ${e.name} 附带随机异常：【❄️冰冻】（下回合跳过行动）！`);
+        } else if (pick === 'burn') {
+          p.statuses.burn = 2;
+          spawnFloat(p.x, p.y - 68, '🔥魔焰燃烧!', '#ff9e00', 17);
+          addLog(`😈 ${e.name} 附带随机异常：【🔥燃烧】！`);
+        } else if (pick === 'curse') {
+          p.statuses.curse = 2;
+          spawnFloat(p.x, p.y - 68, '🕯️暗黑诅咒!', '#c77dff', 17);
+          addLog(`😈 ${e.name} 附带随机异常：【🕯️诅咒】（攻-25%，受伤害+20%）！`);
+        } else {
+          p.statuses.poison = 2;
+          spawnFloat(p.x, p.y - 68, '🧪魔毒侵体!', '#9ef01a', 17);
+          addLog(`😈 ${e.name} 附带随机异常：【🧪中毒】！`);
+        }
+      } else if (kind === 'poison') {
+        p.statuses.poison = 2;
+        spawnFloat(p.x, p.y - 62, '🧪中毒', '#c77dff', 15);
+      } else if (kind === 'bleed') {
+        p.statuses.bleed = 2;
+        spawnFloat(p.x, p.y - 62, '🩸流血', '#e63946', 15);
+      } else if (kind === 'vuln') {
+        p.statuses.vuln = 2;
+        spawnFloat(p.x, p.y - 62, '💔破甲', '#ffd166', 15);
+      }
+
+      // 反伤结算
+      let reflect = 0;
+      if (p.classId === 'shield') reflect += Math.round(p.def * (1.8 + (ps.defReflectBonus || 0)));
+      else if (ps.defReflectBonus) reflect += Math.round(p.def * ps.defReflectBonus);
+      const thornPct = (p.statuses.thorns > 0 ? 0.5 + (ps.thornsBonus || 0) : 0) + (ps.permanentThorns || 0);
+      if (thornPct > 0) reflect += Math.round(dmg * thornPct);
+      if (reflect > 0 && e.hp > 0) {
+        e.hp = Math.max(0, e.hp - reflect);
+        e.hitFlash = 0.2;
+        spawnFloat(e.x, e.y - 42, `🌵反伤 ${reflect}`, '#52b788', 18);
+        if (e.hp <= 0) handleEnemyDeathCheck(e);
+      }
+
+      if (p.hp <= 0) {
+        tryRevivePlayer();
+      }
+      e.lunge = 0;
+    }
+
+    function tryRevivePlayer() {
+      const p = state.player;
+      // 15 层深渊侵蚀强制无视一切复活！
+      if (state.erosionStacks >= 15) return false;
+      if (p.passive.cheatDeath && !state.cheatDeathUsed) {
+        state.cheatDeathUsed = true;
+        p.hp = Math.round(p.maxHp * 0.7);
+        p.shield += Math.round(p.maxHp * 0.35);
+        Audio.heal();
+        spawnFloat(p.x, p.y - 66, '🌟 神佑凤凰复活!', '#ffd166', 24);
+        spawnBurst(p.x, p.y, '#ffd166', 26, 'ring');
+        addLog('🌟 触发【凤凰涅槃 / 不灭复活】！重燃 70% 生命与护盾！');
+        return true;
+      }
+      return false;
+    }
+
     function usePotion(potionId) {
       if (!state.running || state.phase !== 'player') return false;
       if (!runState.potions[potionId] || runState.potions[potionId] <= 0) return false;
@@ -855,11 +1005,11 @@ window.Hakimi.Battle = (function () {
 
       if (potionId === 'heal') {
         Audio.heal();
-        healPlayer(Math.round(p.maxHp * 0.45));
-        addLog('🧪 饮用【生命药水】，回复大量生命（不消耗回合）！');
+        healPlayer(Math.round(p.maxHp * 0.48));
+        addLog('🧪 饮用【生命药水】，回复大量生命（不占回合）！');
       } else if (potionId === 'shield') {
         Audio.shield();
-        const sh = Math.round(p.maxHp * 0.4);
+        const sh = Math.round(p.maxHp * 0.42);
         p.shield += sh;
         spawnFloat(p.x, p.y - 52, `🛡️护盾 +${sh}`, '#72efdd', 21);
         spawnBurst(p.x, p.y, '#72efdd', 14, 'ring');
@@ -867,14 +1017,15 @@ window.Hakimi.Battle = (function () {
       } else if (potionId === 'haste') {
         Audio.magic();
         p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 2));
+        p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 2));
         spawnFloat(p.x, p.y - 56, '⏳全技能CD-2!', '#ffd166', 20);
         addLog('⏳ 捏碎【迅捷沙漏】，所有技能冷却 -2 回合！');
       } else if (potionId === 'fury') {
         Audio.horn();
         p.statuses.fury = 1;
-        spawnFloat(p.x, p.y - 56, '🔥本回合必爆+65%!', '#ff5400', 20);
+        spawnFloat(p.x, p.y - 56, '🔥本回合必爆+70%!', '#ff5400', 20);
         spawnBurst(p.x, p.y, '#ff5400', 14, 'ring');
-        addLog('🔥 饮用【狂战药剂】，本回合攻击必爆且伤害 +65%！');
+        addLog('🔥 饮用【狂战药剂】，本回合攻击必爆且伤害 +70%！');
       }
 
       if (callbacks.onUpdate) callbacks.onUpdate(state);
@@ -886,13 +1037,12 @@ window.Hakimi.Battle = (function () {
         state.phase = 'won';
         setExpr(state.player, 'victory', 5);
         Audio.victory();
-        const totalGold = state.enemies.reduce((s, e) => s + e.gold, 0);
-        spawnBurst(state.player.x, state.player.y, '#ffd166', 24);
-        addLog(`🏆 关卡胜利！缴获金币 +${totalGold}！`);
+        spawnBurst(state.player.x, state.player.y, '#ffd166', 26);
+        addLog(`🏆 关卡胜利！缴获金币 +${state.totalGoldEarned}，爆出战利品 ${state.stageDrops.length} 件！`);
         if (callbacks.onUpdate) callbacks.onUpdate(state);
         setTimeout(() => {
-          if (state.running && callbacks.onVictory) callbacks.onVictory(totalGold);
-        }, Math.max(350, 750 / state.speed));
+          if (state.running && callbacks.onVictory) callbacks.onVictory(state.totalGoldEarned, state.stageDrops);
+        }, Math.max(420, 850 / state.speed));
         return true;
       }
       return false;
@@ -902,11 +1052,11 @@ window.Hakimi.Battle = (function () {
       state.phase = 'lost';
       setExpr(state.player, 'dead', 10);
       Audio.defeat();
-      addLog('💀 骑士力竭倒下……金币和装备完整保留，随时重整旗鼓再战！');
+      addLog('💀 骑士力竭倒下……金币、装备与全部无上限饰品完整保留，随时重战！');
       if (callbacks.onUpdate) callbacks.onUpdate(state);
       setTimeout(() => {
         if (state.running && callbacks.onDefeat) callbacks.onDefeat();
-      }, 650);
+      }, 720);
     }
 
     // ---- 动画主循环 ----
@@ -920,8 +1070,7 @@ window.Hakimi.Battle = (function () {
       lastTs = ts;
       elapsed += dt;
 
-      // 更新震动、闪白、表情倒计时、死亡渐隐
-      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 3.5);
+      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 3.6);
       if (state.player.hitFlash > 0) state.player.hitFlash = Math.max(0, state.player.hitFlash - dt);
       if (state.player.exprTimer > 0) {
         state.player.exprTimer -= dt;
@@ -936,43 +1085,34 @@ window.Hakimi.Battle = (function () {
           e.exprTimer -= dt;
           if (e.exprTimer <= 0 && e.hp > 0) e.expr = 'normal';
         }
-        if (e.hp <= 0 && e.deadAlpha > 0) {
-          e.deadAlpha = Math.max(0, e.deadAlpha - dt * 2.2);
+        if (e.hp <= 0 && e.deadAlpha > 0) e.deadAlpha = Math.max(0, e.deadAlpha - dt * 2.2);
+      });
+
+      [state.particles, state.floats, state.beams, state.lootBeams].forEach((arr) => {
+        for (let i = arr.length - 1; i >= 0; i--) {
+          const item = arr[i];
+          if (item.vx !== undefined) item.x += item.vx * dt;
+          if (item.vy !== undefined) item.y += item.vy * dt;
+          if (arr === state.particles) item.vy += 175 * dt;
+          item.life -= dt;
+          if (item.life <= 0) arr.splice(i, 1);
         }
       });
 
-      // 粒子与飘字物理
-      for (let i = state.particles.length - 1; i >= 0; i--) {
-        const pt = state.particles[i];
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.vy += 180 * dt;
-        pt.life -= dt;
-        if (pt.life <= 0) state.particles.splice(i, 1);
-      }
-      for (let i = state.floats.length - 1; i >= 0; i--) {
-        const f = state.floats[i];
-        f.y += f.vy * dt;
-        f.life -= dt;
-        if (f.life <= 0) state.floats.splice(i, 1);
-      }
-
-      Renderer.renderBattleFrame(ctx, canvas.width, canvas.height, state, elapsed);
+      Renderer.renderBattleFrame(canvas, state, elapsed);
       rafId = requestAnimationFrame(loop);
     }
 
     rafId = requestAnimationFrame(loop);
 
-    // 点击画布切换锁定目标敌人
     function onCanvasClick(ev) {
       const rect = canvas.getBoundingClientRect();
-      const mx = ((ev.clientX - rect.left) / rect.width) * canvas.width;
-      const my = ((ev.clientY - rect.top) / rect.height) * canvas.height;
+      const mx = ((ev.clientX - rect.left) / rect.width) * 920;
+      const my = ((ev.clientY - rect.top) / rect.height) * 390;
       state.enemies.forEach((e, idx) => {
         if (e.hp <= 0) return;
-        const rad = 46 * (e.size || 1);
-        const dist = Math.hypot(mx - e.x, my - e.y);
-        if (dist <= rad) {
+        const rad = 48 * (e.size || 1);
+        if (Math.hypot(mx - e.x, my - e.y) <= rad) {
           state.selectedEnemy = idx;
           Audio.click();
           if (callbacks.onUpdate) callbacks.onUpdate(state);
@@ -985,9 +1125,8 @@ window.Hakimi.Battle = (function () {
       state,
       executePlayerAction,
       usePotion,
-      setSpeed(sp) {
-        state.speed = sp;
-      },
+      isSkillLockedByErosion,
+      setSpeed: (sp) => (state.speed = sp),
       destroy() {
         state.running = false;
         if (rafId) cancelAnimationFrame(rafId);

@@ -1,0 +1,559 @@
+// 哈基米骑士 2.0 - 6品质 + 神器突变 + 18大同系列同品质套装 + 15款传说神器 + 24种无上限独立饰品
+window.Hakimi = window.Hakimi || {};
+
+// 6个基础品质 + 突变神器品质
+window.Hakimi.RARITIES = {
+  iron: { id: 'iron', name: '黑铁', rank: 1, color: '#9ca3af', bg: '#1e1f26', glow: 'rgba(156,163,175,0.35)', mult: 1.0, sell: 12 },
+  bronze: { id: 'bronze', name: '青铜', rank: 2, color: '#d98c4a', bg: '#251d17', glow: 'rgba(217,140,74,0.42)', mult: 1.55, sell: 24 },
+  silver: { id: 'silver', name: '白银', rank: 3, color: '#e2e8f0', bg: '#1d2430', glow: 'rgba(226,232,240,0.5)', mult: 2.3, sell: 46 },
+  gold: { id: 'gold', name: '黄金', rank: 4, color: '#ffd166', bg: '#2b2212', glow: 'rgba(255,209,102,0.65)', mult: 3.3, sell: 85 },
+  diamond: { id: 'diamond', name: '钻石', rank: 5, color: '#48cae4', bg: '#102630', glow: 'rgba(72,202,228,0.72)', mult: 4.7, sell: 150 },
+  star: { id: 'star', name: '星辰', rank: 6, color: '#c77dff', bg: '#241236', glow: 'rgba(199,125,255,0.82)', mult: 6.6, sell: 260 },
+  artifact: { id: 'artifact', name: '神器', rank: 7, color: '#ff9e00', bg: '#2d1118', glow: 'rgba(255,158,0,0.95)', mult: 9.8, sell: 500 },
+};
+
+// 5 个基础装备槽
+window.Hakimi.EQUIP_SLOTS = [
+  { id: 'helmet', name: '头盔', icon: '🪖' },
+  { id: 'armor', name: '护甲', icon: '🛡️' },
+  { id: 'pants', name: '裤子', icon: '👖' },
+  { id: 'boots', name: '靴子', icon: '🥾' },
+  { id: 'weapon', name: '武器', icon: '⚔️' },
+];
+
+// 黄金、钻石、星辰品质装备附带的 1 项装备技能池（含主动大招与强力被动）
+window.Hakimi.EQUIP_SKILLS = {
+  gold: [
+    { id: 'eq_g_slash', type: 'active', name: '黄金裂空斩', icon: '⚡', cd: 3, desc: '【装备主动】215% 破甲重斩，无视 35% 防御。', effect: { dmgMult: 2.15, armorPen: 0.35, sfx: 'slash' } },
+    { id: 'eq_g_aegis', type: 'active', name: '鎏金庇护', icon: '🛡️', cd: 3, desc: '【装备主动】立即获 32% 最大生命护盾并回血 14%。', effect: { selfShieldPct: 0.32, healPct: 0.14, sfx: 'shield' } },
+    { id: 'eq_g_burn', type: 'active', name: '圣焰爆发', icon: '🔥', cd: 3, desc: '【装备主动】全体 155% 火焰伤害并附加 3 回合灼烧。', effect: { dmgMult: 1.55, aoe: true, dot: { type: 'burn', turns: 3, mult: 0.45 }, sfx: 'magic' } },
+    { id: 'eq_g_vamp', type: 'passive', name: '黄金嗜血纹', desc: '【装备被动】全攻击附加 10% 吸血。', passive: { lifesteal: 0.1 } },
+    { id: 'eq_g_crit', type: 'passive', name: '狮心锐利', desc: '【装备被动】暴击率 +10%，暴击伤害 +22%。', passive: { critBonus: 10, critMultBonus: 0.22 } },
+    { id: 'eq_g_thorns', type: 'passive', name: '反刺铭文', desc: '【装备被动】常驻反弹 28% 所受伤害。', passive: { permanentThorns: 0.28 } },
+  ],
+  diamond: [
+    { id: 'eq_d_nova', type: 'active', name: '极寒钻星爆', icon: '❄️', cd: 3, desc: '【装备主动】全体 195% 伤 + 75% 概率【冻结】1 回合！', effect: { dmgMult: 1.95, aoe: true, armorPen: 0.4, stunChance: 0.75, stunType: 'freeze', sfx: 'magic' } },
+    { id: 'eq_d_exec', type: 'active', name: '钻石处刑斩', icon: '🗡️', cd: 3, desc: '【装备主动】270% 必爆重斩，目标半血以下再 +50% 伤害！', effect: { dmgMult: 2.7, forceCrit: true, executePct: 0.5, executeBonus: 0.5, sfx: 'heavyHit' } },
+    { id: 'eq_d_blood', type: 'active', name: '血钻虹吸', icon: '🩸', cd: 3, desc: '【装备主动】全体 175% 伤并吸取 45% 伤害化为生命！', effect: { dmgMult: 1.75, aoe: true, lifesteal: 0.45, sfx: 'blood' } },
+    { id: 'eq_d_pen', type: 'passive', name: '晶钻破甲', desc: '【装备被动】全攻击无视 35% 防御，全伤 +12%。', passive: { armorPen: 0.35, allDmgBonus: 0.12 } },
+    { id: 'eq_d_shield', type: 'passive', name: '钻石壁垒', desc: '【装备被动】每回合自动获 14% 最大生命护盾。', passive: { turnShieldPct: 0.14 } },
+    { id: 'eq_d_dodge', type: 'passive', name: '晶影身法', desc: '【装备被动】闪避 +14%，闪避成功反击 85% 攻击伤害。', passive: { dodgeBonus: 14, dodgeCounter: 0.85 } },
+  ],
+  star: [
+    { id: 'eq_s_meteor', type: 'active', name: '星辰坠落', icon: '☄️', cd: 3, desc: '【装备主动】3 段星陨轰击全体共 280% 无视 50% 防御伤害 + 破甲！', effect: { dmgMult: 2.8, hits: 3, aoe: true, armorPen: 0.5, debuff: { type: 'vuln', turns: 2 }, sfx: 'magic' } },
+    { id: 'eq_s_smite', type: 'active', name: '碎星致命斩', icon: '🌟', cd: 3, desc: '【装备主动】必爆 330% 无视防御与护盾一击！', effect: { dmgMult: 3.3, armorPen: 1.0, ignoreShield: true, forceCrit: true, sfx: 'heavyHit' } },
+    { id: 'eq_s_revive', type: 'passive', name: '星魂涅槃', desc: '【装备被动】每场战斗获得 1 次致命伤复活（回 55% 血与护盾，深渊15层除外）。', passive: { cheatDeath: true } },
+    { id: 'eq_s_cd', type: 'passive', name: '星穹时隙', desc: '【装备被动】全技能冷却 -1 回合，全伤害 +18%。', passive: { cdReduce: 1, allDmgBonus: 0.18 } },
+    { id: 'eq_s_hp', type: 'passive', name: '泰坦星核', desc: '【装备被动】攻击附加自身 12% 最大生命真伤，每回合回 8% 血。', passive: { hpToDmgPct: 0.12, turnRegenPct: 0.08 } },
+  ],
+};
+
+// =====================================================================
+// 18 大「同系列同品质」套装（6个品质 × 每品质3套 = 18套！严格同系列同品质！）
+// 穿齐 2件 / 4件 / 5件 逐级激活额外套装共鸣！
+// =====================================================================
+window.Hakimi.EQUIP_SETS = [
+  // ---- 黑铁品质 3 大系列 ----
+  {
+    id: 'set_militia', name: '边境民兵套', rarity: 'iron', aura: '#9ca3af',
+    bonuses: {
+      2: { desc: '生命 +40，防御 +4', stats: { hp: 40, def: 4 } },
+      4: { desc: '开战获 35 点护盾，每回合回 4% 血', stats: { startShield: 35 }, passive: { turnRegenPct: 0.04 } },
+      5: { desc: '【民兵齐心】全伤害 +15%，受击反伤防御×1', passive: { allDmgBonus: 0.15, defReflectBonus: 1.0 } },
+    },
+  },
+  {
+    id: 'set_merc', name: '锈铁佣兵套', rarity: 'iron', aura: '#a8a29e',
+    bonuses: {
+      2: { desc: '攻击 +10，暴击 +5%', stats: { atk: 10, crit: 5 } },
+      4: { desc: '暴击伤害 +25%，攻击附带流血', passive: { critMultBonus: 0.25, basicBleed: true } },
+      5: { desc: '【赏金猎手】击败敌人额外 +25% 金币，全伤 +18%', passive: { goldBonus: 0.25, allDmgBonus: 0.18 } },
+    },
+  },
+  {
+    id: 'set_scout', name: '荒野斥候套', rarity: 'iron', aura: '#cbd5e1',
+    bonuses: {
+      2: { desc: '闪避 +8%，暴击 +6%', stats: { dodge: 8, crit: 6 } },
+      4: { desc: '闪避成功反击 70% 伤害', passive: { dodgeCounter: 0.7 } },
+      5: { desc: '【疾风斥候】无视 25% 防御，全伤 +16%', passive: { armorPen: 0.25, allDmgBonus: 0.16 } },
+    },
+  },
+
+  // ---- 青铜品质 3 大系列 ----
+  {
+    id: 'set_hive', name: '虫巢甲壳套', rarity: 'bronze', aura: '#84cc16',
+    bonuses: {
+      2: { desc: '生命 +80，防御 +9', stats: { hp: 80, def: 9 } },
+      4: { desc: '常驻反弹 35% 伤害，克制群怪', passive: { permanentThorns: 0.35 } },
+      5: { desc: '【虫皇甲壳】每回合自动获 14% 护盾，全伤 +22%', passive: { turnShieldPct: 0.14, allDmgBonus: 0.22 } },
+    },
+  },
+  {
+    id: 'set_trench', name: '古铜战壕套', rarity: 'bronze', aura: '#d98c4a',
+    bonuses: {
+      2: { desc: '防御 +12，开战护盾 +75', stats: { def: 12, startShield: 75 } },
+      4: { desc: '每回合自动回 7% 血与 10% 护盾', passive: { turnRegenPct: 0.07, turnShieldPct: 0.1 } },
+      5: { desc: '【古铜不倒】攻击附加 8% 最大生命真伤', passive: { hpToDmgPct: 0.08 } },
+    },
+  },
+  {
+    id: 'set_thornrider', name: '荆棘游骑套', rarity: 'bronze', aura: '#f59e0b',
+    bonuses: {
+      2: { desc: '攻击 +18，暴击 +9%', stats: { atk: 18, crit: 9 } },
+      4: { desc: '全伤 12% 吸血，普攻附加流血', passive: { lifesteal: 0.12, basicBleed: true } },
+      5: { desc: '【游骑突袭】全技能伤害 +24%，暴伤 +30%', passive: { allDmgBonus: 0.24, critMultBonus: 0.3 } },
+    },
+  },
+
+  // ---- 白银品质 3 大系列 ----
+  {
+    id: 'set_wraith', name: '幽魂织影套', rarity: 'silver', aura: '#60a5fa',
+    bonuses: {
+      2: { desc: '闪避 +14%，攻击 +26', stats: { dodge: 14, atk: 26 } },
+      4: { desc: '闪避反击 100% 伤害 + 14% 吸血', passive: { dodgeCounter: 1.0, lifesteal: 0.14 } },
+      5: { desc: '【幽魂不死】获 1 次致命伤复活（回 50% 血）', passive: { cheatDeath: true } },
+    },
+  },
+  {
+    id: 'set_silvermoon', name: '银月猎魔套', rarity: 'silver', aura: '#e2e8f0',
+    bonuses: {
+      2: { desc: '攻击 +30，暴击 +14%', stats: { atk: 30, crit: 14 } },
+      4: { desc: '无视 40% 防御，暴伤 +35%', passive: { armorPen: 0.4, critMultBonus: 0.35 } },
+      5: { desc: '【银月猎杀】全伤害 +30%，击杀概率刷新冷却', passive: { allDmgBonus: 0.3, cdResetChance: 0.3 } },
+    },
+  },
+  {
+    id: 'set_royalguard', name: '皇家禁卫套', rarity: 'silver', aura: '#93c5fd',
+    bonuses: {
+      2: { desc: '生命 +160，防御 +18', stats: { hp: 160, def: 18 } },
+      4: { desc: '每回合自动获 16% 生命护盾 + 8% 回血', passive: { turnShieldPct: 0.16, turnRegenPct: 0.08 } },
+      5: { desc: '【王室壁垒】常驻 45% 反伤 + 攻击附加 10% 生命真伤', passive: { permanentThorns: 0.45, hpToDmgPct: 0.1 } },
+    },
+  },
+
+  // ---- 黄金品质 3 大系列 ----
+  {
+    id: 'set_lionheart', name: '圣殿狮心套', rarity: 'gold', aura: '#ffd166',
+    bonuses: {
+      2: { desc: '生命 +240，攻击 +42', stats: { hp: 240, atk: 42 } },
+      4: { desc: '每回合获 18% 护盾，暴击 +16%', stats: { crit: 16 }, passive: { turnShieldPct: 0.18 } },
+      5: { desc: '【狮心神佑】全伤 +35% + 致命伤不死复活', passive: { allDmgBonus: 0.35, cheatDeath: true } },
+    },
+  },
+  {
+    id: 'set_abyssbane', name: '深渊蚀骨套', rarity: 'gold', aura: '#c084fc',
+    bonuses: {
+      2: { desc: '攻击 +50，无视 45% 防御', stats: { atk: 50 }, passive: { armorPen: 0.45 } },
+      4: { desc: '全技能冷却 -1 回合，暴伤 +45%', passive: { cdReduce: 1, critMultBonus: 0.45 } },
+      5: { desc: '【速杀深渊】全伤害 +42%，无视护盾，专克 15 层深渊！', passive: { allDmgBonus: 0.42, ignoreShield: true } },
+    },
+  },
+  {
+    id: 'set_flamecrusade', name: '烈焰远征套', rarity: 'gold', aura: '#f97316',
+    bonuses: {
+      2: { desc: '攻击 +45，生命 +200', stats: { atk: 45, hp: 200 } },
+      4: { desc: '每回合自动灼烧全场 + 18% 吸血', passive: { turnAoeBurn: true, lifesteal: 0.18 } },
+      5: { desc: '【红莲裁决】全伤 +38%，暴击 40% 概率清冷却', passive: { allDmgBonus: 0.38, cdResetChance: 0.4 } },
+    },
+  },
+
+  // ---- 钻石品质 3 大系列 ----
+  {
+    id: 'set_bloodmoon', name: '血月魔裔套', rarity: 'diamond', aura: '#f43f5e',
+    bonuses: {
+      2: { desc: '攻击 +72，全伤 22% 吸血', stats: { atk: 72 }, passive: { lifesteal: 0.22 } },
+      4: { desc: '暴击 +20%，普攻挂重度流血，暴伤 +50%', stats: { crit: 20 }, passive: { basicBleed: true, critMultBonus: 0.5 } },
+      5: { desc: '【血月真祖】全伤 +48%，吸血再 +15%，不死复活！', passive: { allDmgBonus: 0.48, lifesteal: 0.15, cheatDeath: true } },
+    },
+  },
+  {
+    id: 'set_frostdragon', name: '永冬霜龙套', rarity: 'diamond', aura: '#38bdf8',
+    bonuses: {
+      2: { desc: '生命 +380，防御 +36', stats: { hp: 380, def: 36 } },
+      4: { desc: '每回合白嫖 24% 冰盾 + 55% 反伤', passive: { turnShieldPct: 0.24, permanentThorns: 0.55 } },
+      5: { desc: '【霜龙领域】攻击附加 16% 最大生命真伤，全伤 +40%', passive: { hpToDmgPct: 0.16, allDmgBonus: 0.4 } },
+    },
+  },
+  {
+    id: 'set_skyjudge', name: '苍穹裁决套', rarity: 'diamond', aura: '#22d3ee',
+    bonuses: {
+      2: { desc: '攻击 +78，无视 65% 防御', stats: { atk: 78 }, passive: { armorPen: 0.65 } },
+      4: { desc: '全技能冷却 -1，闪避 +18%', stats: { dodge: 18 }, passive: { cdReduce: 1 } },
+      5: { desc: '【天穹裁决】无视 100% 防御与护盾，全伤 +52%', passive: { armorPen: 1.0, ignoreShield: true, allDmgBonus: 0.52 } },
+    },
+  },
+
+  // ---- 星辰品质 3 大系列 ----
+  {
+    id: 'set_starlord', name: '星陨神王套', rarity: 'star', aura: '#c084fc',
+    bonuses: {
+      2: { desc: '攻击 +115，暴击 +24%', stats: { atk: 115, crit: 24 } },
+      4: { desc: '暴击伤害 +85%，无视 80% 防御', passive: { critMultBonus: 0.85, armorPen: 0.8 } },
+      5: { desc: '【星陨神皇】全伤 +75%，释放技能 55% 概率清冷却！', passive: { allDmgBonus: 0.75, cdResetChance: 0.55 } },
+    },
+  },
+  {
+    id: 'set_voidweaver', name: '虚空编织者套', rarity: 'star', aura: '#a855f7',
+    bonuses: {
+      2: { desc: '攻击 +105，闪避 +22%', stats: { atk: 105, dodge: 22 } },
+      4: { desc: '全冷却 -1，闪避反击 160% 伤，全伤 26% 吸血', passive: { cdReduce: 1, dodgeCounter: 1.6, lifesteal: 0.26 } },
+      5: { desc: '【虚空主宰】全伤 +68%，无视防盾，致命伤复活！', passive: { allDmgBonus: 0.68, armorPen: 1.0, ignoreShield: true, cheatDeath: true } },
+    },
+  },
+  {
+    id: 'set_immortaltitan', name: '不朽泰坦套', rarity: 'star', aura: '#fbbf24',
+    bonuses: {
+      2: { desc: '生命 +620，防御 +56', stats: { hp: 620, def: 56 } },
+      4: { desc: '每回合 30% 神盾 + 15% 回血 + 80% 反伤', passive: { turnShieldPct: 0.3, turnRegenPct: 0.15, permanentThorns: 0.8 } },
+      5: { desc: '【不朽神躯】攻击附加 22% 最大生命真伤 + 复活！', passive: { hpToDmgPct: 0.22, cheatDeath: true } },
+    },
+  },
+];
+
+// =====================================================================
+// 15 款独立传说突变神器（覆盖 5 槽位各 3 款！）
+// 每款大幅加成基础属性 + 自带 3 个强大技能 + 百搭万能套装 +1 件！
+// =====================================================================
+window.Hakimi.ARTIFACTS = [
+  // --- 3 把神话武器 ---
+  {
+    id: 'art_excalibur', slot: 'weapon', name: '终焉破晓·誓约胜利巨剑',
+    stats: { atk: 145, hp: 320, crit: 24, def: 15 },
+    skills: [
+      { id: 'as_ex_1', type: 'active', name: '致命处刑斩击', icon: '⚔️', cd: 3, desc: '【神器神技】必爆 360% 无视防盾重斩，目标低于 40% 血直接追加 +120% 处刑伤！', effect: { dmgMult: 3.6, armorPen: 1.0, ignoreShield: true, forceCrit: true, executePct: 0.4, executeBonus: 1.2, sfx: 'heavyHit' } },
+      { id: 'as_ex_2', type: 'active', name: '破晓天光裁决', icon: '☀️', cd: 4, desc: '【神器神技】全体 290% 圣光轰炸 + 破甲 + 回复 30% 血！', effect: { dmgMult: 2.9, aoe: true, armorPen: 0.65, debuff: { type: 'vuln', turns: 3 }, healPct: 0.3, sfx: 'magic' } },
+      { id: 'as_ex_3', type: 'passive', name: '凤凰涅槃复活', desc: '【神器被动】致命伤立即复活回 75% 血与满盾（15层深渊除外）。', passive: { cheatDeath: true } },
+    ],
+  },
+  {
+    id: 'art_longinus', slot: 'weapon', name: '弑神圣枪·朗基努斯',
+    stats: { atk: 160, hp: 240, crit: 32, dodge: 12 },
+    skills: [
+      { id: 'as_lg_1', type: 'active', name: '贯星七连绝杀', icon: '🔱', cd: 3, desc: '【神器神技】7 段必爆枪芒共 380% 完全无视防御与护盾！', effect: { dmgMult: 3.8, hits: 7, armorPen: 1.0, ignoreShield: true, forceCrit: true, sfx: 'pierce' } },
+      { id: 'as_lg_2', type: 'passive', name: '弑神真伤', desc: '【神器被动】所有攻击 100% 无视防御与护盾，暴伤 +65%。', passive: { armorPen: 1.0, ignoreShield: true, critMultBonus: 0.65 } },
+      { id: 'as_lg_3', type: 'passive', name: '疾电瞬发', desc: '【神器被动】每次暴击 55% 概率立刻清空全冷却！', passive: { cdResetChance: 0.55 } },
+    ],
+  },
+  {
+    id: 'art_cosmos', slot: 'weapon', name: '星海权杖·万象坍缩',
+    stats: { atk: 152, hp: 280, crit: 22, def: 16 },
+    skills: [
+      { id: 'as_cs_1', type: 'active', name: '万象天灾坍缩', icon: '🌌', cd: 3, desc: '【神器神技】全体 310% 伤害 + 必中【冻结】+【灼烧】+【破甲】！', effect: { dmgMult: 3.1, aoe: true, armorPen: 0.8, stunChance: 1.0, stunType: 'freeze', dot: { type: 'burn', turns: 3, mult: 0.7 }, debuff: { type: 'vuln', turns: 3 }, sfx: 'magic' } },
+      { id: 'as_cs_2', type: 'passive', name: '星海增幅', desc: '【神器被动】全技能伤害 +45%，全技能冷却 -1 回合！', passive: { allDmgBonus: 0.45, cdReduce: 1 } },
+      { id: 'as_cs_3', type: 'passive', name: '虚空虹吸', desc: '【神器被动】全攻击附带 28% 生命偷取！', passive: { lifesteal: 0.28 } },
+    ],
+  },
+
+  // --- 3 顶神话头盔 ---
+  {
+    id: 'art_avalon', slot: 'helmet', name: '阿瓦隆圣王冠盔',
+    stats: { hp: 520, def: 46, atk: 68, crit: 16 },
+    skills: [
+      { id: 'as_av_1', type: 'passive', name: '阿瓦隆不死神佑', desc: '【神器被动】致命伤神佑复活回 80% 血与巨额护盾！', passive: { cheatDeath: true } },
+      { id: 'as_av_2', type: 'passive', name: '王者圣愈', desc: '【神器被动】每回合自动回复 16% 最大生命 + 18% 护盾。', passive: { turnRegenPct: 0.16, turnShieldPct: 0.18 } },
+      { id: 'as_av_3', type: 'active', name: '圣王裁决光环', icon: '👑', cd: 3, desc: '【神器神技】全体 250% 伤害 + 净化自身异常 + 获 45% 护盾！', effect: { dmgMult: 2.5, aoe: true, cleanse: true, selfShieldPct: 0.45, sfx: 'heal' } },
+    ],
+  },
+  {
+    id: 'art_bloodcrown', slot: 'helmet', name: '血月真祖猩红王盔',
+    stats: { hp: 440, atk: 96, crit: 26, def: 32 },
+    skills: [
+      { id: 'as_bc_1', type: 'passive', name: '血月贪婪', desc: '【神器被动】全攻击附带 38% 嗜血偷取！', passive: { lifesteal: 0.38 } },
+      { id: 'as_bc_2', type: 'active', name: '猩红血海吞噬', icon: '🩸', cd: 3, desc: '【神器神技】全体 280% 伤 + 60% 吸血 + 3 回合重流血！', effect: { dmgMult: 2.8, aoe: true, lifesteal: 0.6, dot: { type: 'bleed', turns: 3, mult: 0.7 }, sfx: 'blood' } },
+      { id: 'as_bc_3', type: 'passive', name: '狂血暴怒', desc: '【神器被动】全伤 +35%，暴伤 +50%。', passive: { allDmgBonus: 0.35, critMultBonus: 0.5 } },
+    ],
+  },
+  {
+    id: 'art_abysshelm', slot: 'helmet', name: '深渊凝视·虚空王盔',
+    stats: { hp: 460, atk: 102, def: 36, crit: 22 },
+    skills: [
+      { id: 'as_ab_1', type: 'active', name: '深渊死视', icon: '👁️', cd: 3, desc: '【神器神技】340% 无视防盾真伤 + 100% 眩晕 + 3 回合破甲！', effect: { dmgMult: 3.4, armorPen: 1.0, ignoreShield: true, stunChance: 1.0, debuff: { type: 'vuln', turns: 3 }, sfx: 'abyss' } },
+      { id: 'as_ab_2', type: 'passive', name: '虚空侵蚀抗性', desc: '【神器被动】深渊侵蚀造成的伤害减免 45%！', passive: { abyssResist: 0.45 } },
+      { id: 'as_ab_3', type: 'passive', name: '虚空真伤', desc: '【神器被动】全攻击无视 75% 防御，全伤 +30%。', passive: { armorPen: 0.75, allDmgBonus: 0.3 } },
+    ],
+  },
+
+  // --- 3 件神话护甲 ---
+  {
+    id: 'art_titanarmor', slot: 'armor', name: '不朽泰坦神王铠',
+    stats: { hp: 760, def: 68, atk: 58 },
+    skills: [
+      { id: 'as_tt_1', type: 'passive', name: '泰坦神盾', desc: '【神器被动】每回合自动获 35% 最大生命神盾！', passive: { turnShieldPct: 0.35 } },
+      { id: 'as_tt_2', type: 'passive', name: '泰坦神力', desc: '【神器被动】所有攻击附加 20% 自身最大生命真伤！', passive: { hpToDmgPct: 0.2 } },
+      { id: 'as_tt_3', type: 'active', name: '泰坦碎界撞', icon: '🏔️', cd: 3, desc: '【神器神技】220% + 当前护盾 180% 毁天重击 + 全体眩晕！', effect: { dmgMult: 2.2, shieldToDmg: 1.8, aoe: true, stunChance: 0.9, sfx: 'heavyHit' } },
+    ],
+  },
+  {
+    id: 'art_thornarmor', slot: 'armor', name: '万刺圣壁反甲铠',
+    stats: { hp: 640, def: 78, atk: 52 },
+    skills: [
+      { id: 'as_th_1', type: 'passive', name: '百分百反甲', desc: '【神器被动】常驻反弹 100% 所受伤害！', passive: { permanentThorns: 1.0 } },
+      { id: 'as_th_2', type: 'passive', name: '铁壁震反', desc: '【神器被动】受击额外反弹 防御×3.5 伤害！', passive: { defReflectBonus: 3.5 } },
+      { id: 'as_th_3', type: 'active', name: '万刺炼狱爆', icon: '🌵', cd: 3, desc: '【神器神技】获 55% 护盾 + 全体 380% 防御真伤 + 流血！', effect: { selfShieldPct: 0.55, dmgMult: 1.2, defToDmg: 3.8, aoe: true, dot: { type: 'bleed', turns: 3, mult: 0.65 }, sfx: 'shield' } },
+    ],
+  },
+  {
+    id: 'art_serapharmor', slot: 'armor', name: '炽天使荣光圣甲',
+    stats: { hp: 660, def: 58, atk: 72, crit: 18 },
+    skills: [
+      { id: 'as_sr_1', type: 'passive', name: '炽天使重生', desc: '【神器被动】致命伤凤凰重生回 75% 血与护盾！', passive: { cheatDeath: true } },
+      { id: 'as_sr_2', type: 'passive', name: '永恒圣焰', desc: '【神器被动】每回合末圣焰灼烧全场并回血 14%。', passive: { turnAoeBurn: true, turnRegenPct: 0.14 } },
+      { id: 'as_sr_3', type: 'active', name: '炽天使荣光炮', icon: '🪽', cd: 3, desc: '【神器神技】全体 290% 圣光伤害 + 回血 35%！', effect: { dmgMult: 2.9, aoe: true, armorPen: 0.6, healPct: 0.35, sfx: 'magic' } },
+    ],
+  },
+
+  // --- 3 件神话腿甲 ---
+  {
+    id: 'art_windpants', slot: 'pants', name: '风神逐影腿甲',
+    stats: { hp: 420, atk: 88, dodge: 32, crit: 24 },
+    skills: [
+      { id: 'as_wp_1', type: 'passive', name: '风神反斩', desc: '【神器被动】闪避成功立即反击 160% 必爆伤害！', passive: { dodgeCounter: 1.6 } },
+      { id: 'as_wp_2', type: 'passive', name: '疾风减冷', desc: '【神器被动】全主动技能冷却 -1 回合！', passive: { cdReduce: 1 } },
+      { id: 'as_wp_3', type: 'active', name: '风神九连斩', icon: '🌪️', cd: 3, desc: '【神器神技】全体 260% 伤 + 2 回合超高闪避！', effect: { dmgMult: 2.6, aoe: true, buff: { type: 'evade', turns: 2 }, sfx: 'pierce' } },
+    ],
+  },
+  {
+    id: 'art_dragonpants', slot: 'pants', name: '龙血狂战胫甲',
+    stats: { hp: 510, atk: 98, def: 34, crit: 22 },
+    skills: [
+      { id: 'as_dp_1', type: 'passive', name: '真龙暴伤', desc: '【神器被动】暴击伤害 +80%，全伤 +30%！', passive: { critMultBonus: 0.8, allDmgBonus: 0.3 } },
+      { id: 'as_dp_2', type: 'passive', name: '龙血嗜战', desc: '【神器被动】全攻击附带 26% 吸血！', passive: { lifesteal: 0.26 } },
+      { id: 'as_dp_3', type: 'active', name: '真龙狂怒斩', icon: '🐉', cd: 3, desc: '【神器神技】必爆 350% 伤害 + 本回合获得狂暴！', effect: { dmgMult: 3.5, forceCrit: true, buff: { type: 'fury', turns: 1 }, sfx: 'heavyHit' } },
+    ],
+  },
+  {
+    id: 'art_obsidianpants', slot: 'pants', name: '黑曜圣殿重腿甲',
+    stats: { hp: 580, def: 56, atk: 66 },
+    skills: [
+      { id: 'as_op_1', type: 'passive', name: '黑曜再生', desc: '【神器被动】每回合回 14% 血与 20% 护盾！', passive: { turnRegenPct: 0.14, turnShieldPct: 0.2 } },
+      { id: 'as_op_2', type: 'passive', name: '巨像重压', desc: '【神器被动】攻击附加 15% 最大生命真伤！', passive: { hpToDmgPct: 0.15 } },
+      { id: 'as_op_3', type: 'active', name: '黑曜震天踏', icon: '🌋', cd: 3, desc: '【神器神技】全体 240% + 260% 防御伤 + 必晕！', effect: { dmgMult: 2.4, defToDmg: 2.6, aoe: true, stunChance: 1.0, sfx: 'heavyHit' } },
+    ],
+  },
+
+  // --- 3 双神话战靴 ---
+  {
+    id: 'art_chronoboots', slot: 'boots', name: '时光漫步者神靴',
+    stats: { hp: 390, atk: 86, dodge: 22, crit: 22 },
+    skills: [
+      { id: 'as_cb_1', type: 'passive', name: '时空折跃', desc: '【神器被动】全主动技能冷却 -1 回合！', passive: { cdReduce: 1 } },
+      { id: 'as_cb_2', type: 'passive', name: '时间回溯', desc: '【神器被动】释放技能 60% 概率立刻清全冷却！', passive: { cdResetChance: 0.6 } },
+      { id: 'as_cb_3', type: 'active', name: '时间静止斩', icon: '⏳', cd: 3, desc: '【神器神技】全体 260% 伤 + 100% 冻结全场 1 回合！', effect: { dmgMult: 2.6, aoe: true, stunChance: 1.0, stunType: 'freeze', sfx: 'magic' } },
+    ],
+  },
+  {
+    id: 'art_meteorboots', slot: 'boots', name: '陨星踏空战靴',
+    stats: { hp: 410, atk: 105, crit: 28, dodge: 16 },
+    skills: [
+      { id: 'as_mb_1', type: 'active', name: '天降陨星踏', icon: '☄️', cd: 3, desc: '【神器神技】全体 320% 无视 75% 防御陨星冲击！', effect: { dmgMult: 3.2, aoe: true, armorPen: 0.75, forceCrit: true, sfx: 'heavyHit' } },
+      { id: 'as_mb_2', type: 'passive', name: '碎甲疾步', desc: '【神器被动】全攻击无视 65% 防御，全伤 +35%。', passive: { armorPen: 0.65, allDmgBonus: 0.35 } },
+      { id: 'as_mb_3', type: 'passive', name: '星火连斩', desc: '【神器被动】普攻与技能均附带强灼烧！', passive: { basicBurn: true, turnAoeBurn: true } },
+    ],
+  },
+  {
+    id: 'art_shadowboots', slot: 'boots', name: '终焉暗影行者靴',
+    stats: { hp: 440, atk: 96, dodge: 28, crit: 24 },
+    skills: [
+      { id: 'as_sb_1', type: 'passive', name: '暗影替身复活', desc: '【神器被动】致命伤暗影假死复活（回 70% 血）！', passive: { cheatDeath: true } },
+      { id: 'as_sb_2', type: 'active', name: '暗影致命处刑', icon: '🌑', cd: 3, desc: '【神器神技】必爆 350% 无视防盾斩击 + 40% 吸血！', effect: { dmgMult: 3.5, armorPen: 1.0, ignoreShield: true, forceCrit: true, lifesteal: 0.4, sfx: 'slash' } },
+      { id: 'as_sb_3', type: 'passive', name: '影步绝杀', desc: '【神器被动】闪避反击 140% 伤，全伤 +30%。', passive: { dodgeCounter: 1.4, allDmgBonus: 0.3 } },
+    ],
+  },
+];
+
+// =====================================================================
+// 24 种独立饰品（佩戴数量无上限 ∞！爆出即永久叠加生效，不占5个基础槽）
+// =====================================================================
+window.Hakimi.ACCESSORY_TEMPLATES = [
+  { name: '虫母獠牙挂坠', icon: '🦷', stat: { atk: 5 }, desc: '攻击' },
+  { name: '甲壳幸运护符', icon: '🪲', stat: { hp: 24 }, desc: '生命' },
+  { name: '酸液结晶指环', icon: '💍', stat: { crit: 2 }, desc: '暴击' },
+  { name: '幽灵灯笼吊坠', icon: '🏮', stat: { dodge: 2 }, desc: '闪避' },
+  { name: '亡灵银十字章', icon: '✝️', stat: { def: 3 }, desc: '防御' },
+  { name: '魂火耳坠', icon: '🔮', stat: { atk: 6, hp: 15 }, desc: '攻血' },
+  { name: '深渊魔眼护符', icon: '👁️', stat: { atk: 7, crit: 2 }, desc: '攻暴' },
+  { name: '虚空碎片徽章', icon: '💠', stat: { hp: 28, def: 3 }, desc: '血防' },
+  { name: '血月红宝石戒', icon: '♦️', stat: { atk: 6, lifesteal: 0.02 }, desc: '吸血' },
+  { name: '恶魔之角胸针', icon: '😈', stat: { atk: 8, crit: 2 }, desc: '狂攻' },
+  { name: '骑士团金狮印', icon: '🦁', stat: { hp: 30, atk: 5 }, desc: '全能' },
+  { name: '星辰沙漏挂坠', icon: '⌛', stat: { crit: 3, dodge: 2 }, desc: '敏暴' },
+  { name: '神圣橄榄枝徽', icon: '🌿', stat: { hp: 35, def: 2 }, desc: '厚甲' },
+  { name: '霜龙鳞片符石', icon: '❄️', stat: { def: 4, startShield: 22 }, desc: '冰盾' },
+  { name: '烈阳余烬指环', icon: '🔥', stat: { atk: 7, skillDmg: 0.03 }, desc: '炎伤' },
+  { name: '王者圣杯吊坠', icon: '🏆', stat: { hp: 26, atk: 6, def: 2 }, desc: '王威' },
+];
+
+// =====================================================================
+// 装备 & 饰品随机爆率生成器（支持 6 品质梯度概率 + 极小概率突变神器！）
+// =====================================================================
+window.Hakimi.Loot = (function () {
+  const { RARITIES, EQUIP_SLOTS, EQUIP_SETS, EQUIP_SKILLS, ARTIFACTS, ACCESSORY_TEMPLATES } = window.Hakimi;
+
+  let uidCounter = Date.now();
+  function nextUid() {
+    uidCounter++;
+    return 'eq_' + uidCounter.toString(36);
+  }
+
+  // 根据章节(0~4)与是否BOSS决定 6 品质权重（黑铁最高，星辰最低；极小概率突变神器）
+  function rollRarity(chapterIdx, isBoss) {
+    // 神器突变极小概率：小怪 1.2% ~ 2.4%，Boss 4.5% ~ 9%
+    const artChance = isBoss ? 0.045 + chapterIdx * 0.012 : 0.01 + chapterIdx * 0.0035;
+    if (Math.random() < artChance) return 'artifact';
+
+    // 6 基础品质权重随章节温和右移，始终保持低阶易出、星辰极罕
+    const tables = [
+      { iron: 50, bronze: 32, silver: 12, gold: 4.5, diamond: 1.2, star: 0.3 }, // Ch.1
+      { iron: 32, bronze: 36, silver: 20, gold: 8.5, diamond: 2.7, star: 0.8 }, // Ch.2
+      { iron: 18, bronze: 28, silver: 28, gold: 17, diamond: 7.0, star: 2.0 },  // Ch.3
+      { iron: 10, bronze: 18, silver: 26, gold: 26, diamond: 15, star: 5.0 },   // Ch.4
+      { iron: 5, bronze: 12, silver: 20, gold: 28, diamond: 23, star: 12.0 },   // Ch.5
+    ];
+    const w = Object.assign({}, tables[Math.min(4, chapterIdx)]);
+    if (isBoss) {
+      w.iron *= 0.35;
+      w.bronze *= 0.6;
+      w.gold *= 1.6;
+      w.diamond *= 2.0;
+      w.star *= 2.5;
+    }
+    const total = Object.values(w).reduce((a, b) => a + b, 0);
+    let r = Math.random() * total;
+    for (const [k, val] of Object.entries(w)) {
+      r -= val;
+      if (r <= 0) return k;
+    }
+    return 'iron';
+  }
+
+  function rollBaseItem(chapterIdx, isBoss) {
+    const rarityId = rollRarity(chapterIdx, isBoss);
+
+    // 🌟 神器突变！
+    if (rarityId === 'artifact') {
+      const tpl = ARTIFACTS[Math.floor(Math.random() * ARTIFACTS.length)];
+      return {
+        uid: nextUid(),
+        kind: 'gear',
+        rarity: 'artifact',
+        isArtifact: true,
+        slot: tpl.slot,
+        setId: '__wildcard__', // 万能百搭任意套装 +1！
+        setName: '神话突变 · 百搭套装+1',
+        name: tpl.name,
+        stats: Object.assign({}, tpl.stats),
+        skills: tpl.skills.map((s) => Object.assign({}, s)),
+        sell: RARITIES.artifact.sell,
+      };
+    }
+
+    // 严格遵守：同系列同品质！从该品质专属的 3 大系列套装里随机抽一套
+    const matchingSets = EQUIP_SETS.filter((s) => s.rarity === rarityId);
+    const chosenSet = matchingSets[Math.floor(Math.random() * matchingSets.length)];
+    const slotObj = EQUIP_SLOTS[Math.floor(Math.random() * EQUIP_SLOTS.length)];
+    const rObj = RARITIES[rarityId];
+    const chScale = 1 + chapterIdx * 0.28;
+    const m = rObj.mult * chScale;
+
+    const stats = {};
+    if (slotObj.id === 'weapon') {
+      stats.atk = Math.round((8 + Math.random() * 4) * m);
+      stats.crit = Math.round((2 + rObj.rank * 1.4));
+    } else if (slotObj.id === 'helmet') {
+      stats.hp = Math.round((28 + Math.random() * 10) * m);
+      stats.def = Math.round((2.5 + Math.random() * 1.2) * m);
+    } else if (slotObj.id === 'armor') {
+      stats.hp = Math.round((42 + Math.random() * 12) * m);
+      stats.def = Math.round((4 + Math.random() * 1.5) * m);
+    } else if (slotObj.id === 'pants') {
+      stats.hp = Math.round((30 + Math.random() * 10) * m);
+      stats.atk = Math.round((3 + Math.random() * 2) * m);
+      stats.def = Math.round((2 + Math.random() * 1) * m);
+    } else {
+      // boots
+      stats.hp = Math.round((22 + Math.random() * 8) * m);
+      stats.dodge = Math.round(1.5 + rObj.rank * 1.3);
+      stats.crit = Math.round(1 + rObj.rank * 1.1);
+    }
+
+    // 黄金品质及以上（gold / diamond / star）附带 1 个装备技能！
+    const skills = [];
+    if (EQUIP_SKILLS[rarityId]) {
+      const pool = EQUIP_SKILLS[rarityId];
+      const sk = pool[Math.floor(Math.random() * pool.length)];
+      skills.push(Object.assign({}, sk));
+    }
+
+    const basePrefix = chosenSet.name.replace(/套$/, '');
+    return {
+      uid: nextUid(),
+      kind: 'gear',
+      rarity: rarityId,
+      isArtifact: false,
+      slot: slotObj.id,
+      setId: chosenSet.id,
+      setName: chosenSet.name,
+      name: `${basePrefix}${slotObj.name}`,
+      stats,
+      skills,
+      sell: Math.round(rObj.sell * (1 + chapterIdx * 0.2)),
+    };
+  }
+
+  function rollAccessory(chapterIdx, isBoss) {
+    const rarityId = rollRarity(chapterIdx, isBoss);
+    const actualR = rarityId === 'artifact' ? 'star' : rarityId;
+    const rObj = RARITIES[actualR];
+    const tpl = ACCESSORY_TEMPLATES[Math.floor(Math.random() * ACCESSORY_TEMPLATES.length)];
+    const mult = 0.7 + rObj.rank * 0.55 + chapterIdx * 0.25;
+
+    const stats = {};
+    Object.entries(tpl.stat).forEach(([k, v]) => {
+      if (k === 'lifesteal' || k === 'skillDmg') {
+        stats[k] = Number((v * (0.8 + rObj.rank * 0.35)).toFixed(3));
+      } else {
+        stats[k] = Math.max(1, Math.round(v * mult));
+      }
+    });
+
+    return {
+      uid: nextUid(),
+      kind: 'accessory',
+      rarity: actualR,
+      icon: tpl.icon,
+      name: `${rObj.name}·${tpl.name}`,
+      stats,
+    };
+  }
+
+  // 击败一只敌人结算掉落（必掉 1 件基础装，Boss 掉 2 件！+ 32% / Boss 75% 概率额外爆无上限饰品！）
+  function rollDropsForEnemy(chapterIdx, isBoss) {
+    const drops = [];
+    drops.push(rollBaseItem(chapterIdx, isBoss));
+    if (isBoss) {
+      drops.push(rollBaseItem(chapterIdx, true));
+    }
+    const accChance = isBoss ? 0.78 : 0.32;
+    if (Math.random() < accChance) {
+      drops.push(rollAccessory(chapterIdx, isBoss));
+    }
+    return drops;
+  }
+
+  function calcGearScore(item) {
+    if (!item || !item.stats) return 0;
+    const s = item.stats;
+    const rBonus = (RARITIES[item.rarity]?.rank || 1) * 35;
+    return (
+      (s.atk || 0) * 5 +
+      (s.hp || 0) * 0.6 +
+      (s.def || 0) * 6 +
+      (s.crit || 0) * 4 +
+      (s.dodge || 0) * 4 +
+      rBonus +
+      (item.isArtifact ? 600 : 0)
+    );
+  }
+
+  return { rollDropsForEnemy, rollBaseItem, rollAccessory, calcGearScore };
+})();
