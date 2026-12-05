@@ -913,7 +913,7 @@ window.Hakimi.Renderer = (function () {
       if (unit.traits.ghost) badges.push({ text: `👻${unit.revivesUsed || 0}/3`, bg: '#1d4e89' });
       if (unit.traits.vampire) badges.push({ text: `🩸吸${Math.round(unit.traits.vampRatio * 100)}%`, bg: '#800f2f' });
       if (unit.traits.abyss) badges.push({ text: '👁️侵蚀', bg: '#5a189a' });
-      if (unit.traits.swarm) badges.push({ text: '🪲虫巢', bg: '#386641' });
+      if (unit.traits.swarm) badges.push({ text: '🕷️虫巢', bg: '#386641' });
     }
     if (unit.statuses) {
       if (unit.statuses.vuln > 0) badges.push({ text: `破甲${unit.statuses.vuln}`, bg: '#e63946' });

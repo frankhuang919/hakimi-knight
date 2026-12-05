@@ -7,7 +7,7 @@ window.Hakimi.CHAPTERS = [
     key: 'swarm',
     name: '第一章 · 虫族入侵',
     subtitle: '虫巢战术 · 敌方入场将持续孵化更多虫群',
-    mechanicHint: '🪲 虫巢战术：敌人每 2 回合或通过孵化意图分裂出新虫群，速杀母体或用群攻清场！',
+    mechanicHint: '🕷️ 虫巢战术：敌人每 2 回合或通过孵化意图分裂出新虫群，速杀母体或用群攻清场！',
     groups: [
       {
         name: '第 1 组 · 孢子前线',

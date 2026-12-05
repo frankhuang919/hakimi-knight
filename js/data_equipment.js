@@ -14,9 +14,9 @@ window.Hakimi.RARITIES = {
 
 // 5 个基础装备槽
 window.Hakimi.EQUIP_SLOTS = [
-  { id: 'helmet', name: '头盔', icon: '🪖' },
+  { id: 'helmet', name: '头盔', icon: '⚜️' },
   { id: 'armor', name: '护甲', icon: '🛡️' },
-  { id: 'pants', name: '裤子', icon: '👖' },
+  { id: 'pants', name: '裤子', icon: '🥋' },
   { id: 'boots', name: '靴子', icon: '🥾' },
   { id: 'weapon', name: '武器', icon: '⚔️' },
 ];
@@ -366,7 +366,7 @@ window.Hakimi.ARTIFACTS = [
 // =====================================================================
 window.Hakimi.ACCESSORY_TEMPLATES = [
   { name: '虫母獠牙挂坠', icon: '🦷', stat: { atk: 5 }, desc: '攻击' },
-  { name: '甲壳幸运护符', icon: '🪲', stat: { hp: 24 }, desc: '生命' },
+  { name: '甲壳幸运护符', icon: '🕷️', stat: { hp: 24 }, desc: '生命' },
   { name: '酸液结晶指环', icon: '💍', stat: { crit: 2 }, desc: '暴击' },
   { name: '幽灵灯笼吊坠', icon: '🏮', stat: { dodge: 2 }, desc: '闪避' },
   { name: '亡灵银十字章', icon: '✝️', stat: { def: 3 }, desc: '防御' },

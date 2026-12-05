@@ -439,7 +439,7 @@ window.Hakimi.App = (function () {
 
     p.skills.forEach((sk, idx) => {
       const cd = p.cooldowns[idx];
-      const locked = currentBattle.isSkillLockedByErosion(idx);
+      const locked = (bState.erosionStacks || 0) >= (idx + 1) * 4;
       const effCd = Math.max(1, sk.cd - (p.passive.cdReduce || 0));
       const btn = document.createElement('button');
       btn.className = 'skill-btn' + (sk.upgraded ? ' upgraded' : '') + (locked ? ' abyss-locked' : cd > 0 ? ' on-cd' : '');

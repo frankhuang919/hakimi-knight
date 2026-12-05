@@ -149,9 +149,9 @@ window.Hakimi.Battle = (function () {
 
     if (state.isBossStage) {
       Audio.bossRoar();
-      addLog(`⚠️ 遭遇强敌【${stage.name}】！${chapter.mechanicHint}`);
+      state.logs.unshift(`⚠️ 遭遇强敌【${stage.name}】！${chapter.mechanicHint}`);
     } else {
-      addLog(`⚔️ ${stage.name} — ${chapter.mechanicHint}`);
+      state.logs.unshift(`⚔️ ${stage.name} — ${chapter.mechanicHint}`);
     }
 
     function wait(ms) {

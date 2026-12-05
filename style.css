@@ -319,8 +319,8 @@ body {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #3c324a;
 }
-.modal-head h2 { font-size: 19px; color: var(--gold); }
-.modal-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.modal-head h2 { font-size: 18px; color: var(--gold); }
+.modal-head-right { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; flex-shrink: 0; }
 .modal-desc { color: var(--text-sub); font-size: 13.5px; margin: 8px 0 14px; line-height: 1.5; }
 .modal-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 
