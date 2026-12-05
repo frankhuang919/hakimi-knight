@@ -38,6 +38,25 @@ window.Hakimi.Renderer = (function () {
     return metalPattern;
   }
 
+  // ---- 根据当前穿戴的 5 槽装备与独立饰品，实时合成角色纸娃娃外观数据 ----
+  function buildGearVisual(runState) {
+    if (!runState || !runState.equipped || !window.Hakimi.ItemIcons) return null;
+    const II = window.Hakimi.ItemIcons;
+    const eq = runState.equipped;
+    const parse = (item) => (item ? II.detectVisualStyle(item) : null);
+    const accs = (runState.accessories || []).slice(-6).map((a) => II.getPalette(a.rarity).gem);
+    const hasAny = !!(eq.helmet || eq.armor || eq.pants || eq.boots || eq.weapon || accs.length > 0);
+    if (!hasAny) return null;
+    return {
+      helmet: parse(eq.helmet),
+      armor: parse(eq.armor),
+      pants: parse(eq.pants),
+      boots: parse(eq.boots),
+      weapon: parse(eq.weapon),
+      accOrbs: accs,
+    };
+  }
+
   // ---- 绘制 3A 级纯球体角色（彻底无手脚！仅靠精雕球体装甲 + 真金属头盔 + 面甲发光眼神 + 浮空精雕兵器） ----
   function drawKnightOrb(ctx, opts) {
     const {
@@ -53,6 +72,7 @@ window.Hakimi.Renderer = (function () {
       t = 0,
       hitFlash = 0,
       visual = {},
+      gearVisual = null,
       tier = 1,
       shield = 0,
       setAura = null,
@@ -62,6 +82,9 @@ window.Hakimi.Renderer = (function () {
       isSelected = false,
     } = opts;
 
+    const gv = style === 'knight' && !isMinion ? gearVisual : null;
+    const bodyColor = gv && gv.armor ? gv.armor.palette.mid : color;
+    const bodyAccent = gv && gv.armor ? gv.armor.palette.trim : (gv && gv.helmet ? gv.helmet.palette.trim : accent);
     const r = radius;
     const hover = style === 'ghost' || style === 'abyss' || style === 'finale' ? Math.sin(t * 3.4) * 5 : 0;
     const breath = Math.sin(t * 3.8) * 0.028;
@@ -92,6 +115,40 @@ window.Hakimi.Renderer = (function () {
     ctx.beginPath();
     ctx.ellipse(0, r * 0.96 - hover, r * 1.05, r * 0.28, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // 装备【靴子】外观（严格无脚纯球体！改为脚底悬空锻铁战纹踏环 + 疾风小翼/流光粒子）
+    if (gv && gv.boots) {
+      const bp = gv.boots.palette;
+      const by = r * 0.96 - hover;
+      ctx.strokeStyle = bp.trim;
+      ctx.shadowColor = bp.gem;
+      ctx.shadowBlur = gv.boots.isArtifact ? 14 : 8;
+      ctx.lineWidth = gv.boots.isArtifact ? 2.8 : 2.1;
+      ctx.beginPath();
+      ctx.ellipse(0, by, r * 0.92, r * 0.22, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      // 疾风/星辰翼靴：底部两侧金属悬空光翼
+      if (gv.boots.subtype === 'winged' || gv.boots.rarity === 'star' || gv.boots.isArtifact) {
+        ctx.fillStyle = bp.hi;
+        [-1, 1].forEach((side) => {
+          const flutter = Math.sin(t * 7 + side) * 2.5;
+          ctx.beginPath();
+          ctx.moveTo(side * r * 0.78, by);
+          ctx.lineTo(side * r * 1.24, by - r * 0.28 + flutter);
+          ctx.lineTo(side * r * 1.08, by + r * 0.04 + flutter * 0.5);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+      // 踏环上升火星/冰晶微粒
+      ctx.fillStyle = bp.gem;
+      for (let i = 0; i < 4; i++) {
+        const ang = t * 2.8 + (i * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(ang) * r * 0.88, by + Math.sin(ang) * r * 0.18 - ((t * 14 + i * 7) % 10), 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
 
     // 升阶/套装/Boss 旋转符文光环
@@ -139,26 +196,33 @@ window.Hakimi.Renderer = (function () {
 
     ctx.scale(facing * (1 - breath * 0.5), 1 + breath);
 
-    // 1. 后景动态飘逸披风 / 血族蝙蝠魔翼 / 深渊触须（均直接悬于纯球体后侧，绝无手脚！）
+    // 1. 后景动态飘逸披风 / 血族蝙蝠魔翼 / 深渊触须（穿戴护甲立即解锁/换色战袍披风！）
     if (style === 'vampire' || style === 'demon' || style === 'finale') {
       drawDemonBatWings(ctx, r, style === 'finale' ? '#4a0d5c' : '#6e0d25', eyeColor, t);
     } else if (style === 'abyss') {
       drawAbyssTentacles(ctx, r, '#480e6b', eyeColor, t);
-    } else if (visual.cape || tier >= 2 || isBoss) {
-      drawBattleCape(ctx, r, visual.cape || shade(color, -38), visual.helmTrim || accent, t);
+    } else if ((gv && gv.armor) || visual.cape || tier >= 2 || isBoss) {
+      const capeCol = gv && gv.armor ? gv.armor.palette.dark : (visual.cape || shade(bodyColor, -38));
+      const capeTrim = gv && gv.armor ? gv.armor.palette.trim : (visual.helmTrim || bodyAccent);
+      drawBattleCape(ctx, r, capeCol, capeTrim, t);
     }
 
-    // 2. 纯球体主身：多层电影体积光 + 拉丝锻钢质感 + 环境边缘反光
+    // 2. 纯球体主身：多层电影体积光 + 拉丝锻钢质感 + 穿戴护甲实时材质变色
     const bg = ctx.createRadialGradient(-r * 0.34, -r * 0.32, r * 0.08, 0, 0, r * 1.05);
     if (hitFlash > 0) {
       bg.addColorStop(0, '#ffffff');
       bg.addColorStop(0.55, '#ffd8d8');
       bg.addColorStop(1, '#ff4d6d');
+    } else if (gv && gv.armor) {
+      bg.addColorStop(0, gv.armor.palette.hi);
+      bg.addColorStop(0.45, gv.armor.palette.mid);
+      bg.addColorStop(0.84, gv.armor.palette.dark);
+      bg.addColorStop(1, gv.armor.palette.trim);
     } else {
-      bg.addColorStop(0, shade(color, 72));
-      bg.addColorStop(0.45, color);
-      bg.addColorStop(0.84, shade(color, -46));
-      bg.addColorStop(1, shade(accent, -18)); // 边缘环境反光 Rim Light
+      bg.addColorStop(0, shade(bodyColor, 72));
+      bg.addColorStop(0.45, bodyColor);
+      bg.addColorStop(0.84, shade(bodyColor, -46));
+      bg.addColorStop(1, shade(bodyAccent, -18)); // 边缘环境反光 Rim Light
     }
     ctx.fillStyle = bg;
     ctx.beginPath();
@@ -183,16 +247,51 @@ window.Hakimi.Renderer = (function () {
     ctx.ellipse(-r * 0.34, -r * 0.2, r * 0.36, r * 0.56, -0.42, 0, Math.PI * 2);
     ctx.fill();
 
-    // 底部深暗反光阴影 + 精致骑士胸甲金边纹章（避开面甲区域，贴合底弧）
-    if (!isMinion && style === 'knight') {
-      ctx.strokeStyle = (visual.helmTrim || accent) + 'cc';
+    // 装备【护甲】表面精雕纹饰（鳞甲/教团战袍/重板胸甲宝石）
+    if (gv && gv.armor) {
+      const ap = gv.armor.palette;
+      if (gv.armor.subtype === 'scale') {
+        ctx.strokeStyle = 'rgba(10,8,16,0.45)';
+        ctx.lineWidth = 1.6;
+        for (let sy = r * 0.22; sy <= r * 0.85; sy += r * 0.22) {
+          for (let sx = -r * 0.8; sx <= r * 0.8; sx += r * 0.28) {
+            ctx.beginPath();
+            ctx.arc(sx, sy, r * 0.14, 0, Math.PI);
+            ctx.stroke();
+          }
+        }
+      } else if (gv.armor.subtype === 'robe') {
+        ctx.fillStyle = ap.gem;
+        ctx.globalAlpha = 0.72;
+        ctx.fillRect(-r * 0.08, r * 0.28, r * 0.58, r * 0.72);
+        ctx.globalAlpha = 1;
+      }
+      // 胸甲金边与镶嵌宝石
+      ctx.strokeStyle = ap.trim;
+      ctx.lineWidth = Math.max(2.2, r * 0.065);
+      ctx.beginPath();
+      ctx.arc(0, r * 0.94, r * 0.68, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.fillStyle = ap.gem;
+      ctx.shadowColor = ap.gem;
+      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.24, r * 0.44);
+      ctx.lineTo(r * 0.38, r * 0.64);
+      ctx.lineTo(r * 0.24, r * 0.84);
+      ctx.lineTo(r * 0.1, r * 0.64);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    } else if (!isMinion && style === 'knight') {
+      ctx.strokeStyle = (visual.helmTrim || bodyAccent) + 'cc';
       ctx.lineWidth = Math.max(1.8, r * 0.055);
       ctx.beginPath();
       ctx.arc(0, r * 0.92, r * 0.62, Math.PI * 1.18, Math.PI * 1.82);
       ctx.stroke();
 
       // 胸甲浮雕十字/菱徽
-      ctx.fillStyle = visual.helmTrim || accent;
+      ctx.fillStyle = visual.helmTrim || bodyAccent;
       ctx.beginPath();
       ctx.moveTo(r * 0.24, r * 0.52);
       ctx.lineTo(r * 0.34, r * 0.68);
@@ -200,7 +299,36 @@ window.Hakimi.Renderer = (function () {
       ctx.lineTo(r * 0.14, r * 0.68);
       ctx.closePath();
       ctx.fill();
-    } else if (style === 'abyss' || style === 'finale') {
+    }
+
+    // 装备【裤子】外观（贴合球体下缘的中世纪金属战腰带 + 护腿裙甲片！）
+    if (gv && gv.pants) {
+      const pp = gv.pants.palette;
+      // 护腿裙甲底摆
+      ctx.fillStyle = pp.dark;
+      ctx.fillRect(-r, r * 0.66, r * 2, r * 0.4);
+      ctx.strokeStyle = pp.trim;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-r, r * 0.66);
+      ctx.lineTo(r, r * 0.66);
+      ctx.stroke();
+      // 铆钉裙甲分片
+      ctx.fillStyle = pp.mid;
+      for (let px = -r * 0.72; px <= r * 0.72; px += r * 0.36) {
+        ctx.fillRect(px - r * 0.12, r * 0.7, r * 0.24, r * 0.3);
+        ctx.strokeRect(px - r * 0.12, r * 0.7, r * 0.24, r * 0.3);
+      }
+      // 中央发光腰带扣
+      ctx.fillStyle = pp.trim;
+      ctx.fillRect(r * 0.1, r * 0.57, r * 0.28, r * 0.2);
+      ctx.fillStyle = pp.gem;
+      ctx.beginPath();
+      ctx.arc(r * 0.24, r * 0.67, r * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (style === 'abyss' || style === 'finale') {
       // 深渊裂纹脉络
       ctx.strokeStyle = eyeColor + 'cc';
       ctx.lineWidth = 2;
@@ -228,15 +356,35 @@ window.Hakimi.Renderer = (function () {
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 3. 真·中世纪金属骑士头盔 + 面甲内凌厉发光表情！
-    drawArmoredHelmetAndEyes(ctx, r, helmet, accent, visual, eyeColor, expression, tier, style, t);
+    // 3. 真·中世纪金属骑士头盔 + 面甲内凌厉发光表情（支持装备头盔实时变材/加角/加王冠！）
+    drawArmoredHelmetAndEyes(ctx, r, helmet, bodyAccent, visual, eyeColor, expression, tier, style, t, gv && gv.helmet);
 
-    // 4. 浮空精雕职业兵器（纯球体无手脚，武器靠磁悬浮/魔法力场帅气悬在身侧，支持挥砍旋转！）
     // 3.5 后手（悬空圆球小手·左手）：待机呼吸微浮，蓄力/施法抬起！
-    drawFloatingHandOrb(ctx, -r * 0.92, r * 0.34 - (opts.castCharge || 0) * r * 0.35 + Math.sin(t * 4.4 + 1.2) * 3.5, r * 0.22, color, accent, visual, hitFlash);
+    drawFloatingHandOrb(ctx, -r * 0.92, r * 0.34 - (opts.castCharge || 0) * r * 0.35 + Math.sin(t * 4.4 + 1.2) * 3.5, r * 0.22, bodyColor, bodyAccent, visual, hitFlash);
 
-    // 4. 浮空精雕职业兵器 + 前手（悬空圆球小手·右手紧握武器柄随挥砍同步旋转！）
-    drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeColor, tier, t, opts.weaponSwing || 0, color, hitFlash);
+    // 4. 浮空精雕兵器 + 前手（装备武器实时切换真实武器形态与品质附魔！）
+    drawFloatingWeapon(ctx, r, weapon, bodyAccent, visual, eyeColor, tier, t, opts.weaponSwing || 0, bodyColor, hitFlash, gv && gv.weapon);
+
+    // 4.2 无上限独立饰品：周身环绕悬浮圣物魔晶微光（佩戴越多气场越强！）
+    if (gv && gv.accOrbs && gv.accOrbs.length > 0) {
+      ctx.save();
+      gv.accOrbs.forEach((gemCol, i) => {
+        const ang = t * 1.9 + (i / gv.accOrbs.length) * Math.PI * 2;
+        const ox = Math.cos(ang) * r * 1.26;
+        const oy = Math.sin(ang) * r * 0.42 - r * 0.18;
+        ctx.fillStyle = gemCol;
+        ctx.shadowColor = gemCol;
+        ctx.shadowBlur = 9;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy - 4.5);
+        ctx.lineTo(ox + 3.8, oy);
+        ctx.lineTo(ox, oy + 4.5);
+        ctx.lineTo(ox - 3.8, oy);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.restore();
+    }
 
     // 4.5 技能蓄力聚能光环（释放技能前摇清晰可见！）
     if (opts.castCharge > 0) {
@@ -370,20 +518,21 @@ window.Hakimi.Renderer = (function () {
     ctx.restore();
   }
 
-  // ---- 真·中世纪金属头盔 + 面甲内发光表情（彻底无帽子感！） ----
-  function drawArmoredHelmetAndEyes(ctx, r, type, accent, visual, eyeCol, expr, tier, style, t) {
+  // ---- 真·中世纪金属头盔 + 面甲内发光表情（彻底无帽子感！支持穿戴头盔实时变材与换饰！） ----
+  function drawArmoredHelmetAndEyes(ctx, r, type, accent, visual, eyeCol, expr, tier, style, t, gearHelmet) {
     ctx.save();
-    const trim = visual.helmTrim || accent || '#ffd166';
-    const eColor = visual.eyeColor || eyeCol || '#ffd166';
+    const ghPal = gearHelmet ? gearHelmet.palette : null;
+    const trim = (ghPal && ghPal.trim) || visual.helmTrim || accent || '#ffd166';
+    const eColor = (ghPal && (gearHelmet.rarity === 'star' || gearHelmet.isArtifact) ? ghPal.gem : null) || visual.eyeColor || eyeCol || '#ffd166';
 
-    // 1. 后侧多层骑士马鬃/羽饰（仅骑士职业或高阶）
-    if (type === 'royalhelm' || type === 'greathelm' || (style === 'knight' && tier >= 2)) {
+    // 1. 后侧多层骑士马鬃/羽饰（穿戴头盔后羽饰跟随品质宝石变色！）
+    if (gearHelmet || type === 'royalhelm' || type === 'greathelm' || (style === 'knight' && tier >= 2)) {
       const wv = Math.sin(t * 5.2) * 3.5;
-      const plumeCol = visual.plume || (type === 'royalhelm' ? '#d90429' : '#c92a2a');
+      const plumeCol = (ghPal && ghPal.gem) || visual.plume || (type === 'royalhelm' ? '#d90429' : '#c92a2a');
       const pg = ctx.createLinearGradient(-r * 1.2, -r * 1.5, 0, -r * 0.8);
       pg.addColorStop(0, shade(plumeCol, -25));
       pg.addColorStop(0.55, plumeCol);
-      pg.addColorStop(1, '#ffd166');
+      pg.addColorStop(1, trim);
       ctx.fillStyle = pg;
       ctx.strokeStyle = 'rgba(14,10,16,0.9)';
       ctx.lineWidth = 1.8;
@@ -402,9 +551,14 @@ window.Hakimi.Renderer = (function () {
     ctx.roundRect(-r * 0.16, -r * 0.16, r * 0.92, r * 0.38, r * 0.14);
     ctx.fill();
 
-    // 3. 金属盔体与重甲面颊（根据职业/怪物类型雕琢！）
+    // 3. 金属盔体与重甲面颊（若穿戴头盔，优先应用该头盔的真实 7 档品质金属材质！）
     const steel = ctx.createLinearGradient(-r, -r * 1.1, r, r * 0.35);
-    if (type === 'royalhelm' || type === 'wingedhelm' || type === 'darkcrown' || type === 'bloodcrown') {
+    if (ghPal) {
+      steel.addColorStop(0, ghPal.dark);
+      steel.addColorStop(0.32, ghPal.hi);
+      steel.addColorStop(0.68, ghPal.mid);
+      steel.addColorStop(1, ghPal.dark);
+    } else if (type === 'royalhelm' || type === 'wingedhelm' || type === 'darkcrown' || type === 'bloodcrown') {
       if (type === 'darkcrown' || type === 'bloodcrown') {
         steel.addColorStop(0, '#1e1026');
         steel.addColorStop(0.45, '#590d22');
@@ -657,6 +811,61 @@ window.Hakimi.Renderer = (function () {
       ctx.stroke();
     }
 
+    // 穿戴【头盔装备】专属顶饰（双角 / 王冠圣翼 / 额心镶宝，换不同头盔一眼看出差别！）
+    if (gearHelmet && ghPal) {
+      ctx.strokeStyle = 'rgba(12,10,16,0.92)';
+      ctx.lineWidth = 1.8;
+      if (gearHelmet.subtype === 'horned') {
+        ctx.fillStyle = ghPal.hi;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.45, -r * 0.88);
+        ctx.quadraticCurveTo(-r * 1.18, -r * 1.18, -r * 0.98, -r * 1.62);
+        ctx.quadraticCurveTo(-r * 0.72, -r * 1.18, -r * 0.18, -r * 0.98);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(r * 0.45, -r * 0.86);
+        ctx.quadraticCurveTo(r * 1.15, -r * 1.12, r * 0.96, -r * 1.56);
+        ctx.quadraticCurveTo(r * 0.7, -r * 1.15, r * 0.22, -r * 0.96);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      } else if (gearHelmet.subtype === 'crowned' || gearHelmet.isArtifact) {
+        ctx.fillStyle = ghPal.trim;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.52, -r * 0.96);
+        ctx.lineTo(-r * 0.44, -r * 1.42);
+        ctx.lineTo(-r * 0.14, -r * 1.16);
+        ctx.lineTo(r * 0.08, -r * 1.54);
+        ctx.lineTo(r * 0.3, -r * 1.16);
+        ctx.lineTo(r * 0.56, -r * 1.38);
+        ctx.lineTo(r * 0.52, -r * 0.96);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        drawHelmetWing(ctx, r * 0.92, ghPal.hi, ghPal.mid);
+      } else if (gearHelmet.subtype === 'beaked') {
+        ctx.fillStyle = ghPal.trim;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.12, -r * 1.05);
+        ctx.lineTo(r * 0.34, -r * 1.48);
+        ctx.lineTo(r * 0.54, -r * 0.96);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      // 额心品质魔石
+      ctx.save();
+      ctx.fillStyle = ghPal.gem;
+      ctx.shadowColor = ghPal.gem;
+      ctx.shadowBlur = gearHelmet.isArtifact ? 12 : 7;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.31, -r * 0.78);
+      ctx.lineTo(r * 0.44, -r * 0.62);
+      ctx.lineTo(r * 0.31, -r * 0.46);
+      ctx.lineTo(r * 0.18, -r * 0.62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -772,8 +981,8 @@ window.Hakimi.Renderer = (function () {
     ctx.restore();
   }
 
-  // ---- 浮空精雕职业兵器 + 悬空圆手握柄（双面刃金属折光 + 挥砍动态偏转！） ----
-  function drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeCol, tier, t, weaponSwing, bodyColor, hitFlash) {
+  // ---- 浮空精雕职业兵器 + 悬空圆手握柄（支持穿戴武器实时切换真实形态与品质附魔！） ----
+  function drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeCol, tier, t, weaponSwing, bodyColor, hitFlash, gearWeapon) {
     ctx.save();
     const bob = Math.sin(t * 4.2) * 3.5;
     const sc = 1 + (tier - 1) * 0.055;
@@ -781,15 +990,137 @@ window.Hakimi.Renderer = (function () {
     if (weaponSwing) ctx.rotate(weaponSwing * 1.15);
     ctx.scale(sc, sc);
 
-    const glow = visual.weaponGlow || (tier >= 2 ? eyeCol : null);
+    const gwPal = gearWeapon ? gearWeapon.palette : null;
+    const glow = (gwPal && (gearWeapon.rarity === 'gold' || gearWeapon.rarity === 'diamond' || gearWeapon.rarity === 'star' || gearWeapon.isArtifact) ? gwPal.gem : null)
+      || visual.weaponGlow || (tier >= 2 ? eyeCol : null);
     if (glow) {
       ctx.shadowColor = glow;
-      ctx.shadowBlur = tier >= 4 ? 16 : 9;
+      ctx.shadowBlur = (gearWeapon && gearWeapon.isArtifact) || tier >= 4 ? 18 : 10;
     }
 
     ctx.strokeStyle = 'rgba(12,10,16,0.92)';
     ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
+
+    // 若已穿戴【武器装备】，按该武器实际品类 + 7 档材质实时绘制！
+    if (gearWeapon && gwPal) {
+      const sub = gearWeapon.subtype;
+      if (sub === 'axe') {
+        ctx.rotate(-0.24);
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(-r * 0.08, -r * 1.55, r * 0.16, r * 2.0);
+        ctx.strokeRect(-r * 0.08, -r * 1.55, r * 0.16, r * 2.0);
+        const ag = ctx.createLinearGradient(-r * 0.72, -r * 1.5, r * 0.72, -r * 0.75);
+        ag.addColorStop(0, gwPal.hi); ag.addColorStop(0.5, gwPal.mid); ag.addColorStop(1, gwPal.dark);
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 1.48);
+        ctx.quadraticCurveTo(r * 0.76, -r * 1.62, r * 0.78, -r * 1.05);
+        ctx.quadraticCurveTo(r * 0.56, -r * 0.65, r * 0.08, -r * 0.82);
+        ctx.lineTo(-r * 0.08, -r * 0.82);
+        ctx.quadraticCurveTo(-r * 0.56, -r * 0.65, -r * 0.78, -r * 1.05);
+        ctx.quadraticCurveTo(-r * 0.76, -r * 1.62, 0, -r * 1.48);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = gwPal.gem;
+        ctx.beginPath(); ctx.arc(0, -r * 1.18, r * 0.13, 0, Math.PI * 2); ctx.fill();
+      } else if (sub === 'hammer') {
+        ctx.rotate(-0.24);
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(-r * 0.08, -r * 1.32, r * 0.16, r * 1.78);
+        ctx.strokeRect(-r * 0.08, -r * 1.32, r * 0.16, r * 1.78);
+        const hg = ctx.createLinearGradient(-r * 0.56, -r * 1.66, r * 0.56, -r * 1.0);
+        hg.addColorStop(0, gwPal.hi); hg.addColorStop(0.5, gwPal.mid); hg.addColorStop(1, gwPal.dark);
+        ctx.fillStyle = hg;
+        ctx.beginPath(); ctx.roundRect(-r * 0.56, -r * 1.64, r * 1.12, r * 0.62, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = gwPal.trim;
+        ctx.fillRect(-r * 0.14, -r * 1.68, r * 0.28, r * 0.7);
+        ctx.strokeRect(-r * 0.14, -r * 1.68, r * 0.28, r * 0.7);
+        ctx.fillStyle = gwPal.gem;
+        ctx.beginPath(); ctx.arc(0, -r * 1.33, r * 0.13, 0, Math.PI * 2); ctx.fill();
+      } else if (sub === 'spear') {
+        ctx.rotate(0.18);
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(-r * 0.78, -r * 0.06, r * 1.75, r * 0.12);
+        ctx.strokeRect(-r * 0.78, -r * 0.06, r * 1.75, r * 0.12);
+        // 绯红/品质战旗
+        ctx.fillStyle = gwPal.gem;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.56, r * 0.06);
+        ctx.lineTo(r * 0.34, r * 0.44 + Math.sin(t * 7) * 3);
+        ctx.lineTo(r * 0.14, r * 0.28);
+        ctx.lineTo(r * 0.04, r * 0.06);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // 枪头
+        const sg = ctx.createLinearGradient(r * 0.85, -r * 0.2, r * 1.9, r * 0.2);
+        sg.addColorStop(0, gwPal.hi); sg.addColorStop(0.55, gwPal.mid); sg.addColorStop(1, gwPal.dark);
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.86, -r * 0.2); ctx.lineTo(r * 1.92, 0); ctx.lineTo(r * 0.86, r * 0.2);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = gwPal.trim;
+        ctx.fillRect(r * 0.78, -r * 0.24, r * 0.12, r * 0.48);
+      } else if (sub === 'scythe') {
+        ctx.rotate(-0.22);
+        ctx.fillStyle = '#3d281f';
+        ctx.fillRect(-r * 0.07, -r * 1.52, r * 0.14, r * 1.95);
+        ctx.strokeRect(-r * 0.07, -r * 1.52, r * 0.14, r * 1.95);
+        const cg = ctx.createLinearGradient(0, -r * 1.65, r * 1.05, -r * 0.5);
+        cg.addColorStop(0, gwPal.hi); cg.addColorStop(0.55, gwPal.mid); cg.addColorStop(1, gwPal.dark);
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.12, -r * 1.48);
+        ctx.quadraticCurveTo(r * 1.08, -r * 1.66, r * 0.92, -r * 0.52);
+        ctx.quadraticCurveTo(r * 0.48, -r * 1.12, -r * 0.08, -r * 1.05);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = gwPal.gem;
+        ctx.beginPath(); ctx.arc(0, -r * 1.35, r * 0.13, 0, Math.PI * 2); ctx.fill();
+      } else if (sub === 'staff') {
+        ctx.rotate(-0.22);
+        ctx.fillStyle = gwPal.dark;
+        ctx.fillRect(-r * 0.07, -r * 1.25, r * 0.14, r * 1.72);
+        ctx.strokeRect(-r * 0.07, -r * 1.25, r * 0.14, r * 1.72);
+        ctx.strokeStyle = gwPal.trim;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, -r * 1.48, r * 0.34, 0.2 * Math.PI, 0.8 * Math.PI, true); ctx.stroke();
+        ctx.fillStyle = gwPal.gem;
+        ctx.shadowColor = gwPal.gem;
+        ctx.shadowBlur = 16;
+        ctx.beginPath(); ctx.arc(0, -r * 1.5 + Math.sin(t * 6) * 3, r * 0.24, 0, Math.PI * 2); ctx.fill();
+      } else if (sub === 'rapier') {
+        ctx.rotate(-0.28);
+        const rg = ctx.createLinearGradient(-r * 0.1, -r * 1.9, r * 0.1, 0);
+        rg.addColorStop(0, gwPal.hi); rg.addColorStop(0.6, gwPal.mid); rg.addColorStop(1, gwPal.dark);
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.moveTo(-r * 0.08, 0); ctx.lineTo(0, -r * 1.98); ctx.lineTo(r * 0.08, 0); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = gwPal.trim; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.ellipse(0, r * 0.05, r * 0.3, r * 0.16, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = gwPal.gem;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.1, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // 斩马巨剑（按装备 7 档材质双面刃！）
+        ctx.rotate(-0.28);
+        ctx.fillStyle = gwPal.hi;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-r * 0.2, -r * 1.56); ctx.lineTo(0, -r * 1.95); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = gwPal.mid;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 0.2, -r * 1.56); ctx.lineTo(0, -r * 1.95); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-r * 0.17, 0); ctx.lineTo(-r * 0.2, -r * 1.56); ctx.lineTo(0, -r * 1.95); ctx.lineTo(r * 0.2, -r * 1.56); ctx.lineTo(r * 0.17, 0); ctx.closePath(); ctx.stroke();
+        ctx.fillStyle = gwPal.trim;
+        ctx.fillRect(-r * 0.42, -r * 0.06, r * 0.84, r * 0.16);
+        ctx.strokeRect(-r * 0.42, -r * 0.06, r * 0.84, r * 0.16);
+        ctx.fillStyle = gwPal.gem;
+        ctx.beginPath(); ctx.arc(0, r * 0.02, r * 0.12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4a2c1d';
+        ctx.fillRect(-r * 0.08, r * 0.1, r * 0.16, r * 0.38);
+        ctx.strokeRect(-r * 0.08, r * 0.1, r * 0.16, r * 0.38);
+      }
+      // 右侧悬空圆点手握柄
+      ctx.shadowBlur = 0;
+      drawFloatingHandOrb(ctx, 0, r * 0.14, r * 0.21, bodyColor || '#94a3b8', accent, visual, hitFlash || 0);
+      ctx.restore();
+      return;
+    }
 
     if (weapon === 'greatsword' || weapon === 'darkblade' || weapon === 'bloodblade' || weapon === 'ghostblade') {
       ctx.rotate(-0.28);
@@ -1096,6 +1427,7 @@ window.Hakimi.Renderer = (function () {
       facing: 1,
       t: cfg.t || 0.5,
       visual: cfg.visual || {},
+      gearVisual: cfg.gearVisual || null,
       tier: cfg.tier || 1,
       setAura: cfg.setAura || null,
     });
@@ -1192,6 +1524,7 @@ window.Hakimi.Renderer = (function () {
         t,
         hitFlash: p.hitFlash || 0,
         visual: p.visual || {},
+        gearVisual: p.gearVisual || null,
         tier: p.tier || 1,
         shield: p.shield || 0,
         setAura: p.setAura || null,
@@ -1616,5 +1949,5 @@ window.Hakimi.Renderer = (function () {
     ctx.restore();
   }
 
-  return { drawKnightOrb, renderPreview, renderBattleFrame };
+  return { drawKnightOrb, renderPreview, renderBattleFrame, buildGearVisual };
 })();

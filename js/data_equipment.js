@@ -576,8 +576,9 @@ window.Hakimi.Loot = (function () {
     const subList = SUBTYPES[slotObj.id] || [slotObj.name];
     const subKind = subList[Math.floor(Math.random() * subList.length)];
     const epList = EPITHETS[rarityId] || ['古老'];
-    const ep = epList[Math.floor(Math.random() * epList.length)];
     const basePrefix = chosenSet.name.replace(/套$/, '');
+    const filteredEp = epList.filter((e) => !basePrefix.includes(e.replace(/[·的]/g, '')));
+    const ep = (filteredEp.length > 0 ? filteredEp : epList)[Math.floor(Math.random() * (filteredEp.length || epList.length))];
     const richName = `${ep}${basePrefix}${subKind}`;
 
     const stats = {};

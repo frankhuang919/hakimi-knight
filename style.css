@@ -865,3 +865,127 @@ html, body {
   .game-icon-btn .gib-lbl { font-size: 9px; }
   .floating-log { top: 92px; left: 10px; width: 270px; }
 }
+
+/* ==================== 2D 暗黑装备绘像图标 & 3A 胜利战报结算 ==================== */
+.item-art-icon {
+  display: block; object-fit: contain; border-radius: 8px; flex-shrink: 0;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.72));
+}
+.item-art-sm { width: 38px; height: 38px; }
+.item-art-md { width: 46px; height: 46px; }
+.item-art-lg { width: 56px; height: 56px; }
+
+.pd-slot .item-art-icon { width: 42px; height: 42px; margin-bottom: 1px; }
+.bag-tile .item-art-icon { width: 40px; height: 40px; }
+.trophy-gem .item-art-icon { width: 38px; height: 38px; }
+.insp-top-row { display: flex; align-items: center; gap: 11px; margin-bottom: 6px; }
+.insp-top-meta { flex: 1; min-width: 0; }
+.forge-toast { display: flex; align-items: center; gap: 10px; }
+
+.art-hall-top { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.art-hall-meta { flex: 1; min-width: 0; }
+
+/* 属性差值对比徽章（绿升红降，一眼决定穿或卖！） */
+.stat-delta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 11px; font-weight: 800; }
+.delta-up { color: #52b788; background: rgba(82, 183, 136, 0.14); border: 1px solid rgba(82, 183, 136, 0.4); padding: 1px 6px; border-radius: 5px; }
+.delta-dn { color: #ff758f; background: rgba(255, 77, 109, 0.14); border: 1px solid rgba(255, 77, 109, 0.4); padding: 1px 6px; border-radius: 5px; }
+.delta-eq { color: #a99db8; background: rgba(255, 255, 255, 0.05); padding: 1px 6px; border-radius: 5px; }
+
+/* 3A 战斗胜利战报面板 */
+.victory-modal { max-width: 1040px; }
+.victory-header {
+  display: flex; align-items: center; gap: 16px;
+  border-bottom: 1px solid #3c324a; padding-bottom: 12px; margin-bottom: 14px;
+}
+.victory-grade-seal {
+  width: 62px; height: 62px; border-radius: 14px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34px; font-weight: 900; letter-spacing: 0;
+  background: radial-gradient(circle at 35% 30%, #fff4b8 0%, #e09f1f 55%, #6e4206 100%);
+  color: #1c1002; border: 2px solid #fff3cc;
+  box-shadow: 0 0 26px rgba(255, 209, 102, 0.55), inset 0 0 10px rgba(255,255,255,0.45);
+  animation: sealStamp 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+.victory-grade-seal.grade-A {
+  background: radial-gradient(circle at 35% 30%, #e0fbff 0%, #38bdf8 55%, #0c4a6e 100%);
+  color: #061b29; border-color: #a5f3fc; box-shadow: 0 0 22px rgba(72,202,228,0.5);
+}
+.victory-grade-seal.grade-B {
+  background: radial-gradient(circle at 35% 30%, #f1f5f9 0%, #94a3b8 60%, #334155 100%);
+  color: #0f172a; border-color: #cbd5e1; box-shadow: 0 0 16px rgba(148,163,184,0.4);
+}
+.victory-grade-seal.grade-F {
+  background: radial-gradient(circle at 35% 30%, #ff758f 0%, #9d0208 65%, #370617 100%);
+  color: #fff; border-color: #ff4d6d; box-shadow: 0 0 22px rgba(255,77,109,0.5);
+}
+@keyframes sealStamp {
+  0% { transform: scale(2.1) rotate(-14deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.victory-title-block { flex: 1; min-width: 0; }
+.victory-title-block h2 { font-size: 20px; color: var(--gold); margin-bottom: 3px; }
+.victory-title-block .modal-desc { margin: 0; font-size: 12.5px; color: #ddd4eb; }
+.victory-telemetry { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 380px; }
+.vt-chip {
+  font-size: 11px; font-weight: 800; color: #e2daec;
+  background: rgba(12, 9, 18, 0.85); border: 1px solid #493c5e;
+  padding: 4px 9px; border-radius: 8px;
+}
+.vt-chip b { color: var(--gold); }
+
+.victory-aaa-grid { display: grid; grid-template-columns: 245px 1fr; gap: 16px; align-items: start; margin-bottom: 14px; }
+.victory-hero-col {
+  background: radial-gradient(circle at 50% 35%, rgba(255, 209, 102, 0.14) 0%, rgba(12, 9, 18, 0.92) 72%);
+  border: 1.5px solid #4c3e62; border-radius: 13px; padding: 14px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.victory-hero-stage {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 4px; border-radius: 12px; transition: box-shadow 0.25s, transform 0.25s;
+}
+.victory-hero-stage.equip-flash {
+  box-shadow: 0 0 32px rgba(255, 209, 102, 0.75);
+  transform: scale(1.05);
+}
+#result-hero-canvas { width: 136px; height: 136px; }
+
+.victory-xp-box { width: 100%; background: rgba(10, 7, 16, 0.82); border: 1px solid #403454; border-radius: 9px; padding: 8px 10px; }
+.vxp-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; margin-bottom: 5px; }
+.vxp-lv { color: var(--gold); }
+.vxp-nums { color: var(--cyan); }
+.vxp-track { width: 100%; height: 9px; background: #1a1326; border: 1px solid #524368; border-radius: 99px; overflow: hidden; }
+.vxp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #48cae4, #ffd166, #fff3b0); transition: width 0.75s cubic-bezier(0.2, 0.9, 0.2, 1); }
+
+.victory-level-banner {
+  width: 100%; background: linear-gradient(135deg, rgba(255, 209, 102, 0.2), rgba(114, 239, 221, 0.14));
+  border: 1.5px solid var(--gold); border-radius: 10px; padding: 8px 10px;
+  font-size: 11.5px; color: #fff4cc; line-height: 1.45;
+  display: flex; flex-direction: column; gap: 6px;
+}
+
+.victory-loot-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.victory-loot-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.victory-modal .result-loot-list { max-height: 335px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 4px; }
+
+.loot-card-aaa {
+  position: relative; overflow: hidden;
+  display: flex; gap: 12px; align-items: flex-start;
+  background: linear-gradient(90deg, rgba(22, 17, 32, 0.94) 0%, rgba(14, 10, 22, 0.92) 100%);
+  border: 1.5px solid #4e3f63; border-radius: 11px; padding: 10px 12px;
+  animation: lootSlideIn 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.loot-card-aaa::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: var(--rc, #ffd166); box-shadow: 0 0 14px var(--rc, #ffd166);
+}
+.loot-card-aaa.is-artifact {
+  background: linear-gradient(90deg, rgba(64, 18, 28, 0.95) 0%, rgba(28, 12, 22, 0.94) 100%);
+  box-shadow: 0 0 22px rgba(255, 158, 0, 0.35);
+}
+@keyframes lootSlideIn {
+  0% { opacity: 0; transform: translateX(18px) scale(0.97); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+.lca-body { flex: 1; min-width: 0; }
+.lca-actions { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }

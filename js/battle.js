@@ -40,6 +40,7 @@ window.Hakimi.Battle = (function () {
       stageDrops: [], // 本关击败敌人爆出的全部装备与饰品
       totalGoldEarned: 0,
       totalXpEarned: 0,
+      stats: { maxHit: 0, breaks: 0, parries: 0, dmgDealt: 0 },
       minions: [],
       logs: [],
       critReducedThisTurn: false,
@@ -55,6 +56,7 @@ window.Hakimi.Battle = (function () {
         weapon: cls.weapon,
         tier: runState.tier,
         visual: Object.assign({}, runState.visual),
+        gearVisual: Renderer.buildGearVisual(runState),
         setAura: computed.activeSetAura || null,
         maxHp: computed.maxHp,
         hp: computed.maxHp,
@@ -493,6 +495,8 @@ window.Hakimi.Battle = (function () {
         dmgToHp -= abs;
       }
       enemy.hp = Math.max(0, enemy.hp - dmgToHp);
+      state.stats.dmgDealt += finalDmg;
+      if (finalDmg > state.stats.maxHit) state.stats.maxHit = finalDmg;
       enemy.hitFlash = 0.22;
       setExpr(enemy, enemy.hp <= 0 ? 'dead' : 'hurt', 0.55);
       state.shake = Math.max(state.shake, isCrit ? 0.95 : 0.45);
@@ -531,6 +535,7 @@ window.Hakimi.Battle = (function () {
       const bonus = (intentKind === 'ultimate' || intentKind === 'hatch' || intentKind === 'abyss' || intentKind === 'queen_decree') ? 1 : 0;
       enemy.stagger = Math.max(0, enemy.stagger - (amount + bonus));
       if (enemy.stagger <= 0) {
+        state.stats.breaks++;
         enemy.brokenTurns = 1;
         enemy.statuses.stun = 1;
         enemy.statuses.stunType = 'break';
@@ -1160,6 +1165,7 @@ window.Hakimi.Battle = (function () {
 
       // 🛡️ 铁壁架势触发精准弹反：立即反斩 85% 攻击伤害 + 削 2 点韧性！
       if (didGuard && e.hp > 0 && p.hp > 0) {
+        state.stats.parries++;
         await wait(160);
         p.lungeTarget = 62;
         p.weaponSwingTarget = 1.1;
@@ -1316,8 +1322,21 @@ window.Hakimi.Battle = (function () {
         spawnBurst(state.player.x, state.player.y, '#ffd166', 26);
         addLog(`🏆 关卡胜利！缴获金币 +${state.totalGoldEarned}，爆出战利品 ${state.stageDrops.length} 件！`);
         if (callbacks.onUpdate) callbacks.onUpdate(state);
+        const p = state.player;
+        const hpRatio = p.maxHp > 0 ? p.hp / p.maxHp : 1;
+        let score = hpRatio * 55 + Math.max(0, 35 - (state.turn - 1) * 4) + state.stats.breaks * 9 + state.stats.parries * 8;
+        const grade = score >= 76 ? 'S' : score >= 52 ? 'A' : 'B';
+        const battleReport = {
+          turns: state.turn,
+          maxHit: state.stats.maxHit,
+          dmgDealt: state.stats.dmgDealt,
+          breaks: state.stats.breaks,
+          parries: state.stats.parries,
+          hpRatio,
+          grade,
+        };
         setTimeout(() => {
-          if (state.running && callbacks.onVictory) callbacks.onVictory(state.totalGoldEarned, state.stageDrops, state.totalXpEarned);
+          if (state.running && callbacks.onVictory) callbacks.onVictory(state.totalGoldEarned, state.stageDrops, state.totalXpEarned, battleReport);
         }, Math.max(420, 850 / state.speed));
         return true;
       }
@@ -1417,11 +1436,33 @@ window.Hakimi.Battle = (function () {
     }
     canvas.addEventListener('click', onCanvasClick);
 
+    function syncAppearance(latestRun) {
+      if (!latestRun) return;
+      const comp = window.Hakimi.computePlayerStats(latestRun);
+      const p = state.player;
+      const oldMax = p.maxHp;
+      p.gearVisual = Renderer.buildGearVisual(latestRun);
+      p.setAura = comp.activeSetAura || null;
+      p.maxHp = comp.maxHp;
+      if (comp.maxHp > oldMax) p.hp = Math.min(comp.maxHp, p.hp + (comp.maxHp - oldMax));
+      else p.hp = Math.min(comp.maxHp, p.hp);
+      p.atk = comp.atk;
+      p.def = comp.def;
+      p.crit = comp.crit;
+      p.dodge = comp.dodge;
+      p.passive = comp.passive;
+      p.skills = comp.skills;
+      p.gearActiveSkills = comp.gearActiveSkills;
+      while (p.gearCooldowns.length < p.gearActiveSkills.length) p.gearCooldowns.push(0);
+      if (callbacks.onUpdate) callbacks.onUpdate(state);
+    }
+
     return {
       state,
       executePlayerAction,
       usePotion,
       isSkillLockedByErosion,
+      syncAppearance,
       setSpeed: (sp) => (state.speed = sp),
       destroy() {
         state.running = false;

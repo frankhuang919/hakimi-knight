@@ -3,28 +3,9 @@ window.Hakimi = window.Hakimi || {};
 
 window.Hakimi.BgRenderer = (function () {
   const cache = {};
-  // 支持外部 3A 原画热替换（把 Gemini 生成的图放进 assets/bg_swarm.jpg 等即可自动生效，零报错兜底！）
+  // 支持外部 3A 原画热替换（由 js/assets_manifest.js 驱动，无图时零 404 报错兜底）
   const customImages = {};
   const customTried = {};
-  const CHAPTER_KEYS = ['swarm', 'ghost', 'abyss', 'blood', 'finale'];
-
-  function preloadCustomBgs() {
-    CHAPTER_KEYS.forEach((key) => {
-      if (customTried[key]) return;
-      customTried[key] = true;
-      const tryExt = (exts, idx) => {
-        if (idx >= exts.length) return;
-        const img = new Image();
-        img.onload = () => {
-          customImages[key] = img;
-        };
-        img.onerror = () => tryExt(exts, idx + 1);
-        img.src = `assets/bg_${key}.${exts[idx]}`;
-      };
-      tryExt(['jpg', 'png', 'webp'], 0);
-    });
-  }
-  // 延迟检测避免阻塞首屏（仅在配置启用或手动放入 assets/ 时启用；默认通过 manifest 开关防无图时产生 404 控制台红字！）
   window.Hakimi.CUSTOM_BG_MANIFEST = window.Hakimi.CUSTOM_BG_MANIFEST || {};
   function loadManifestBgs() {
     Object.entries(window.Hakimi.CUSTOM_BG_MANIFEST).forEach(([key, path]) => {
@@ -35,7 +16,7 @@ window.Hakimi.BgRenderer = (function () {
       img.src = path;
     });
   }
-  setTimeout(loadManifestBgs, 50);
+  loadManifestBgs();
 
   // 确定性伪随机（保证每章山脉、砖缝、云层笔触构图稳重精致）
   function mulberry32(a) {
@@ -443,8 +424,9 @@ window.Hakimi.BgRenderer = (function () {
   // ---- 实时动态氛围叠层（旋涡、蝙蝠、鬼火、孢子、深渊侵蚀触须边缘警告） ----
   function render(ctx, w, h, chapterKey, t, erosionStacks) {
     const customImg = customImages[chapterKey];
-    if (customImg && customImg.complete && customImg.naturalWidth > 0) {
-      // 3A 原画贴图铺满（cover 裁剪保持比例不拉伸）+ 底部微暗融合地面
+    const hasCustom = !!(customImg && customImg.complete && customImg.naturalWidth > 0);
+    if (hasCustom) {
+      // 3A 原画贴图铺满（cover 裁剪保持比例不拉伸）+ 柔和暗角与地面压暗，突出前景角色与 HUD
       const ir = customImg.naturalWidth / customImg.naturalHeight;
       const cr = w / h;
       let dw = w, dh = h, dx = 0, dy = 0;
@@ -456,20 +438,43 @@ window.Hakimi.BgRenderer = (function () {
         dy = (h - dh) / 2;
       }
       ctx.drawImage(customImg, dx, dy, dw, dh);
-      const blend = ctx.createLinearGradient(0, h * 0.55, 0, h);
+      const blend = ctx.createLinearGradient(0, h * 0.58, 0, h);
       blend.addColorStop(0, 'rgba(6,4,10,0)');
-      blend.addColorStop(1, 'rgba(6,4,10,0.48)');
+      blend.addColorStop(1, chapterKey === 'altar' ? 'rgba(6,4,10,0.62)' : 'rgba(6,4,10,0.44)');
       ctx.fillStyle = blend;
-      ctx.fillRect(0, h * 0.55, w, h * 0.45);
+      ctx.fillRect(0, h * 0.58, w, h * 0.42);
+      // 顶部轻压暗保证 HUD 清晰
+      const topShade = ctx.createLinearGradient(0, 0, 0, h * 0.16);
+      topShade.addColorStop(0, 'rgba(6,4,10,0.45)');
+      topShade.addColorStop(1, 'rgba(6,4,10,0)');
+      ctx.fillStyle = topShade;
+      ctx.fillRect(0, 0, w, h * 0.16);
     } else {
-      const baked = getBakedChapter(chapterKey, w, h);
+      const fallbackKey = chapterKey === 'altar' ? 'blood' : chapterKey;
+      const baked = getBakedChapter(fallbackKey, w, h);
       ctx.drawImage(baked, 0, 0, w, h);
+    }
+
+    // 选人祭坛专属：圣光金色尘埃漂浮
+    if (chapterKey === 'altar') {
+      ctx.save();
+      for (let i = 0; i < 36; i++) {
+        const px = ((i * 97 + t * (12 + (i % 4) * 4)) % (w + 40)) - 20;
+        const py = ((i * 61 + t * (8 + (i % 3) * 5)) % h);
+        const alpha = 0.25 + 0.45 * Math.sin(t * 2.4 + i);
+        ctx.fillStyle = `rgba(255, 224, 130, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 1.3 + (i % 3) * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
     }
 
     const gy = h * 0.68;
 
-    // 1. 深渊旋涡裂隙（Ch.3 & Ch.5）
-    if (chapterKey === 'abyss' || chapterKey === 'finale') {
+    // 1. 深渊旋涡裂隙（仅程序化回退时绘制，避免覆盖 3A 原画自带的史诗黑洞与日食）
+    if (!hasCustom && (chapterKey === 'abyss' || chapterKey === 'finale')) {
       ctx.save();
       const vx = chapterKey === 'abyss' ? w * 0.5 : w * 0.3;
       const vy = h * 0.24;

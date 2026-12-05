@@ -168,12 +168,45 @@
     </div>
   </section>
 
-  <!-- ==================== 弹窗：战斗结算与爆装战利品 ==================== -->
+  <!-- ==================== 弹窗：3A 战斗战报与爆装光柱结算 ==================== -->
   <div id="modal-result" class="modal hidden">
-    <div class="modal-card modal-lg">
-      <h2 id="result-title" class="center-title">⚔️ 战斗胜利！</h2>
-      <p id="result-desc" class="modal-desc center-text"></p>
-      <div id="result-loot-list" class="result-loot-list"></div>
+    <div class="modal-card modal-xl aaa-panel victory-modal">
+      <div class="victory-header">
+        <div id="result-grade-seal" class="victory-grade-seal">S</div>
+        <div class="victory-title-block">
+          <h2 id="result-title">⚔️ 战斗胜利 · 战利品与经验结算</h2>
+          <p id="result-desc" class="modal-desc"></p>
+        </div>
+        <div id="result-telemetry" class="victory-telemetry"></div>
+      </div>
+
+      <div id="result-aaa-body" class="victory-aaa-grid">
+        <!-- 左：实时换装骑士立绘 + 动态经验进度条 + 升级横幅 -->
+        <div class="victory-hero-col">
+          <div class="victory-hero-stage" id="result-hero-stage">
+            <canvas id="result-hero-canvas" width="150" height="150"></canvas>
+            <div id="result-hero-title" class="pd-hero-name">重骑士</div>
+          </div>
+          <div class="victory-xp-box">
+            <div class="vxp-top">
+              <span id="result-lv-badge" class="vxp-lv">Lv.1</span>
+              <span id="result-xp-nums" class="vxp-nums">0 / 50</span>
+            </div>
+            <div class="vxp-track"><div id="result-xp-fill" class="vxp-fill"></div></div>
+          </div>
+          <div id="result-level-banner" class="victory-level-banner hidden"></div>
+        </div>
+
+        <!-- 右：光柱战利品卡（含2D绘像、红绿属性差值对比、一键穿戴与速卖） -->
+        <div class="victory-loot-col">
+          <div class="victory-loot-bar">
+            <span class="pane-label" style="margin:0">✨ 缴获战利品（含属性增减对比 · 点击穿戴实时预览变装）</span>
+            <button id="btn-result-sell-low" class="btn btn-outline btn-sm">💰 速卖本关黑铁/青铜</button>
+          </div>
+          <div id="result-loot-list" class="result-loot-list"></div>
+        </div>
+      </div>
+
       <div class="modal-actions">
         <button id="btn-result-equip" class="btn btn-outline">🛡️ 打开军械库/套装</button>
         <button id="btn-result-shop" class="btn btn-outline">⚒️ 神炉锻造/买药</button>
@@ -333,6 +366,7 @@
   <script src="js/data_classes.js"></script>
   <script src="js/data_equipment.js"></script>
   <script src="js/data_stages.js"></script>
+  <script src="js/item_icons.js"></script>
   <script src="js/renderer_bg.js"></script>
   <script src="js/renderer_units.js"></script>
   <script src="js/battle.js"></script>

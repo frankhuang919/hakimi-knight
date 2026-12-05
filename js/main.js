@@ -170,8 +170,29 @@ window.Hakimi.App = (function () {
   const CODEX_KEY = 'hakimi_knight_v2_codex';
   const {
     CLASSES, CLASS_ORDER, CHAPTERS, CHAPTER_LORE, BOSS_QUOTES, RARITIES, EQUIP_SLOTS, POTIONS,
-    Loot, Audio, Renderer, Battle, getEvolutionChoices, xpForNextLevel, SKILL_UNLOCK_LEVELS,
+    Loot, Audio, Renderer, Battle, ItemIcons, getEvolutionChoices, xpForNextLevel, SKILL_UNLOCK_LEVELS,
   } = window.Hakimi;
+
+  function formatStatDeltaHtml(newItem, curEq) {
+    if (!newItem || newItem.kind === 'accessory') return '';
+    const keys = [
+      ['hp', '❤️', ''],
+      ['atk', '⚔️', ''],
+      ['def', '🛡️', ''],
+      ['crit', '💥', '%'],
+      ['dodge', '💨', '%'],
+    ];
+    const parts = [];
+    keys.forEach(([k, ico, suf]) => {
+      const nv = (newItem.stats && newItem.stats[k]) || 0;
+      const ov = (curEq && curEq.stats && curEq.stats[k]) || 0;
+      const diff = nv - ov;
+      if (diff > 0) parts.push(`<span class="delta-up">${ico}+${diff}${suf}</span>`);
+      else if (diff < 0) parts.push(`<span class="delta-dn">${ico}${diff}${suf}</span>`);
+    });
+    if (parts.length === 0) return `<div class="stat-delta-row"><span class="delta-eq">与当前装备属性持平</span></div>`;
+    return `<div class="stat-delta-row">${parts.join('')}</div>`;
+  }
 
   let runState = null;
   let currentBattle = null;
@@ -325,7 +346,7 @@ window.Hakimi.App = (function () {
         bgCanvas.height = bh * dpr;
       }
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      window.Hakimi.BgRenderer.render(bgCtx, bw, bh, 'blood', st, 0);
+      window.Hakimi.BgRenderer.render(bgCtx, bw, bh, 'altar', st, 0);
 
       // 中央大骑士展示
       const curCls = CLASSES[selectedClassId];
@@ -459,7 +480,7 @@ window.Hakimi.App = (function () {
 
     currentBattle = Battle.createBattle($('battle-canvas'), runState, chapterIdx, groupIdx, stageIdx, {
       onUpdate: (bState) => renderBattleControls(bState),
-      onVictory: (gold, drops, xp) => handleStageVictory(stageNum, gold, drops, xp),
+      onVictory: (gold, drops, xp, report) => handleStageVictory(stageNum, gold, drops, xp, report),
       onDefeat: () => handleStageDefeat(),
     });
     renderBattleControls(currentBattle.state);
@@ -520,8 +541,8 @@ window.Hakimi.App = (function () {
         color: cls.color, accent: cls.accent,
         eyeColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
         helmet: cls.helmet, weapon: cls.weapon,
-        visual: runState.visual || {}, tier: runState.tier || 1,
-        setAura: comp.activeSetAura || null, t: 0.5,
+        visual: runState.visual || {}, gearVisual: Renderer.buildGearVisual(runState),
+        tier: runState.tier || 1, setAura: comp.activeSetAura || null, t: 0.5,
       });
     }
   }
@@ -693,8 +714,10 @@ window.Hakimi.App = (function () {
     return notices;
   }
 
-  // ---- 关卡胜利：接收经验、爆装并展示华丽战利品光柱弹窗 ----
-  function handleStageVictory(stageNum, goldEarned, drops, xpEarned) {
+  // ---- 关卡胜利：接收经验、战报、爆装并展示 3A 战利品光柱战报弹窗 ----
+  function handleStageVictory(stageNum, goldEarned, drops, xpEarned, battleReport) {
+    const preLv = runState.level || 1;
+    const preXpPct = Math.min(100, ((runState.xp || 0) / xpForNextLevel(preLv)) * 100);
     runState.gold += goldEarned;
     const levelNotices = grantExperience(xpEarned || 0);
     Audio.coin();
@@ -715,6 +738,7 @@ window.Hakimi.App = (function () {
       }
     });
     saveRun();
+    if (currentBattle && currentBattle.syncAppearance) currentBattle.syncAppearance(runState);
     updateTopBar();
 
     const { chapterIdx, groupIdx, stageIdx } = stageIndexToCoords(stageNum);
@@ -734,52 +758,192 @@ window.Hakimi.App = (function () {
       saveRun();
     }
 
-    renderVictoryModal(stageNum, goldEarned, drops || [], isChapterEnd && runState.pendingAscensionDepth !== null, xpEarned || 0, levelNotices);
+    renderVictoryModal(
+      stageNum, goldEarned, drops || [],
+      isChapterEnd && runState.pendingAscensionDepth !== null,
+      xpEarned || 0, levelNotices, battleReport || { turns: 1, maxHit: 0, breaks: 0, parries: 0, hpRatio: 1, grade: 'S' }, preXpPct
+    );
   }
 
-  function renderVictoryModal(stageNum, goldEarned, drops, willAscend, xpEarned, levelNotices) {
-    $('result-title').textContent = drops.some((d) => d.isArtifact) ? '🌟 传说神器突变降世！' : '⚔️ 战斗胜利 · 战利品与经验结算';
-    const lvStr = levelNotices && levelNotices.length > 0 ? ` ｜ ${levelNotices.join(' · ')}` : '';
-    $('result-desc').textContent = `缴获金币 +${goldEarned} ｜ 经验 +${xpEarned || 0}${lvStr}`;
+  function renderVictoryHeroPreview(flash) {
+    const canvas = $('result-hero-canvas');
+    if (!canvas || !runState) return;
+    const cls = CLASSES[runState.classId];
+    const comp = window.Hakimi.computePlayerStats(runState);
+    $('result-hero-title').textContent = `${runState.currentTitle}（⚔️${comp.atk} · ❤️${comp.maxHp}）`;
+    Renderer.renderPreview(canvas, {
+      color: cls.color, accent: cls.accent,
+      eyeColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
+      helmet: cls.helmet, weapon: cls.weapon,
+      visual: runState.visual || {}, gearVisual: Renderer.buildGearVisual(runState),
+      tier: runState.tier || 1, setAura: comp.activeSetAura || null, expression: 'victory', t: 0.7,
+    });
+    if (flash) {
+      const stage = $('result-hero-stage');
+      if (stage) {
+        stage.classList.remove('equip-flash');
+        void stage.offsetWidth;
+        stage.classList.add('equip-flash');
+        setTimeout(() => stage.classList.remove('equip-flash'), 420);
+      }
+    }
+  }
 
+  function renderVictoryModal(stageNum, goldEarned, drops, willAscend, xpEarned, levelNotices, report, preXpPct) {
+    $('result-aaa-body').classList.remove('hidden');
+    const seal = $('result-grade-seal');
+    const grade = (report && report.grade) || 'S';
+    seal.textContent = grade;
+    seal.className = `victory-grade-seal grade-${grade}`;
+
+    $('result-title').textContent = drops.some((d) => d.isArtifact) ? '🌟 传说神器突变降世！' : '⚔️ 战斗胜利 · 战利品与战报结算';
+    $('result-desc').textContent = `缴获金币 +${goldEarned} ｜ 经验 +${xpEarned || 0} ｜ 爆出战利品 ${drops.length} 件`;
+
+    // 战绩数据芯片条
+    const hpPct = Math.round(((report && report.hpRatio) || 1) * 100);
+    $('result-telemetry').innerHTML = `
+      <span class="vt-chip">⏱️ <b>${report.turns || 1}</b> 回合</span>
+      <span class="vt-chip">💥 最高单击 <b>${report.maxHit || 0}</b></span>
+      <span class="vt-chip">⚡ 破防 <b>${report.breaks || 0}</b></span>
+      <span class="vt-chip">🛡️ 弹反 <b>${report.parries || 0}</b></span>
+      <span class="vt-chip">❤️ 余血 <b>${hpPct}%</b></span>
+    `;
+
+    // 左侧：实时骑士立绘 + 动画经验条 + 升级快捷引导
+    renderVictoryHeroPreview(false);
+    const lv = runState.level || 1;
+    const needXp = xpForNextLevel(lv);
+    const targetPct = Math.min(100, ((runState.xp || 0) / needXp) * 100);
+    $('result-lv-badge').textContent = `Lv.${lv}`;
+    $('result-xp-nums').textContent = `${runState.xp || 0} / ${needXp} XP (+${xpEarned || 0})`;
+    const fillEl = $('result-xp-fill');
+    fillEl.style.transition = 'none';
+    fillEl.style.width = `${levelNotices && levelNotices.length > 0 ? 0 : (preXpPct || 0)}%`;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        fillEl.style.transition = 'width 0.8s cubic-bezier(0.2, 0.9, 0.2, 1)';
+        fillEl.style.width = `${targetPct}%`;
+      });
+    });
+
+    const lvBanner = $('result-level-banner');
+    const sp = runState.skillPoints || 0;
+    if ((levelNotices && levelNotices.length > 0) || sp > 0) {
+      lvBanner.classList.remove('hidden');
+      lvBanner.innerHTML = `
+        <div>${levelNotices && levelNotices.length > 0 ? levelNotices.join('<br>') : `⚡ 你有 <b>${sp}</b> 点未分配技能点！`}</div>
+        ${sp > 0 ? `<button id="btn-victory-go-skills" class="btn btn-gold btn-sm" style="width:100%">⚡ 立刻强化技能（SP ${sp}）</button>` : ''}
+      `;
+      const goSk = $('btn-victory-go-skills');
+      if (goSk) {
+        goSk.onclick = () => {
+          $('modal-result').classList.add('hidden');
+          openSkillsModal();
+        };
+      }
+    } else {
+      lvBanner.classList.add('hidden');
+    }
+
+    // 右侧：光柱战利品卡（带2D装备绘像 + 红绿属性差值对比 + 速穿/速卖）
     const lootWrap = $('result-loot-list');
     lootWrap.innerHTML = '';
-    drops.forEach((item) => {
+    const gearDropUids = [];
+    drops.forEach((item, idx) => {
       const r = RARITIES[item.rarity];
       const card = document.createElement('div');
-      card.className = 'loot-card' + (item.isArtifact ? ' is-artifact' : '');
+      card.className = 'loot-card-aaa' + (item.isArtifact ? ' is-artifact' : '');
       card.style.borderColor = r.color;
+      card.style.setProperty('--rc', r.color);
+      card.style.animationDelay = `${idx * 0.08}s`;
 
+      const artHtml = ItemIcons.renderImgHtml(item, 'item-art-icon item-art-lg', 68);
       if (item.kind === 'accessory') {
         card.innerHTML = `
-          <div class="lc-head"><span style="color:${r.color}">${item.icon} ${item.name}</span><span class="lc-tag">∞ 独立饰品已生效</span></div>
-          <div class="lc-stats">${formatStatBrief(item.stats)}</div>
+          ${artHtml}
+          <div class="lca-body">
+            <div class="lc-head"><span style="color:${r.color}">[${r.name}] ${item.name}</span><span class="lc-tag">∞ 独立饰品已佩戴</span></div>
+            <div class="lc-stats">${formatStatBrief(item.stats)}</div>
+          </div>
         `;
       } else {
+        gearDropUids.push(item.uid);
         const slotInfo = EQUIP_SLOTS.find((s) => s.id === item.slot);
         const curEq = runState.equipped[item.slot];
         const isBetter = !curEq || Loot.calcGearScore(item) > Loot.calcGearScore(curEq);
         card.innerHTML = `
-          <div class="lc-head">
-            <span style="color:${r.color}">[${r.name}] ${slotInfo.icon} ${item.name}</span>
-            <span class="lc-set">${item.setName}</span>
-          </div>
-          <div class="lc-stats">${formatStatBrief(item.stats)}</div>
-          ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
-          <div class="lc-actions">
-            <button class="btn btn-sm ${isBetter ? 'btn-gold' : 'btn-outline'} quick-eq-btn">${isBetter ? '⬆ 推荐立即穿戴' : '穿戴替换'}</button>
+          ${artHtml}
+          <div class="lca-body">
+            <div class="lc-head">
+              <span style="color:${r.color}">[${r.name}] ${item.name}</span>
+              <span class="lc-set">${slotInfo.name} · ${item.setName}</span>
+            </div>
+            <div class="lc-stats">${formatStatBrief(item.stats)}</div>
+            ${formatStatDeltaHtml(item, curEq)}
+            ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
+            <div class="lca-actions">
+              <button class="btn btn-sm ${isBetter ? 'btn-gold' : 'btn-outline'} quick-eq-btn">${isBetter ? '⬆ 推荐穿戴' : '穿戴替换'}</button>
+              <button class="btn btn-sm btn-outline quick-sell-btn">💰 售出 +${item.sell}金</button>
+            </div>
           </div>
         `;
-        const btn = card.querySelector('.quick-eq-btn');
-        btn.addEventListener('click', () => {
+        const eqBtn = card.querySelector('.quick-eq-btn');
+        const sellBtn = card.querySelector('.quick-sell-btn');
+        eqBtn.addEventListener('click', () => {
           equipItemFromBag(item.uid);
-          btn.textContent = '✅ 已穿戴';
-          btn.disabled = true;
+          eqBtn.textContent = '✅ 已穿戴';
+          eqBtn.disabled = true;
+          sellBtn.disabled = true;
+          sellBtn.style.opacity = '0.35';
+          renderVictoryHeroPreview(true);
+          updateTopBar();
+        });
+        sellBtn.addEventListener('click', () => {
+          sellItemFromBag(item.uid);
+          sellBtn.textContent = `✅ +${item.sell}金`;
+          sellBtn.disabled = true;
+          eqBtn.disabled = true;
+          eqBtn.style.opacity = '0.35';
+          card.style.opacity = '0.55';
           updateTopBar();
         });
       }
       lootWrap.appendChild(card);
     });
+
+    // 本关速卖黑铁/青铜按钮
+    const sellLowBtn = $('btn-result-sell-low');
+    const hasLow = drops.some((d) => d.kind !== 'accessory' && (d.rarity === 'iron' || d.rarity === 'bronze'));
+    sellLowBtn.classList.toggle('hidden', !hasLow);
+    sellLowBtn.disabled = false;
+    sellLowBtn.textContent = '💰 速卖本关黑铁/青铜';
+    sellLowBtn.onclick = () => {
+      let earned = 0;
+      drops.forEach((d) => {
+        if (d.kind !== 'accessory' && (d.rarity === 'iron' || d.rarity === 'bronze')) {
+          const idx = runState.bag.findIndex((b) => b.uid === d.uid);
+          if (idx >= 0) {
+            earned += runState.bag[idx].sell || 15;
+            runState.bag.splice(idx, 1);
+          }
+        }
+      });
+      if (earned > 0) {
+        runState.gold += earned;
+        Audio.coin();
+        saveRun();
+        updateTopBar();
+        sellLowBtn.textContent = `✅ 已售出 +${earned} 金`;
+        sellLowBtn.disabled = true;
+        lootWrap.querySelectorAll('.loot-card-aaa').forEach((c, i) => {
+          const d = drops[i];
+          if (d && d.kind !== 'accessory' && (d.rarity === 'iron' || d.rarity === 'bronze')) {
+            c.style.opacity = '0.45';
+            c.querySelectorAll('button').forEach((b) => (b.disabled = true));
+          }
+        });
+      }
+    };
 
     const primary = $('btn-result-primary');
     if (willAscend) {
@@ -796,8 +960,13 @@ window.Hakimi.App = (function () {
   }
 
   function handleStageDefeat() {
+    const seal = $('result-grade-seal');
+    seal.textContent = '✕';
+    seal.className = 'victory-grade-seal grade-F';
     $('result-title').textContent = currentBattle && currentBattle.state.erosionStacks >= 15 ? '☠️ 深渊 15 层湮灭战败' : '💀 骑士重伤撤退';
     $('result-desc').textContent = '金币、5 槽装备、全部无上限独立饰品与升阶血统完好保留！可去换更强套装/药水或回前关刷神装再战。';
+    $('result-telemetry').innerHTML = '';
+    $('result-aaa-body').classList.add('hidden');
     $('result-loot-list').innerHTML = '';
     $('btn-result-primary').textContent = '重战当前关卡 (Space)';
     $('btn-result-primary').onclick = () => startStage(runState.currentStage);
@@ -814,6 +983,7 @@ window.Hakimi.App = (function () {
     runState.equipped[item.slot] = item;
     Audio.shield();
     saveRun();
+    if (currentBattle && currentBattle.syncAppearance) currentBattle.syncAppearance(runState);
   }
 
   function sellItemFromBag(uid) {
@@ -880,16 +1050,16 @@ window.Hakimi.App = (function () {
     $('equip-summary-bar').textContent = `总战力属性：❤️${comp.maxHp}  ⚔️${comp.atk}  🛡️${comp.def}  💥${comp.crit}%  💨${comp.dodge}% ｜ 无上限独立饰品：${runState.accessories.length} 件`;
     $('pd-hero-name').textContent = `${runState.currentTitle}（Lv.${runState.level || 1}）`;
 
-    // 中央骑士纸娃娃实时绘像
+    // 中央骑士纸娃娃实时绘像（同步穿戴的5槽装备与饰品实时变装！）
     Renderer.renderPreview($('equip-hero-canvas'), {
       color: cls.color, accent: cls.accent,
       eyeColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
       helmet: cls.helmet, weapon: cls.weapon,
-      visual: runState.visual || {}, tier: runState.tier || 1,
-      setAura: comp.activeSetAura || null, t: 0.6,
+      visual: runState.visual || {}, gearVisual: Renderer.buildGearVisual(runState),
+      tier: runState.tier || 1, setAura: comp.activeSetAura || null, t: 0.6,
     });
 
-    // 环绕 5 基础装备槽
+    // 环绕 5 基础装备槽（2D 暗黑装备绘像图标）
     document.querySelectorAll('.pd-slot').forEach((slotEl) => {
       const slotId = slotEl.dataset.slot;
       const slotObj = EQUIP_SLOTS.find((s) => s.id === slotId);
@@ -899,7 +1069,7 @@ window.Hakimi.App = (function () {
         const r = RARITIES[item.rarity];
         slotEl.style.borderColor = r.color;
         slotEl.innerHTML = `
-          <span class="pds-ico">${slotObj.icon}</span>
+          ${ItemIcons.renderImgHtml(item, 'item-art-icon', 60)}
           <span class="pds-name" style="color:${r.color}">${item.name}</span>
           <span class="pds-lbl">[${r.name}] ${slotObj.name}</span>
         `;
@@ -942,13 +1112,12 @@ window.Hakimi.App = (function () {
       selectedBagUid = inspectedItem.uid;
       runState.bag.forEach((item) => {
         const r = RARITIES[item.rarity];
-        const slotInfo = EQUIP_SLOTS.find((s) => s.id === item.slot);
         const tile = document.createElement('div');
         tile.className = 'bag-tile' + (item.isArtifact ? ' is-artifact' : '') + (item.uid === selectedBagUid ? ' active' : '');
         tile.style.borderColor = r.color;
         tile.innerHTML = `
           <span class="bt-r" style="color:${r.color}">${r.name}</span>
-          <span class="bt-ico">${slotInfo.icon}</span>
+          ${ItemIcons.renderImgHtml(item, 'item-art-icon', 56)}
           <span class="bt-tag" style="color:${r.color}">${item.subtype || item.name}</span>
         `;
         tile.addEventListener('click', () => {
@@ -962,7 +1131,7 @@ window.Hakimi.App = (function () {
       showEquipInspector(inspectedItem, false);
     }
 
-    // 右区：3列独立饰品陈列柜（佩戴无上限 ∞）
+    // 右区：3列独立饰品陈列柜（佩戴无上限 ∞，2D 珠宝绘像）
     const accGrid = $('equip-acc-grid');
     accGrid.innerHTML = '';
     if (runState.accessories.length === 0) {
@@ -975,7 +1144,7 @@ window.Hakimi.App = (function () {
         gem.style.borderColor = r.color;
         gem.title = `${acc.name}：${formatStatBrief(acc.stats)}`;
         gem.innerHTML = `
-          <span class="tg-ico">${acc.icon}</span>
+          ${ItemIcons.renderImgHtml(acc, 'item-art-icon', 54)}
           <span class="tg-name" style="color:${r.color}">${acc.name.replace(/^.*?·/, '')}</span>
           <span class="tg-stat">${formatStatBrief(acc.stats)}</span>
         `;
@@ -987,14 +1156,21 @@ window.Hakimi.App = (function () {
   function showEquipInspector(item, isEquipped) {
     const r = RARITIES[item.rarity];
     const slotInfo = EQUIP_SLOTS.find((s) => s.id === item.slot);
+    const curEq = runState.equipped[item.slot];
     const box = $('equip-inspector');
     box.style.borderColor = r.color;
     box.innerHTML = `
-      <div class="lc-head">
-        <span style="color:${r.color}">[${r.name}] ${slotInfo.icon} ${item.name}</span>
-        <span class="lc-set">${item.setName}</span>
+      <div class="insp-top-row">
+        ${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-lg', 68)}
+        <div class="insp-top-meta">
+          <div class="lc-head">
+            <span style="color:${r.color}">[${r.name}] ${item.name}</span>
+            <span class="lc-set">${slotInfo.name} · ${item.setName}</span>
+          </div>
+          <div class="lc-stats">${formatStatBrief(item.stats)}</div>
+          ${!isEquipped ? formatStatDeltaHtml(item, curEq) : ''}
+        </div>
       </div>
-      <div class="lc-stats">${formatStatBrief(item.stats)}</div>
       ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
       ${
         isEquipped
@@ -1166,10 +1342,11 @@ window.Hakimi.App = (function () {
       }
     }
     saveRun();
+    if (isAcc && currentBattle && currentBattle.syncAppearance) currentBattle.syncAppearance(runState);
     renderShopContent();
     updateTopBar();
     const r = RARITIES[item.rarity];
-    $('forge-result-box').innerHTML = `<div class="forge-toast" style="border-color:${r.color};color:${r.color}">✨ 锻造成功：【${r.name}】${item.name}（${formatStatBrief(item.stats)}）${isAcc ? ' — 已永久生效！' : ' — 已放入装备背包！'}</div>`;
+    $('forge-result-box').innerHTML = `<div class="forge-toast" style="border-color:${r.color};color:${r.color}">${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-sm', 52)}<div>✨ 锻造成功：【${r.name}】${item.name}（${formatStatBrief(item.stats)}）${isAcc ? ' — 已永久生效！' : ' — 已放入装备背包！'}</div></div>`;
   }
 
   // ---- 3A 远征沙盘节点地图（分页 5 大灾难境域 + 连线节点路径） ----
@@ -1255,10 +1432,16 @@ window.Hakimi.App = (function () {
       allArts.forEach((a) => {
         const got = codex.artifactsFound.includes(a.name);
         const slotObj = EQUIP_SLOTS.find((s) => s.id === a.slot);
+        const fakeItem = { kind: 'gear', slot: a.slot, rarity: 'artifact', isArtifact: true, name: a.name };
         html += `
           <div class="art-hall-card ${got ? 'is-artifact' : 'locked'}">
-            <div class="lc-head"><span style="color:#ffd166">${slotObj.icon} ${a.name}</span><span>${got ? '✅ 已发现' : '🔒 未知'}</span></div>
-            <div class="lc-stats">${formatStatBrief(a.stats)}</div>
+            <div class="art-hall-top">
+              ${ItemIcons.renderImgHtml(fakeItem, 'item-art-icon item-art-md', 60)}
+              <div class="art-hall-meta">
+                <div class="lc-head"><span style="color:#ffd166">${a.name}</span><span>${got ? '✅ 已发现' : '🔒 未知'}</span></div>
+                <div class="lc-stats">[${slotObj.name}] ${formatStatBrief(a.stats)}</div>
+              </div>
+            </div>
             ${a.skills.map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} ${s.name}</div>`).join('')}
           </div>
         `;
@@ -1315,7 +1498,8 @@ window.Hakimi.App = (function () {
     const cls = CLASSES[runState.classId];
     Renderer.renderPreview($('final-knight-canvas'), {
       color: cls.color, accent: cls.accent, eyeColor: runState.visual.eyeColor || cls.eyeColor,
-      helmet: cls.helmet, weapon: cls.weapon, visual: runState.visual, tier: runState.tier, expression: 'victory',
+      helmet: cls.helmet, weapon: cls.weapon, visual: runState.visual, gearVisual: Renderer.buildGearVisual(runState),
+      tier: runState.tier, expression: 'victory',
     });
     $('modal-final').classList.remove('hidden');
   }
