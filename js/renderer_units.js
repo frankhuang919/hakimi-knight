@@ -106,14 +106,20 @@ window.Hakimi.Renderer = (function () {
       ctx.restore();
     }
 
-    // 底部柔和接触阴影
+    // 底部厚重落地接触阴影（双层 AO 投影，让角色稳稳压在石桥地面上不漂浮！）
     ctx.save();
-    const shGrad = ctx.createRadialGradient(0, r * 0.96 - hover, r * 0.1, 0, r * 0.96 - hover, r * 1.05);
-    shGrad.addColorStop(0, 'rgba(0,0,0,0.62)');
-    shGrad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = shGrad;
+    const shY = r * 0.96 - hover;
+    const shOuter = ctx.createRadialGradient(0, shY, r * 0.12, 0, shY, r * 1.24);
+    shOuter.addColorStop(0, 'rgba(0,0,0,0.82)');
+    shOuter.addColorStop(0.55, 'rgba(0,0,0,0.46)');
+    shOuter.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shOuter;
     ctx.beginPath();
-    ctx.ellipse(0, r * 0.96 - hover, r * 1.05, r * 0.28, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, shY, r * 1.24, r * 0.31, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.58)';
+    ctx.beginPath();
+    ctx.ellipse(0, shY, r * 0.68, r * 0.14, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // 装备【靴子】外观（严格无脚纯球体！改为脚底悬空锻铁战纹踏环 + 疾风小翼/流光粒子）
@@ -1265,10 +1271,10 @@ window.Hakimi.Renderer = (function () {
     const barW = Math.max(82, radius * 2.25);
     const barH = 10;
     const barX = x - barW / 2;
-    const barY = y + radius + 16;
+    const barY = y + radius + 9;
 
-    // 名称（敌方位于韧性条下方，彻底告别重叠！）
-    const nameY = !isPlayer && unit.maxStagger > 0 ? barY + 33 : barY + 24;
+    // 名称（敌方位于韧性条下方，紧贴桥沿且彻底告别重叠！）
+    const nameY = !isPlayer && unit.maxStagger > 0 ? barY + 29 : barY + 22;
     ctx.save();
     ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
@@ -1334,7 +1340,7 @@ window.Hakimi.Renderer = (function () {
           ctx.fillRect(barX + i * segW + 0.8, sy + 0.6, Math.max(2, segW - 1.6), sh - 1.2);
         }
       }
-      badgeOffsetY = 48;
+      badgeOffsetY = 43;
     }
 
     // 特性/异常徽章
@@ -1461,7 +1467,7 @@ window.Hakimi.Renderer = (function () {
     const focusX = state.cameraFocusX !== undefined ? state.cameraFocusX : 460;
     const focusY = state.cameraFocusY !== undefined ? state.cameraFocusY : 240;
     const offsetX = cw / 2 - focusX * scale;
-    const offsetY = ch * 0.56 - focusY * scale;
+    const offsetY = ch * 0.625 - focusY * scale;
     state._view = { scale, offsetX, offsetY, cw, ch };
 
     // 1.5 释放技能/神器大招时的全屏电影聚光压暗层

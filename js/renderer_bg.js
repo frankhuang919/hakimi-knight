@@ -471,7 +471,7 @@ window.Hakimi.BgRenderer = (function () {
       return;
     }
 
-    const gy = h * 0.68;
+    const gy = hasCustom ? h * 0.745 : h * 0.68;
 
     // 1. 深渊旋涡裂隙（仅程序化回退时绘制，避免覆盖 3A 原画自带的史诗黑洞与日食）
     if (!hasCustom && (chapterKey === 'abyss' || chapterKey === 'finale')) {
