@@ -1,4 +1,4 @@
-// 哈基米骑士 4.0 - 好莱坞史诗管弦配乐（Hans Zimmer / Elden Ring 风格）+ 立体声物理打击音效引擎
+// 哈基米骑士 5.0 - 好莱坞剧情交响配乐引擎（全剧 D 小调主旋律统一和谐，按 5 大章节与场景切换配器与节奏）
 window.Hakimi = window.Hakimi || {};
 
 window.Hakimi.Audio = (function () {
@@ -10,10 +10,10 @@ window.Hakimi.Audio = (function () {
   let muted = false;
   let bgmEnabled = true;
   let bgmTimer = null;
-  let bgmMode = 'menu'; // 'menu' | 'battle' | 'boss'
+  // 场景状态：{ mode: 'menu'|'battle'|'boss'|'victory', chapter: 'swarm'|'ghost'|'abyss'|'blood'|'finale' }
+  let scene = { mode: 'menu', chapter: 'blood' };
   let bgmStep = 0;
 
-  // 生成哥特大教堂长尾混响脉冲响应（2.4秒宽广电影声场）
   function createCathedralIR(c, seconds = 2.4, decay = 2.5) {
     const rate = c.sampleRate;
     const len = Math.floor(rate * seconds);
@@ -22,7 +22,6 @@ window.Hakimi.Audio = (function () {
       const data = buf.getChannelData(ch);
       for (let i = 0; i < len; i++) {
         const env = Math.pow(1 - i / len, decay);
-        // 早期反射 + 温暖低通衰减质感
         const early = i < rate * 0.04 && i % 430 < 6 ? 0.55 : 1.0;
         data[i] = (Math.random() * 2 - 1) * env * early * 0.48;
       }
@@ -83,16 +82,14 @@ window.Hakimi.Audio = (function () {
     return dest;
   }
 
-  // ---- 好莱坞级管弦乐器合成原语 ----
-
-  // 1. Hans Zimmer 式低音铜管 "BRAAAM"（三叠失谐锯齿 + 饱和低通扫频 + 极低频冲击）
+  // ---- 好莱坞管弦乐合成器组 ----
   function zimmerBraaam(freq = 73.42, dur = 1.15, vol = 0.28, delay = 0, dest = null) {
     const c = ensure();
     if (!c) return;
     const t = c.currentTime + delay;
     const flt = c.createBiquadFilter();
     flt.type = 'lowpass';
-    flt.Q.value = 3.2;
+    flt.Q.value = 3.0;
     flt.frequency.setValueAtTime(140, t);
     flt.frequency.exponentialRampToValueAtTime(980, t + 0.14);
     flt.frequency.exponentialRampToValueAtTime(220, t + dur);
@@ -103,7 +100,7 @@ window.Hakimi.Audio = (function () {
     g.gain.setValueAtTime(vol * 0.85, t + dur * 0.55);
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
 
-    [-11, -3, 0, 4, 12].forEach((det) => {
+    [-10, -3, 0, 4, 11].forEach((det) => {
       const osc = c.createOscillator();
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(freq, t);
@@ -112,12 +109,10 @@ window.Hakimi.Audio = (function () {
       osc.start(t);
       osc.stop(t + dur + 0.05);
     });
-
     flt.connect(g);
     g.connect(dest || sfxBus);
   }
 
-  // 2. 哥特人声合唱团（双共振峰滤波模拟真圣咏 "Ah/Oh" 元音！）
   function gothicChoir(freq, dur = 1.4, vol = 0.14, delay = 0, dest = null) {
     const c = ensure();
     if (!c) return;
@@ -127,14 +122,13 @@ window.Hakimi.Audio = (function () {
     out.gain.linearRampToValueAtTime(vol, t + dur * 0.25);
     out.gain.exponentialRampToValueAtTime(0.0008, t + dur);
 
-    // 人声元音共振峰 F1 (600Hz) + F2 (1050Hz)
     [600, 1080].forEach((formant, idx) => {
       const bp = c.createBiquadFilter();
       bp.type = 'bandpass';
       bp.frequency.setValueAtTime(formant, t);
       bp.Q.value = idx === 0 ? 4.5 : 5.5;
       bp.connect(out);
-      [-8, 0, 8].forEach((det) => {
+      [-7, 0, 7].forEach((det) => {
         const osc = c.createOscillator();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(freq, t);
@@ -144,28 +138,26 @@ window.Hakimi.Audio = (function () {
         osc.stop(t + dur + 0.06);
       });
     });
-
     out.connect(dest || bgmBus);
   }
 
-  // 3. 史诗弦乐拨奏/大提琴（带弓弦起音包络）
-  function stringSection(freq, dur = 0.65, vol = 0.13, cutoff = 1650, delay = 0, dest = null) {
+  function stringSection(freq, dur = 0.65, vol = 0.13, cutoff = 1650, delay = 0, dest = null, wave = 'sawtooth') {
     const c = ensure();
     if (!c) return;
     const t = c.currentTime + delay;
     const flt = c.createBiquadFilter();
     flt.type = 'lowpass';
     flt.frequency.setValueAtTime(cutoff, t);
-    flt.frequency.exponentialRampToValueAtTime(Math.max(240, cutoff * 0.4), t + dur);
+    flt.frequency.exponentialRampToValueAtTime(Math.max(220, cutoff * 0.4), t + dur);
 
     const g = c.createGain();
     g.gain.setValueAtTime(0.0008, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.045);
+    g.gain.linearRampToValueAtTime(vol, t + 0.03);
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
 
-    [-7, 7].forEach((det) => {
+    [-6, 6].forEach((det) => {
       const osc = c.createOscillator();
-      osc.type = 'sawtooth';
+      osc.type = wave;
       osc.frequency.setValueAtTime(freq, t);
       osc.detune.value = det;
       osc.connect(flt);
@@ -176,7 +168,24 @@ window.Hakimi.Audio = (function () {
     g.connect(dest || bgmBus);
   }
 
-  // 4. 电影级定音鼓/太古战鼓（Timpani War Drum）
+  // 哥特羽管键琴 / 玻璃竖琴（血族圆舞曲 & 鬼魂空灵音色）
+  function harpPluck(freq, dur = 0.7, vol = 0.1, delay = 0, dest = null) {
+    const c = ensure();
+    if (!c) return;
+    const t = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    osc.connect(g);
+    g.connect(dest || bgmBus);
+    osc.start(t);
+    osc.stop(t + dur + 0.03);
+  }
+
   function warTimpani(freq = 86, vol = 0.28, delay = 0, dest = null) {
     const c = ensure();
     if (!c) return;
@@ -195,7 +204,6 @@ window.Hakimi.Audio = (function () {
     osc.stop(t + 0.38);
   }
 
-  // 5. LFE 电影重低音冲击 + 立体声金属/风刃 Foley
   function subDrop(f0 = 125, f1 = 28, dur = 0.32, vol = 0.38, pan = 0, delay = 0) {
     const c = ensure();
     if (!c) return;
@@ -266,64 +274,123 @@ window.Hakimi.Audio = (function () {
     src.start(t);
   }
 
-  // ---- 三乐章好莱坞动态交响配乐（菜单大教堂挽歌 / 战斗铁骑行军 / BOSS 《Dies Irae》末日圣咏！） ----
-  // D 小调音阶频率表
-  const D2 = 73.42, Bb1 = 58.27, C2 = 65.41, A1 = 55.0, G1 = 49.0;
-  const D3 = 146.83, Cs3 = 138.59, C3 = 130.81, Bb2 = 116.54, A2 = 110.0, F3 = 174.61, E3 = 164.81, G3 = 196.0, A3 = 220.0;
-  const D4 = 293.66, Cs4 = 277.18, C4 = 261.63, Bb3 = 233.08, F4 = 349.23, E4 = 329.63;
-  // 经典中世纪末日圣咏《Dies Irae》动机（法环/魔戒/暗黑最爱的史诗主题）
-  const DIES_IRAE = [D4, Cs4, D4, Bb3, C4, A3, Bb3, G3, D4, C4, D4, F4, E4, D4, Cs4, A3];
-  const MENU_MELODY = [D4, F4, E4, D4, C4, A3, Bb3, A3];
-  const BATTLE_OSTINATO = [D3, A2, D3, F3, D3, A2, E3, C3, Bb2, F3, Bb2, D3, A2, E3, Cs3, A2];
+  // =====================================================================
+  // 全剧和谐统一乐理：统一 D 小调根音体系 + “哈基米骑士主题动机 (D-F-A-G)”
+  // 随 5 大剧情章节 + 菜单/Boss 场景无缝变换配器、音阶色彩与律动！
+  // =====================================================================
+  const D2 = 73.42, Eb2 = 77.78, G1 = 49.0, A1 = 55.0, Bb1 = 58.27, C2 = 65.41, Ab1 = 51.91;
+  const A2 = 110.0, Bb2 = 116.54, C3 = 130.81, Cs3 = 138.59, D3 = 146.83, Eb3 = 155.56, E3 = 164.81, F3 = 174.61, G3 = 196.0, Ab3 = 207.65, A3 = 220.0, Bb3 = 233.08, C4 = 261.63, Cs4 = 277.18, D4 = 293.66, Eb4 = 311.13, E4 = 329.63, F4 = 349.23, G4 = 392.0, A4 = 440.0;
+
+  // 统一主旋律动机变奏（确保切章如同一张电影原声带的不同乐章，毫不割裂！）
+  const HERO_MOTIF = [D4, F4, A4, G4, F4, E4, D4, A3];
+  const SWARM_OST = [D3, Eb3, D3, A2, D3, F3, Eb3, D3, C3, D3, Eb3, G3, F3, Eb3, D3, A2]; // 紧张弗里吉亚虫巢脉动
+  const GHOST_ARP = [D4, A3, F4, E4, D4, C4, A3, G3]; // 空灵多利亚冥界竖琴
+  const ABYSS_DRONE = [D2, Ab1, Bb1, A1]; // 克苏鲁增四度深渊压迫
+  const BLOOD_WALTZ_BASS = [D2, A2, F3, Bb1, F3, D3, G1, D3, Bb2, A1, E3, Cs3]; // 3/4 哥特血族圆舞曲！
+  const DIES_IRAE = [D4, Cs4, D4, Bb3, C4, A3, Bb3, G3, D4, C4, D4, F4, E4, D4, Cs4, A3]; // 终焉圣咏
 
   function tickOrchestra() {
     if (muted || !bgmEnabled || !ctx || ctx.state !== 'running') return;
     const s = bgmStep++;
+    const isBoss = scene.mode === 'boss';
+    const ch = scene.chapter;
 
-    if (bgmMode === 'menu') {
-      // 第一乐章：大教堂挽歌（慢速、深沉、神圣合唱 + 独奏大提琴）
+    // 1. 主菜单/选人祭坛：《暗夜圣殿挽歌》（统一全剧序曲）
+    if (scene.mode === 'menu') {
       if (s % 8 === 0) {
-        const chord = [D2, Bb1, G1, A1][(s / 8) % 4 | 0];
-        gothicChoir(chord * 4, 2.7, 0.14, 0, bgmBus);
-        stringSection(chord, 2.7, 0.18, 420, 0, bgmBus);
+        const b = [D2, Bb1, G1, A1][(s / 8) % 4 | 0];
+        gothicChoir(b * 4, 2.7, 0.14, 0, bgmBus);
+        stringSection(b, 2.7, 0.18, 420, 0, bgmBus);
       }
       if (s % 4 === 0) {
-        const mel = MENU_MELODY[(s / 4) % MENU_MELODY.length | 0];
-        stringSection(mel, 1.3, 0.085, 1450, 0, bgmBus);
+        const m = HERO_MOTIF[(s / 4) % HERO_MOTIF.length | 0];
+        harpPluck(m, 1.35, 0.085, 0, bgmBus);
       }
-      if (s % 16 === 0) {
-        steelClang(587.33, 2.0, 80, 1.4, 0.04, 0.25); // 远方教堂钟声
-      }
-    } else if (bgmMode === 'battle') {
-      // 第二乐章：铁骑行军（紧迫 8 分大提琴驱动低音 + 史诗铜管五度 + 定音鼓）
-      const ost = BATTLE_OSTINATO[s % BATTLE_OSTINATO.length];
-      stringSection(ost, 0.32, 0.13, 1300, 0, bgmBus);
-      if (s % 4 === 0) {
-        const bass = [D2, D2, Bb1, A1][(s / 4) % 4 | 0];
-        warTimpani(bass * 1.15, 0.22, 0, bgmBus);
-        stringSection(bass, 1.35, 0.18, 520, 0, bgmBus);
+      if (s % 16 === 0) steelClang(587.33, 2.0, 70, 1.5, 0.035, 0.25);
+      return;
+    }
+
+    // 2. 第一章 · 虫族入侵：弗里吉亚急促弦乐虫潮 + 部落战鼓
+    if (ch === 'swarm') {
+      const n = SWARM_OST[s % SWARM_OST.length];
+      stringSection(n, 0.24, isBoss ? 0.14 : 0.11, isBoss ? 1900 : 1400, 0, bgmBus);
+      if (s % 4 === 0 || (isBoss && s % 4 === 2)) {
+        warTimpani(s % 8 === 0 ? 84 : 70, isBoss ? 0.28 : 0.18, 0, bgmBus);
       }
       if (s % 8 === 0) {
-        const cho = [D4, C4, Bb3, A3][(s / 8) % 4 | 0];
-        gothicChoir(cho, 1.8, 0.09, 0, bgmBus);
+        const b = [D2, Eb2, C2, A1][(s / 8) % 4 | 0];
+        stringSection(b, 1.8, 0.18, 480, 0, bgmBus);
+        if (isBoss) zimmerBraaam(b, 0.9, 0.14, 0, bgmBus);
       }
-    } else {
-      // 第三乐章：BOSS 战《Dies Irae》末日交响（双倍战鼓 + 末日圣咏合唱 + 铜管重音！）
-      const ost = BATTLE_OSTINATO[s % BATTLE_OSTINATO.length];
-      stringSection(ost, 0.28, 0.15, 1900, 0, bgmBus);
+      return;
+    }
+
+    // 3. 第二章 · 鬼魂降临：幽灵玻璃竖琴 + 凄美冥界圣咏 + 教堂丧钟
+    if (ch === 'ghost') {
       if (s % 2 === 0) {
-        warTimpani(s % 4 === 0 ? 96 : 74, s % 4 === 0 ? 0.3 : 0.18, 0, bgmBus);
+        const h = GHOST_ARP[(s / 2) % GHOST_ARP.length | 0];
+        harpPluck(h, 0.95, 0.095, 0, bgmBus);
       }
-      if (s % 4 === 0) {
-        const note = DIES_IRAE[(s / 4) % DIES_IRAE.length | 0];
-        gothicChoir(note, 1.25, 0.16, 0, bgmBus);
-        if (s % 8 === 0) zimmerBraaam(note / 4, 0.95, 0.15, 0, bgmBus);
+      if (s % 8 === 0) {
+        const b = [D2, C2, Bb1, A1][(s / 8) % 4 | 0];
+        gothicChoir(b * 4, 2.4, isBoss ? 0.16 : 0.12, 0, bgmBus);
+        stringSection(b, 2.4, 0.16, 460, 0, bgmBus);
       }
+      if (s % 12 === 0) {
+        steelClang(isBoss ? 440 : 587.33, 2.0, 90, 1.4, 0.055, -0.2);
+      }
+      if (isBoss && s % 4 === 0) warTimpani(78, 0.22, 0, bgmBus);
+      return;
+    }
+
+    // 4. 第三章 · 深渊污染：极低频深渊压迫 + 心跳重鼓 + 诡异高音合唱
+    if (ch === 'abyss') {
+      if (s % 8 === 0) {
+        const b = ABYSS_DRONE[(s / 8) % ABYSS_DRONE.length | 0];
+        zimmerBraaam(b, 2.2, isBoss ? 0.22 : 0.16, 0, bgmBus);
+        gothicChoir(b * 4, 2.3, 0.13, 0.1, bgmBus);
+      }
+      // 心跳倒计时双鼓点（呼应 15 层深渊必死压迫感！）
+      if (s % 4 === 0) warTimpani(68, isBoss ? 0.3 : 0.22, 0, bgmBus);
+      if (s % 4 === 1) warTimpani(60, isBoss ? 0.2 : 0.14, 0.05, bgmBus);
+      if (s % 6 === 0) {
+        const eerie = [D4, Ab3, F4, Eb4][(s / 6) % 4 | 0];
+        harpPluck(eerie, 1.1, 0.075, 0, bgmBus);
+      }
+      return;
+    }
+
+    // 5. 第四章 · 魔族与血族：华丽暗黑 3/4 哥特圆舞曲（血月古堡贵族风范！）
+    if (ch === 'blood') {
+      const wStep = s % 12;
+      const wNote = BLOOD_WALTZ_BASS[wStep];
+      const beatInBar = wStep % 3; // 0 = 强拍低音，1,2 = 轻盈弦乐与键琴和弦
+      if (beatInBar === 0) {
+        stringSection(wNote, 0.85, 0.19, 600, 0, bgmBus);
+        if (isBoss) warTimpani(wNote * 1.25, 0.24, 0, bgmBus);
+      } else {
+        harpPluck(wNote * 2, 0.45, 0.095, 0, bgmBus);
+        stringSection(wNote, 0.32, 0.09, 1550, 0, bgmBus);
+      }
+      if (s % 6 === 0) {
+        const mel = HERO_MOTIF[(s / 6) % HERO_MOTIF.length | 0];
+        gothicChoir(mel, 1.4, isBoss ? 0.15 : 0.1, 0, bgmBus);
+      }
+      return;
+    }
+
+    // 6. 第五章 · 终局：全剧《Dies Irae》终极交响大合唱 + 英雄动机合流 + 双倍战鼓！
+    const ost = SWARM_OST[s % SWARM_OST.length];
+    stringSection(ost, 0.26, 0.14, 2100, 0, bgmBus);
+    if (s % 2 === 0) warTimpani(s % 4 === 0 ? 96 : 74, isBoss ? 0.32 : 0.22, 0, bgmBus);
+    if (s % 4 === 0) {
+      const note = (s % 32 < 16 ? DIES_IRAE : HERO_MOTIF)[(s / 4) % 8 | 0];
+      gothicChoir(note, 1.2, 0.16, 0, bgmBus);
+      if (s % 8 === 0) zimmerBraaam(note / 4, 1.0, isBoss ? 0.2 : 0.14, 0, bgmBus);
     }
   }
 
-  function startBGM(mode) {
-    if (mode) bgmMode = mode;
+  function startBGM() {
     if (bgmTimer) return;
     bgmTimer = setInterval(tickOrchestra, 320);
   }
@@ -343,14 +410,38 @@ window.Hakimi.Audio = (function () {
       if (bgmEnabled) startBGM();
       return bgmEnabled;
     },
-    setBGMMode(mode) {
-      bgmMode = mode;
+    setScene(mode, chapter) {
+      if (mode) scene.mode = mode;
+      if (chapter) scene.chapter = chapter;
       ensure();
-      startBGM(mode);
+      startBGM();
+    },
+    setBGMMode(mode, chapter) {
+      this.setScene(mode, chapter);
     },
 
-    // ---- 好莱坞级立体声战斗 Foley 音效 ----
+    // ---- 电影级场景化战斗音效 ----
     click: () => steelClang(920, 1.5, 90, 0.07, 0.07, 0),
+    chapterSting(chapterKey) {
+      // 章节黑幕过场专属定音和弦！
+      const root = chapterKey === 'abyss' ? 55 : chapterKey === 'blood' ? 65.41 : 73.42;
+      zimmerBraaam(root, 1.5, 0.28, 0);
+      gothicChoir(root * 4, 1.8, 0.16, 0.15, sfxBus);
+      steelClang(root * 8, 2.0, 120, 1.4, 0.08, 0, 0.1);
+    },
+    breakShatter() {
+      // 💥 BREAK 破防瞬间：水晶钢甲碎裂 + 史诗铜管高光定音！
+      subDrop(150, 28, 0.45, 0.48, 0.15);
+      whooshNoise({ dur: 0.3, fStart: 5800, fEnd: 900, q: 2.5, vol: 0.3, pan: 0.15 });
+      [1174, 1568, 2093].forEach((f, i) => steelClang(f, 2.31, 680, 0.36, 0.14, (i - 1) * 0.25, i * 0.035));
+      zimmerBraaam(146.83, 0.55, 0.2, 0.04);
+    },
+    parryClang() {
+      // 🛡️ 铁壁架势精准弹反：清越金属招架火星碰撞声！
+      steelClang(1046, 2.12, 720, 0.42, 0.24, -0.2);
+      steelClang(1568, 1.65, 320, 0.35, 0.16, -0.1, 0.03);
+      subDrop(110, 44, 0.2, 0.28, -0.2);
+    },
     slash() {
       whooshNoise({ dur: 0.2, fStart: 4200, fEnd: 460, q: 1.7, vol: 0.28, pan: -0.2 });
       steelClang(740, 2.74, 580, 0.26, 0.17, 0.15, 0.02);
@@ -408,7 +499,7 @@ window.Hakimi.Audio = (function () {
     },
     abyss() {
       zimmerBraaam(55.0, 0.9, 0.26, 0);
-      zimmerBraaam(58.27, 0.9, 0.22, 0.04); // 极度不安的克苏鲁小二度深渊共鸣
+      zimmerBraaam(58.27, 0.9, 0.22, 0.04);
       subDrop(78, 22, 0.65, 0.45, 0.2);
     },
     blood() {
@@ -444,7 +535,7 @@ window.Hakimi.Audio = (function () {
       [293.66, 261.63, 233.08, 196].forEach((f, i) => stringSection(f, 0.6, 0.13, 680, i * 0.18, sfxBus));
     },
     bossRoar() {
-      zimmerBraaam(58.27, 1.25, 0.38, 0);
+      zimmerBraaam(58.27, 1.35, 0.38, 0);
       subDrop(95, 24, 0.78, 0.5, 0.25);
       whooshNoise({ dur: 0.62, fStart: 680, fEnd: 95, q: 1.5, vol: 0.32, pan: 0.25 });
     },

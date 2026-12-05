@@ -24,6 +24,12 @@ window.Hakimi.Battle = (function () {
       selectedEnemy: 0,
       shake: 0,
       screenDim: 0,
+      cameraZoom: 1,
+      cameraZoomTarget: 1,
+      cameraFocusX: 460,
+      cameraFocusXTarget: 460,
+      cameraFocusY: 240,
+      cameraFocusYTarget: 240,
       skillBanner: null,
       erosionStacks: 0, // 第3/5章深渊侵蚀层数（4/8/12封技，15层穿透复活必死！）
       particles: [],
@@ -65,6 +71,7 @@ window.Hakimi.Battle = (function () {
         weaponSwingTarget: 0,
         castCharge: 0,
         hitFlash: 0,
+        guarding: false,
         expr: 'normal',
         exprTimer: 0,
         cooldowns: [0, 0, 0],
@@ -99,6 +106,9 @@ window.Hakimi.Battle = (function () {
         traits: Object.assign({}, tpl.traits || {}),
         revivesUsed: 0,
         turnsAlive: 0,
+        maxStagger: tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6)),
+        stagger: tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6)),
+        brokenTurns: 0,
         lootDropped: false,
         intents: tpl.intents,
         skillPool: tpl.skillPool || [],
@@ -114,6 +124,7 @@ window.Hakimi.Battle = (function () {
         weaponSwingTarget: 0,
         castCharge: 0,
         hitFlash: 0,
+        guarding: false,
         expr: 'normal',
         exprTimer: 0,
         deadAlpha: 1,
@@ -161,10 +172,23 @@ window.Hakimi.Battle = (function () {
       state.player.shield += Math.round(state.player.maxHp * initShPct);
     }
 
-    Audio.setBGMMode(state.isBossStage ? 'boss' : 'battle');
+    Audio.setScene(state.isBossStage ? 'boss' : 'battle', chapter.key);
     if (state.isBossStage) {
       Audio.bossRoar();
-      state.logs.unshift(`⚠️ 遭遇强敌【${stage.name}】！${chapter.mechanicHint}`);
+      // BOSS 登场电影镜头特写缩放（聚焦 BOSS 1.8秒后平滑拉回全景！）
+      const bossUnit = state.enemies.find((e) => e.isBoss) || state.enemies[0];
+      if (bossUnit) {
+        state.cameraZoomTarget = 1.28;
+        state.cameraFocusXTarget = bossUnit.x - 45;
+        state.cameraFocusYTarget = bossUnit.y - 12;
+        setTimeout(() => {
+          if (!state.running) return;
+          state.cameraZoomTarget = 1;
+          state.cameraFocusXTarget = 460;
+          state.cameraFocusYTarget = 240;
+        }, 1850);
+      }
+      state.logs.unshift(`⚠️ 遭遇强敌【${stage.name}】！打空金色韧性条可触发 BREAK 破防打断大招！`);
     } else {
       state.logs.unshift(`⚔️ ${stage.name} — ${chapter.mechanicHint}`);
     }
@@ -435,6 +459,7 @@ window.Hakimi.Battle = (function () {
         dmgMult += opts.executeBonus || 0.45;
       }
       if (enemy.statuses.vuln > 0) dmgMult *= 1.3;
+      if (enemy.brokenTurns > 0) dmgMult *= 1.5; // 💥 BREAK 破防期间受到 1.5 倍易伤！
       if (p.statuses.fury > 0) dmgMult *= 1.7;
 
       raw *= dmgMult;
@@ -491,9 +516,32 @@ window.Hakimi.Battle = (function () {
 
       if (enemy.hp <= 0) {
         handleEnemyDeathCheck(enemy);
+      } else if (opts.poiseDmg && enemy.brokenTurns <= 0 && enemy.maxStagger > 0) {
+        chipEnemyStagger(enemy, opts.poiseDmg);
       }
 
       return finalDmg;
+    }
+
+    // 削减敌人金色韧性条，归零立即触发 💥 BREAK 破防（打断当前技能 + 1回合眩晕 + 50%易伤！）
+    function chipEnemyStagger(enemy, amount) {
+      if (!enemy || enemy.hp <= 0 || enemy.brokenTurns > 0) return;
+      // 敌人准备大招/蓄力/孵化/深渊技能时，命中可额外多削 1 点韧性，鼓励看准时机打断！
+      const intentKind = enemy.nextIntent && enemy.nextIntent.kind;
+      const bonus = (intentKind === 'ultimate' || intentKind === 'hatch' || intentKind === 'abyss' || intentKind === 'queen_decree') ? 1 : 0;
+      enemy.stagger = Math.max(0, enemy.stagger - (amount + bonus));
+      if (enemy.stagger <= 0) {
+        enemy.brokenTurns = 1;
+        enemy.statuses.stun = 1;
+        enemy.statuses.stunType = 'break';
+        Audio.breakShatter();
+        state.shake = Math.max(state.shake, 1.35);
+        state.screenDim = 0.72;
+        spawnVFX('break_shatter', state.player.x, state.player.y, enemy.x, enemy.y, '#ffd166', 0.78);
+        showBanner(`⚡ BREAK 破防！${enemy.name} 行动被打断 · 易伤 +50%！`, '#ffd166', true, false);
+        spawnFloat(enemy.x, enemy.y - 76, '⚡ BREAK 破防!', '#ffd166', 26);
+        addLog(`⚡ 【BREAK 破防】击碎 ${enemy.name} 韧性！成功打断其蓄力技能并陷入 1 回合 50% 易伤！`);
+      }
     }
 
     function applyEnemyDebuffs(enemy, eff) {
@@ -521,7 +569,7 @@ window.Hakimi.Battle = (function () {
       }
     }
 
-    // ---- 玩家执行行动：'basic' | 'skill' (0..2) | 'gearSkill' (idx) ----
+    // ---- 玩家执行行动：'basic' | 'skill' (0..2) | 'gearSkill' (idx) | 'guard' ----
     async function executePlayerAction(actionType, skillIdx) {
       if (!state.running || state.phase !== 'player') return;
       const p = state.player;
@@ -538,8 +586,27 @@ window.Hakimi.Battle = (function () {
 
       state.phase = 'animating';
       state.critReducedThisTurn = false;
+      p.guarding = false;
       const primaryTarget = ensureValidTarget();
       if (callbacks.onUpdate) callbacks.onUpdate(state);
+
+      if (actionType === 'guard') {
+        // 🛡️ 骑士架势：本回合减伤 60% + 获 18% 护盾 + 全技能冷却-1 + 受击触发弹反重斩削 2 点韧性！
+        p.guarding = true;
+        const sh = Math.round(p.maxHp * 0.18);
+        p.shield += sh;
+        p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
+        p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 1));
+        setExpr(p, 'cast', 0.8);
+        Audio.shield();
+        showBanner('🛡️ 骑士铁壁架势！减伤 60% · 准备精准弹反！', '#ffd166', false, false);
+        spawnBurst(p.x, p.y, '#ffd166', 18, 'ring');
+        spawnFloat(p.x, p.y - 54, `🛡️格挡架势 +${sh}盾 · CD-1`, '#ffd166', 19);
+        addLog(`🛡️ 你摆出【骑士铁壁架势】：本回合减伤 60%、获 ${sh} 护盾、全冷却 -1，受击将触发弹反破韧！`);
+        await wait(440);
+        await executeEnemyTurn();
+        return;
+      }
 
       if (actionType === 'basic') {
         const b = p.basic;
@@ -558,6 +625,7 @@ window.Hakimi.Battle = (function () {
           armorPen: b.armorPen || 0,
           defToDmg: b.defToDmg || 0,
           bonusCrit: b.bonusCrit || 0,
+          poiseDmg: 1,
         });
         if (ps.basicBleed && primaryTarget.hp > 0) {
           primaryTarget.statuses.bleed = Math.max(primaryTarget.statuses.bleed, 2);
@@ -677,6 +745,7 @@ window.Hakimi.Battle = (function () {
                 lifesteal: eff.lifesteal || 0,
                 shieldToDmg: h === 0 ? eff.shieldToDmg || 0 : 0,
                 defToDmg: h === 0 ? eff.defToDmg || 0 : 0,
+                poiseDmg: h === hits - 1 ? (isGear && sk.isArtifact ? 4 : eff.stunChance ? 3 : 2) : 0,
               });
               if (h === hits - 1) applyEnemyDebuffs(tEnemy, eff);
             }
@@ -833,10 +902,15 @@ window.Hakimi.Battle = (function () {
 
         if (e.statuses.stun > 0) {
           e.statuses.stun--;
-          spawnFloat(e.x, e.y - 44, e.statuses.stunType === 'freeze' ? '❄️被冻结!' : '💫眩晕跳过!', '#72efdd', 18);
-          addLog(`💫 ${e.name} 被控制跳过回合！`);
+          const wasBreak = e.brokenTurns > 0;
+          if (wasBreak) {
+            e.brokenTurns--;
+            if (e.brokenTurns <= 0) e.stagger = e.maxStagger; // 破防结束恢复满韧性
+          }
+          spawnFloat(e.x, e.y - 44, wasBreak ? '⚡破防硬直跳过!' : e.statuses.stunType === 'freeze' ? '❄️被冻结!' : '💫眩晕跳过!', '#ffd166', 19);
+          addLog(wasBreak ? `⚡ ${e.name} 处于【BREAK 破防】硬直，行动被彻底打断！` : `💫 ${e.name} 被控制跳过回合！`);
           rollIntent(e);
-          await wait(240);
+          await wait(280);
           continue;
         }
 
@@ -985,6 +1059,7 @@ window.Hakimi.Battle = (function () {
       }
 
       state.turn++;
+      p.guarding = false;
       ensureValidTarget();
 
       // 魔族冰冻效果：若玩家被冻结，跳过本回合直接进入敌方下一回合！
@@ -1061,7 +1136,11 @@ window.Hakimi.Battle = (function () {
       if (p.classId === 'commander' && state.minions.length > 0) {
         dmg *= 1 - Math.min(0.4, state.minions.length * 0.1);
       }
-      dmg = Math.max(4, Math.round(dmg - p.def * 0.72));
+      const didGuard = !!p.guarding;
+      if (didGuard) {
+        dmg *= 0.4; // 🛡️ 精准架势大幅减伤 60%（同时暴降血族吸血量！）
+      }
+      dmg = Math.max(3, Math.round(dmg - p.def * 0.72));
 
       let remain = dmg;
       if (p.shield > 0) {
@@ -1070,14 +1149,27 @@ window.Hakimi.Battle = (function () {
         remain -= abs;
       }
       p.hp = Math.max(0, p.hp - remain);
-      p.hitFlash = 0.24;
-      setExpr(p, p.hp <= 0 ? 'dead' : 'hurt', 0.55);
+      p.hitFlash = didGuard ? 0.1 : 0.24;
+      setExpr(p, p.hp <= 0 ? 'dead' : didGuard ? 'attack' : 'hurt', 0.55);
       state.shake = Math.max(state.shake, kind === 'heavy' || kind === 'ultimate' ? 1.05 : 0.52);
-      Audio[e.traits && e.traits.vampire ? 'blood' : 'hurt']();
+      Audio[didGuard ? 'parryClang' : (e.traits && e.traits.vampire ? 'blood' : 'hurt')]();
 
-      spawnFloat(p.x, p.y - 36, remain > 0 ? `-${remain}` : `🛡️格挡(${dmg})`, remain > 0 ? '#ff4d6d' : '#72efdd', remain > 0 ? 23 : 18);
-      spawnBurst(p.x, p.y, '#ff4d6d', 10);
-      addLog(`💥 ${e.name} 攻击造成 ${dmg} 伤害（实际扣血 ${remain}）。`);
+      spawnFloat(p.x, p.y - 36, didGuard ? `🛡️弹反减伤(${dmg})` : remain > 0 ? `-${remain}` : `🛡️格挡(${dmg})`, didGuard ? '#ffd166' : remain > 0 ? '#ff4d6d' : '#72efdd', remain > 0 ? 23 : 19);
+      spawnBurst(p.x, p.y, didGuard ? '#ffd166' : '#ff4d6d', didGuard ? 18 : 10, didGuard ? 'ring' : 'dot');
+      addLog(didGuard ? `🛡️ 精准格挡了 ${e.name} 的进攻（仅受 ${dmg} 伤）并立即反击破韧！` : `💥 ${e.name} 攻击造成 ${dmg} 伤害（实际扣血 ${remain}）。`);
+
+      // 🛡️ 铁壁架势触发精准弹反：立即反斩 85% 攻击伤害 + 削 2 点韧性！
+      if (didGuard && e.hp > 0 && p.hp > 0) {
+        await wait(160);
+        p.lungeTarget = 62;
+        p.weaponSwingTarget = 1.1;
+        spawnVFX('heavy_cleave', p.x, p.y, e.x, e.y, '#ffd166', 0.45);
+        const ripDmg = dealPlayerDamage(e, { mult: 0.85, poiseDmg: 2 });
+        spawnFloat(e.x, e.y - 62, `⚔️弹反 ${ripDmg}!`, '#ffd166', 22);
+        await wait(180);
+        p.lungeTarget = 0;
+        p.weaponSwingTarget = 0;
+      }
 
       // 第四/五章血族核心机制：全部攻击按造成伤害比例吸血，BOSS 比例更高！
       if (e.traits && e.traits.vampire && dmg > 0) {
@@ -1261,7 +1353,12 @@ window.Hakimi.Battle = (function () {
         if (state.skillBanner.life <= 0) state.skillBanner = null;
       }
 
-      // 平滑插值冲锋与武器挥砍（彻底告别生硬瞬移！）
+      // 平滑插值镜头缩放、冲锋与武器挥砍
+      const camLerp = Math.min(1, dt * 4.5);
+      state.cameraZoom += ((state.cameraZoomTarget || 1) - state.cameraZoom) * camLerp;
+      state.cameraFocusX += ((state.cameraFocusXTarget !== undefined ? state.cameraFocusXTarget : 460) - state.cameraFocusX) * camLerp;
+      state.cameraFocusY += ((state.cameraFocusYTarget !== undefined ? state.cameraFocusYTarget : 240) - state.cameraFocusY) * camLerp;
+
       const lerpFactor = Math.min(1, dt * 14);
       state.player.lunge += ((state.player.lungeTarget || 0) - state.player.lunge) * lerpFactor;
       state.player.weaponSwing += ((state.player.weaponSwingTarget || 0) - state.player.weaponSwing) * lerpFactor;

@@ -169,7 +169,7 @@ window.Hakimi.App = (function () {
   const SAVE_KEY = 'hakimi_knight_v2_save';
   const CODEX_KEY = 'hakimi_knight_v2_codex';
   const {
-    CLASSES, CLASS_ORDER, CHAPTERS, RARITIES, EQUIP_SLOTS, POTIONS,
+    CLASSES, CLASS_ORDER, CHAPTERS, CHAPTER_LORE, BOSS_QUOTES, RARITIES, EQUIP_SLOTS, POTIONS,
     Loot, Audio, Renderer, Battle, getEvolutionChoices, xpForNextLevel, SKILL_UNLOCK_LEVELS,
   } = window.Hakimi;
 
@@ -418,6 +418,24 @@ window.Hakimi.App = (function () {
     }
   }
 
+  let cinTimer = null;
+  function playCinematicBanner(kicker, title, quote, isBoss, chapterKey) {
+    const ov = $('cinematic-overlay');
+    if (!ov) return;
+    if (cinTimer) clearTimeout(cinTimer);
+    $('cin-kicker').textContent = kicker;
+    $('cin-title').textContent = title;
+    $('cin-quote').textContent = quote;
+    ov.classList.remove('hidden', 'is-boss-cin');
+    if (isBoss) ov.classList.add('is-boss-cin');
+    // 强制重播 CSS 动画
+    ov.style.animation = 'none';
+    void ov.offsetWidth;
+    ov.style.animation = '';
+    if (!isBoss && chapterKey) Audio.chapterSting(chapterKey);
+    cinTimer = setTimeout(() => ov.classList.add('hidden'), 2450);
+  }
+
   // ---- 进入关卡 ----
   function startStage(stageNum) {
     closeAllModals();
@@ -445,6 +463,16 @@ window.Hakimi.App = (function () {
       onDefeat: () => handleStageDefeat(),
     });
     renderBattleControls(currentBattle.state);
+
+    // 电影级过场字幕触发：新章节第 1 关播章节黑幕，BOSS 关播 BOSS 登场特写台词！
+    if (stage.isBoss) {
+      const bossId = stage.enemies[0];
+      const bossQuote = (BOSS_QUOTES && BOSS_QUOTES[bossId]) || '“跪伏于我的威压之下吧！”';
+      playCinematicBanner(stage.bossType === 'final' ? 'FINAL BOSS · 终焉之战' : 'BOSS ENCOUNTER · 强敌现身', stage.name.replace(/【.*?】/, ''), bossQuote, true, chapter.key);
+    } else if (groupIdx === 0 && stageIdx === 0 && CHAPTER_LORE && CHAPTER_LORE[chapter.key]) {
+      const lore = CHAPTER_LORE[chapter.key];
+      playCinematicBanner(lore.roman, lore.title, lore.quote, false, chapter.key);
+    }
   }
 
   function updateProgressDots(chapterIdx, groupIdx, stageIdx) {
@@ -581,6 +609,12 @@ window.Hakimi.App = (function () {
       });
       actionRow.appendChild(btn);
     });
+
+    // 🛡️ 骑士铁壁架势（精准弹反按钮状态同步）
+    const guardBtn = $('btn-guard-stance');
+    if (guardBtn) {
+      guardBtn.disabled = !isPlayerTurn;
+    }
 
     const gearSkillRow = $('gear-skill-bar');
     if (p.gearActiveSkills && p.gearActiveSkills.length > 0) {
@@ -1221,6 +1255,22 @@ window.Hakimi.App = (function () {
       Audio.horn();
       startNewRun(selectedClassId);
     });
+    $('cinematic-overlay').addEventListener('click', () => {
+      $('cinematic-overlay').classList.add('hidden');
+    });
+    const guardBtn = $('btn-guard-stance');
+    guardBtn.addEventListener('mouseenter', () =>
+      showTooltip(
+        '🛡️ 骑士铁壁架势（精准格挡反击）',
+        '反制技 · 无冷却 [快捷键 G]',
+        '本回合减伤 60%（大幅克制血族吸血）、获 18% 护盾、全主动技能冷却 -1；受敌攻击时立即触发【精准弹反】，反斩 85% 伤害并狂削 2 点韧性条！'
+      )
+    );
+    guardBtn.addEventListener('mouseleave', hideTooltip);
+    guardBtn.addEventListener('click', () => {
+      hideTooltip();
+      if (currentBattle) currentBattle.executePlayerAction('guard');
+    });
     $('btn-skills').addEventListener('click', openSkillsModal);
     $('btn-resume').addEventListener('click', resumeRun);
     $('btn-codex-home').addEventListener('click', openCodexModal);
@@ -1306,6 +1356,7 @@ window.Hakimi.App = (function () {
       else if (e.key === '2') currentBattle.executePlayerAction('skill', 0);
       else if (e.key === '3') currentBattle.executePlayerAction('skill', 1);
       else if (e.key === '4') currentBattle.executePlayerAction('skill', 2);
+      else if (e.key.toLowerCase() === 'g') currentBattle.executePlayerAction('guard');
       else if (e.key.toLowerCase() === 'q') currentBattle.usePotion('heal');
       else if (e.key.toLowerCase() === 'w') currentBattle.usePotion('shield');
       else if (e.key.toLowerCase() === 'e') currentBattle.usePotion('haste');

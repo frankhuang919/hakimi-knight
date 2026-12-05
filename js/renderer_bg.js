@@ -494,6 +494,83 @@ window.Hakimi.BgRenderer = (function () {
     }
     ctx.restore();
 
+    // 4.5 五章专属动态灾难天气（冥界细雨 / 血雨火星 / 反重力深渊碎石 / 末日劈空闪电！）
+    ctx.save();
+    if (chapterKey === 'ghost' || chapterKey === 'blood' || chapterKey === 'finale') {
+      // 斜飞冥界冷雨 / 猩红血雨
+      const isBlood = chapterKey === 'blood' || chapterKey === 'finale';
+      ctx.strokeStyle = isBlood ? 'rgba(255,77,109,0.34)' : 'rgba(144,224,239,0.36)';
+      ctx.lineWidth = isBlood ? 1.5 : 1.2;
+      ctx.beginPath();
+      for (let i = 0; i < 42; i++) {
+        const rx = ((i * 53 + t * 190) % (w + 120)) - 60;
+        const ry = ((i * 37 + t * 520) % (h + 60)) - 30;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 9, ry + 24);
+      }
+      ctx.stroke();
+      // 地面雨滴水花涟漪
+      ctx.strokeStyle = isBlood ? 'rgba(255,117,143,0.28)' : 'rgba(114,239,221,0.3)';
+      for (let i = 0; i < 8; i++) {
+        const phase = (t * 2.2 + i * 0.43) % 1;
+        const sx = ((i * 131 + Math.floor(t * 2.2 + i) * 77) % (w - 80)) + 40;
+        const sy = gy + 12 + (i % 4) * 18;
+        ctx.globalAlpha = (1 - phase) * 0.5;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 4 + phase * 18, 1.5 + phase * 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (chapterKey === 'abyss') {
+      // 反重力逆流上升的紫黑碎石片
+      for (let i = 0; i < 16; i++) {
+        const sx = (i * 71 + Math.sin(t + i) * 20 + w) % w;
+        const sy = h - ((i * 49 + t * (48 + (i % 3) * 18)) % (h + 40));
+        ctx.fillStyle = i % 2 ? 'rgba(199,125,255,0.45)' : 'rgba(28,8,48,0.85)';
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(t * 1.6 + i);
+        ctx.fillRect(-3.5, -3.5, 7, 7);
+        ctx.restore();
+      }
+    } else if (chapterKey === 'swarm') {
+      // 斜吹毒绿孢子风线
+      ctx.strokeStyle = 'rgba(158,240,26,0.24)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < 18; i++) {
+        const wx = ((i * 83 + t * 240) % (w + 140)) - 70;
+        const wy = ((i * 41 + t * 75) % (gy + 20));
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + 28, wy + 7);
+      }
+      ctx.stroke();
+    }
+
+    // 间歇性哥特天雷劈空（Ch.2 远空冷电 / Ch.3 虚空紫电 / Ch.5 末日天雷！）
+    if (chapterKey === 'ghost' || chapterKey === 'abyss' || chapterKey === 'finale') {
+      const cycle = (t * 0.42) % 3.7;
+      if (cycle < 0.14) {
+        const flashAlpha = (0.14 - cycle) / 0.14;
+        const boltColor = chapterKey === 'ghost' ? '#caf0f8' : chapterKey === 'abyss' ? '#e0aaff' : '#ffd166';
+        ctx.fillStyle = `rgba(255,255,255,${(flashAlpha * 0.14).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = boltColor;
+        ctx.shadowColor = boltColor;
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 2.6;
+        const bx = w * (0.28 + ((Math.floor(t) * 37) % 45) / 100);
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx - 18, h * 0.16);
+        ctx.lineTo(bx + 14, h * 0.3);
+        ctx.lineTo(bx - 12, h * 0.48);
+        ctx.lineTo(bx + 8, gy);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
     // 5. 深渊侵蚀危险氛围红紫边框压迫（随 0~15 层递增！）
     if (erosionStacks > 0) {
       const ratio = Math.min(1, erosionStacks / 15);

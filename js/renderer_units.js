@@ -258,7 +258,23 @@ window.Hakimi.Renderer = (function () {
       ctx.restore();
     }
 
-    // 5. 护盾魔法六角能量球罩
+    // 5. 护盾魔法六角能量球罩 & 铁壁架势精准弹反金环
+    if (opts.guarding) {
+      ctx.save();
+      ctx.strokeStyle = '#ffd166';
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.24, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.stroke();
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.32, -Math.PI * 0.55, Math.PI * 0.55);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (shield > 0) {
       ctx.save();
       const sg = ctx.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.18);
@@ -920,13 +936,15 @@ window.Hakimi.Renderer = (function () {
     const barX = x - barW / 2;
     const barY = y + radius + 16;
 
+    // 名称（敌方位于韧性条下方，彻底告别重叠！）
+    const nameY = !isPlayer && unit.maxStagger > 0 ? barY + 33 : barY + 24;
     ctx.save();
     ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(0,0,0,0.85)';
-    ctx.fillText(unit.name, x + 1, barY + 25);
+    ctx.fillText(unit.name, x + 1, nameY + 1);
     ctx.fillStyle = unit.isBoss ? '#ffd166' : '#f4efe6';
-    ctx.fillText(unit.name, x, barY + 24);
+    ctx.fillText(unit.name, x, nameY);
 
     // 锻铁血条框
     ctx.fillStyle = 'rgba(10,8,15,0.88)';
@@ -964,6 +982,30 @@ window.Hakimi.Renderer = (function () {
     const hpTxt = `${Math.ceil(unit.hp)}/${Math.ceil(unit.maxHp)}${unit.shield > 0 ? ` (+${Math.ceil(unit.shield)})` : ''}`;
     ctx.fillText(hpTxt, x, barY + 9);
 
+    // 敌方金色「破防韧性槽」（位于血条与名字之间，整齐分层零遮挡！）
+    let badgeOffsetY = 38;
+    if (!isPlayer && unit.maxStagger > 0) {
+      const sy = barY + barH + 4;
+      const sh = 5;
+      const broken = unit.brokenTurns > 0;
+      ctx.fillStyle = 'rgba(12,10,18,0.88)';
+      ctx.fillRect(barX, sy, barW, sh);
+      if (broken) {
+        ctx.fillStyle = '#ff4d6d';
+        ctx.fillRect(barX, sy, barW, sh);
+        ctx.font = '900 10px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = '#ffd166';
+        ctx.fillText('⚡ BREAK 易伤+50%', x, barY - 6);
+      } else {
+        const segW = barW / unit.maxStagger;
+        for (let i = 0; i < unit.maxStagger; i++) {
+          ctx.fillStyle = i < unit.stagger ? '#ffd166' : 'rgba(255,209,102,0.16)';
+          ctx.fillRect(barX + i * segW + 0.8, sy + 0.6, Math.max(2, segW - 1.6), sh - 1.2);
+        }
+      }
+      badgeOffsetY = 48;
+    }
+
     // 特性/异常徽章
     const badges = [];
     if (!isPlayer && unit.traits) {
@@ -986,7 +1028,7 @@ window.Hakimi.Renderer = (function () {
     if (badges.length > 0) {
       const show = badges.slice(0, 4);
       let bx = x - (show.length * 48) / 2 + 24;
-      const by = barY + 38;
+      const by = barY + (typeof badgeOffsetY === 'number' ? badgeOffsetY : 38);
       ctx.font = 'bold 9.5px "Microsoft YaHei", sans-serif';
       show.forEach((b) => {
         ctx.fillStyle = b.bg;
@@ -1080,10 +1122,14 @@ window.Hakimi.Renderer = (function () {
     // 1. 满屏铺满 3A 暗黑奇幻灾难场景（无黑边！）
     window.Hakimi.BgRenderer.render(ctx, cw, ch, state.chapterKey, t, state.erosionStacks || 0);
 
-    // 将逻辑战斗坐标 (920 × 390) 丝滑映射至全屏中下黄金战斗区域（避开顶部标题与底部悬浮技能栏）
-    const scale = Math.min(cw / 940, (ch * 0.68) / 390);
-    const offsetX = (cw - 920 * scale) / 2;
-    const offsetY = ch * 0.68 - 270 * scale;
+    // 将逻辑战斗坐标 (920 × 390) 丝滑映射至全屏中下黄金战斗区域 + 支持 BOSS 登场电影特写缩放镜头！
+    const baseScale = Math.min(cw / 940, (ch * 0.68) / 390);
+    const camZ = state.cameraZoom || 1;
+    const scale = baseScale * camZ;
+    const focusX = state.cameraFocusX !== undefined ? state.cameraFocusX : 460;
+    const focusY = state.cameraFocusY !== undefined ? state.cameraFocusY : 240;
+    const offsetX = cw / 2 - focusX * scale;
+    const offsetY = ch * 0.56 - focusY * scale;
     state._view = { scale, offsetX, offsetY, cw, ch };
 
     // 1.5 释放技能/神器大招时的全屏电影聚光压暗层
@@ -1151,6 +1197,7 @@ window.Hakimi.Renderer = (function () {
         setAura: p.setAura || null,
         weaponSwing: p.weaponSwing || 0,
         castCharge: p.castCharge || 0,
+        guarding: !!p.guarding,
       });
       drawUnitHUD(ctx, p, p.x, p.y, 43, true);
     }
@@ -1502,6 +1549,29 @@ window.Hakimi.Renderer = (function () {
         ctx.moveTo(ax - 24, ay - 36);
         ctx.lineTo(ax, ay);
         ctx.stroke();
+      }
+    } else if (v.type === 'break_shatter') {
+      // 💥 BREAK 破防金色琉璃碎裂爆发！
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 26;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5 * fade;
+      ctx.beginPath();
+      ctx.arc(v.tx, v.ty, 22 + p * 125, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2 + p * 0.4;
+        const dist = 18 + p * 115;
+        const sx = v.tx + Math.cos(ang) * dist;
+        const sy = v.ty + Math.sin(ang) * dist;
+        ctx.fillStyle = i % 2 === 0 ? '#ffd166' : '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 9);
+        ctx.lineTo(sx + 7, sy);
+        ctx.lineTo(sx, sy + 9);
+        ctx.lineTo(sx - 7, sy);
+        ctx.closePath();
+        ctx.fill();
       }
     } else if (v.type === 'abyss_curse') {
       // 深渊诅咒紫黑法阵与冲天魔眼漩涡

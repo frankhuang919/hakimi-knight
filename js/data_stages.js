@@ -480,6 +480,30 @@ window.Hakimi.ENEMY_SKILLS = {
   });
 })();
 
+// =====================================================================
+// 5 大章节黑幕电影过场文案 & 10 大 BOSS 登场霸气台词
+// =====================================================================
+window.Hakimi.CHAPTER_LORE = {
+  swarm: { roman: 'CHAPTER I', title: '虫 族 入 侵', quote: '“边境石桥已被发光菌毯吞没，甲壳在夜雾中分裂苏醒……”' },
+  ghost: { roman: 'CHAPTER II', title: '鬼 魂 降 临', quote: '“冷雨浇不灭古墓的魂火，战死的骑士们拒绝安息。”' },
+  abyss: { roman: 'CHAPTER III', title: '深 渊 污 染', quote: '“不要凝视裂隙太久——十五息之后，连神佑也无法挽回你的灵魂。”' },
+  blood: { roman: 'CHAPTER IV', title: '魔 族 与 血 族', quote: '“猩红血月高悬尖塔，恶魔降下魔咒，血族邀你共赴永夜盛宴。”' },
+  finale: { roman: 'FINAL CHAPTER', title: '终 焉 终 局', quote: '“虫巢、幽冥、深渊与血月在此交汇——唯有五阶圣骑可斩破长夜！”' },
+};
+
+window.Hakimi.BOSS_QUOTES = {
+  boss_broodmother: '“铁壳的旅人啊，来成为吾巢第一批幼体的温床吧！”',
+  boss_hive_queen: '“吾乃虫巢女皇！千军万马不过吾一念分裂！”',
+  boss_grave_lord: '“踏入坟场者，皆须以亡魂之姿永镇石碑之下！”',
+  boss_phantom_duke: '“死亡不过是起点——即便斩落吾三次，永夜仍将归来！”',
+  boss_abyss_herald: '“听见侵蚀的低语了吗？你的招式，正逐一归于虚无……”',
+  boss_abyss_god: '“十五层深渊降临之时，神明亦将化作尘埃！”',
+  boss_blood_duke: '“多么甘甜的骑士鲜血……你砍得越狠，吾愈发不朽！”',
+  boss_blood_emperor: '“在血月与炼狱魔焰的圆舞曲中，献上你的头颅吧！”',
+  boss_finale_marshal: '“四境灾厄尽归吾旗——凡人，你走不到王座之前！”',
+  boss_final_emperor: '“虫巢、幽冥、深渊、血月皆为吾冠！跪伏于哈基米暗影皇座前吧！”',
+};
+
 // 炼金药水（严格遵守：无净化圣水！仅保留 4 款经典战斗药水，使用不占回合）
 window.Hakimi.POTIONS = {
   heal: { id: 'heal', name: '生命药水', icon: '🧪', cost: 35, maxCarry: 5, desc: '立即回复 48% 最大生命（不消耗回合）。' },

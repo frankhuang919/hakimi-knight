@@ -430,7 +430,42 @@ html, body {
   box-shadow: 0 8px 20px rgba(255, 209, 102, 0.34);
 }
 .slot-btn.upgraded { border-color: #e9c46a; background: linear-gradient(180deg, #3c2e1c 0%, #1e150e 100%); }
+.slot-btn.guard-slot { border-color: #ffd166; width: 68px; background: linear-gradient(180deg, #223544 0%, #111b24 100%); }
+.slot-btn.guard-slot:hover:not(:disabled) { border-color: #72efdd; box-shadow: 0 8px 20px rgba(114, 239, 221, 0.35); }
 .slot-btn.gear-slot { border-color: #ffd166; width: 68px; }
+
+/* ===== 电影级章节黑幕过场 & BOSS 登场 2.35:1 特写遮幅 ===== */
+@keyframes cinFadeIn {
+  0% { opacity: 0; transform: scale(1.05); }
+  18% { opacity: 1; transform: scale(1); }
+  82% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.98); }
+}
+.cinematic-overlay {
+  position: fixed; inset: 0; z-index: 90; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  background: radial-gradient(circle, rgba(10,6,16,0.35) 0%, rgba(4,2,8,0.82) 100%);
+  animation: cinFadeIn 2.5s ease-in-out forwards;
+}
+.cinematic-overlay.is-boss-cin {
+  background: radial-gradient(circle, rgba(16,4,10,0.12) 22%, rgba(6,2,8,0.75) 100%);
+}
+.cinema-bar { width: 100%; height: 11vh; background: #040306; border-color: rgba(201,151,56,0.45); }
+.cinema-bar.top-bar { border-bottom: 1.5px solid rgba(201,151,56,0.45); }
+.cinema-bar.bottom-bar { border-top: 1.5px solid rgba(201,151,56,0.45); }
+.cinema-center {
+  text-align: center; padding: 18px 40px; max-width: 780px;
+  background: linear-gradient(90deg, transparent, rgba(12,8,20,0.86) 22%, rgba(12,8,20,0.86) 78%, transparent);
+}
+.cin-kicker { font-size: 13px; letter-spacing: 6px; color: var(--gold); font-weight: 800; }
+.cin-title {
+  font-size: 38px; font-weight: 900; letter-spacing: 10px; margin-top: 6px;
+  background: linear-gradient(180deg, #fff8dc 0%, #ffd166 55%, #b87e14 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 16px rgba(0,0,0,0.95));
+}
+.cin-rule { width: 220px; height: 2px; margin: 12px auto; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+.cin-quote { font-size: 15px; color: #ece2d0; font-style: italic; letter-spacing: 1px; text-shadow: 0 2px 8px #000; }
 .slot-btn.gear-slot.is-art {
   background: linear-gradient(135deg, #590d22, #3c096c, #a87114);
   border-color: #ff9e00;
