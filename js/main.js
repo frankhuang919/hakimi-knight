@@ -466,9 +466,11 @@ window.Hakimi.App = (function () {
       return;
     }
 
-    // 普通关或组Boss胜利弹窗
+    // 缓存结算信息以便从商店返回时刷新金币显示
+    runState._lastResultGold = goldEarned;
+    runState._lastResultBonus = isFirstClear && stageIdx === 3;
     $('result-title').textContent = stageIdx === 3 ? '🏆 组 BOSS 讨伐成功！' : '⚔️ 战斗胜利！';
-    $('result-desc').textContent = `缴获金币 +${goldEarned}${isFirstClear && stageIdx === 3 ? '（首通 Boss 丰厚赏金！）' : ''}，当前金币：${runState.gold}。`;
+    $('result-desc').textContent = `缴获金币 +${goldEarned}${runState._lastResultBonus ? '（首通 Boss 丰厚赏金！）' : ''}，当前金币：${runState.gold}。`;
     $('btn-result-primary').textContent = '继续下一关 (Space)';
     $('btn-result-primary').onclick = () => startStage(Math.min(39, stageNum + 1));
     $('btn-result-retry').classList.add('hidden');
@@ -764,8 +766,10 @@ window.Hakimi.App = (function () {
       btn.addEventListener('click', () => {
         const target = btn.getAttribute('data-close-modal');
         $(target).classList.add('hidden');
-        // 关闭商店后刷新战场玩家属性（若处于首回合开局前或战斗中，随时生效下一关/当前显示）
+        // 关闭商店后刷新战场/结算弹窗金币显示
         if (target === 'modal-shop' && currentBattle && currentBattle.state.phase === 'won') {
+          const earned = runState._lastResultGold || 0;
+          $('result-desc').textContent = `缴获金币 +${earned}${runState._lastResultBonus ? '（首通 Boss 丰厚赏金！）' : ''}，当前金币：${runState.gold}。`;
           $('modal-result').classList.remove('hidden');
         } else if (target === 'modal-shop' && currentBattle && currentBattle.state.phase === 'lost') {
           $('modal-result').classList.remove('hidden');

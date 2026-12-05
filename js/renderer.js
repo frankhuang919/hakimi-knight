@@ -288,16 +288,16 @@ window.Hakimi.Renderer = (function () {
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
 
-    // 球体胸甲金属腰带/纹章
+    // 球体下缘胸甲金属腰带/纹章（避开嘴部表情区域）
     if (!isMinion) {
       ctx.save();
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.clip();
-      ctx.fillStyle = 'rgba(20,20,30,0.22)';
-      ctx.fillRect(-r, r * 0.45, r * 2, r * 0.26);
+      ctx.fillStyle = 'rgba(20,20,30,0.26)';
+      ctx.fillRect(-r, r * 0.66, r * 2, r * 0.18);
       ctx.fillStyle = visual.helmTrim || accent;
-      ctx.fillRect(-r * 0.12, r * 0.45, r * 0.36, r * 0.26);
+      ctx.fillRect(r * 0.08, r * 0.66, r * 0.24, r * 0.18);
       ctx.restore();
     }
 
