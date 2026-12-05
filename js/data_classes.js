@@ -594,3 +594,91 @@ window.Hakimi.getEvolutionChoices = function (classId, pathIndices) {
     lineageDesc: `${b1.name} ➔ ${b2.name} 专属神话终位`,
   }));
 };
+
+// =====================================================================
+// 技能解锁等级门槛 & 5级体系内进阶系统（严格保持各职业原有技能体系，逐级变强质变！）
+// =====================================================================
+window.Hakimi.SKILL_UNLOCK_LEVELS = [1, 2, 4]; // 1技能 Lv.1 自带，2技能 Lv.2 解锁，3技能(终极) Lv.4 解锁
+window.Hakimi.xpForNextLevel = function (lv) {
+  return Math.round(55 * Math.pow(1.36, lv - 1));
+};
+
+window.Hakimi.applySkillMastery = function (skill, level, classId, skillIdx) {
+  const lv = Math.max(0, Math.min(5, level || 0));
+  const out = {
+    id: skill.id,
+    baseName: skill.name,
+    name: skill.name,
+    icon: skill.icon,
+    cd: skill.cd,
+    target: skill.target,
+    desc: skill.desc,
+    upgraded: !!skill.upgraded,
+    level: lv,
+    unlockLevel: window.Hakimi.SKILL_UNLOCK_LEVELS[skillIdx] || 1,
+    effect: Object.assign({}, skill.effect),
+    masteryNotes: [],
+  };
+
+  if (lv <= 1) return out;
+
+  const rankSuffix = ['', '', '·精进', '·大师', '·宗师', '·圆满'];
+  out.name = `${skill.name}${rankSuffix[lv]}`;
+  const eff = out.effect;
+
+  // 逐级数值跃升（严格沿用该技能既有伤害/护盾/治疗体系）
+  const dmgScale = [1, 1, 1.22, 1.46, 1.74, 2.08][lv];
+  const utilScale = [1, 1, 1.18, 1.38, 1.62, 1.9][lv];
+  if (eff.dmgMult) eff.dmgMult = Number((eff.dmgMult * dmgScale).toFixed(2));
+  if (eff.selfShieldPct) eff.selfShieldPct = Number((eff.selfShieldPct * utilScale).toFixed(2));
+  if (eff.healPct) eff.healPct = Number((eff.healPct * utilScale).toFixed(2));
+  if (eff.defToDmg) eff.defToDmg = Number((eff.defToDmg * dmgScale).toFixed(2));
+  if (eff.shieldToDmg) eff.shieldToDmg = Number((eff.shieldToDmg * dmgScale).toFixed(2));
+  if (eff.volleyMult) eff.volleyMult = Number((eff.volleyMult * dmgScale).toFixed(2));
+  if (eff.minionScaleAll) eff.minionScaleAll = Number((eff.minionScaleAll * dmgScale).toFixed(2));
+  if (eff.dot) eff.dot = Object.assign({}, eff.dot, { mult: Number((eff.dot.mult * dmgScale).toFixed(2)) });
+
+  // Lv.3 ~ Lv.5 严格按“本职业技能体系”赋予更高级的机制进化！
+  if (lv >= 3) {
+    if (classId === 'heavy') {
+      eff.armorPen = Math.min(1, (eff.armorPen || 0) + (lv >= 5 ? 0.45 : 0.25));
+      if (lv >= 4 && eff.executePct) eff.executeBonus = (eff.executeBonus || 0.45) + 0.35;
+      out.masteryNotes.push(`重剑破甲穿透+${Math.round(eff.armorPen * 100)}%`);
+    } else if (classId === 'magic') {
+      eff.armorPen = Math.min(1, (eff.armorPen || 0) + (lv >= 5 ? 0.35 : 0.18));
+      if (eff.stunChance) eff.stunChance = Math.min(1, eff.stunChance + 0.15);
+      if (lv >= 5 && eff.hits) eff.hits += 2;
+      out.masteryNotes.push(`奥术魔穿与元素掌控强化`);
+    } else if (classId === 'commander') {
+      if (eff.summon && lv >= 4) eff.summon += 1;
+      if (eff.dmgMult && lv >= 4) eff.debuff = eff.debuff || { type: 'vuln', turns: 2 };
+      out.masteryNotes.push(eff.summon ? `军团征召与统帅护盾扩容` : `全军协同破甲威力飙升`);
+    } else if (classId === 'shield') {
+      if (eff.selfShieldPct && lv >= 4) eff.aoeDefPulse = (eff.aoeDefPulse || 0) + 1.2;
+      if (eff.stunChance) eff.stunChance = Math.min(1, eff.stunChance + 0.18);
+      out.masteryNotes.push(`铁壁护盾转化与震慑反震强化`);
+    } else if (classId === 'spear') {
+      if (eff.hits) eff.hits += lv >= 5 ? 2 : 1;
+      eff.armorPen = Math.min(1, (eff.armorPen || 0) + (lv >= 5 ? 0.4 : 0.2));
+      out.masteryNotes.push(`枪影连刺段数与穿甲跃升`);
+    } else if (classId === 'paladin') {
+      if (eff.healPct && lv >= 4) eff.selfShieldPct = (eff.selfShieldPct || 0) + 0.15;
+      if (eff.dmgMult && lv >= 4) eff.healPct = (eff.healPct || 0) + 0.1;
+      out.masteryNotes.push(`圣光审判附带额外圣盾与圣愈`);
+    }
+  }
+
+  // Lv.4 冷却缩减，Lv.5 圆满必爆/特效升格
+  if (lv >= 4 && out.cd > 2) {
+    out.cd -= 1;
+    out.masteryNotes.push('宗师精熟：基础冷却 -1');
+  }
+  if (lv >= 5 && eff.dmgMult) {
+    eff.forceCrit = true;
+    out.masteryNotes.push('神话圆满：本次招式必定暴击且特效倍增！');
+  }
+
+  const boostPct = Math.round((dmgScale - 1) * 100);
+  out.desc = `${skill.desc} 【Lv.${lv} 进阶：威力+${boostPct}%${out.masteryNotes.length ? ' · ' + out.masteryNotes.join('，') : ''}】`;
+  return out;
+};

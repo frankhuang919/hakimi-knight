@@ -33,6 +33,7 @@ window.Hakimi.Battle = (function () {
       lootBeams: [],
       stageDrops: [], // 本关击败敌人爆出的全部装备与饰品
       totalGoldEarned: 0,
+      totalXpEarned: 0,
       minions: [],
       logs: [],
       critReducedThisTurn: false,
@@ -377,11 +378,13 @@ window.Hakimi.Battle = (function () {
         }
       }
 
-      // 彻底阵亡：爆金币 + 爆装备（6品质梯度概率 + 极小概率突变神器！）
+      // 彻底阵亡：爆金币 + 经验值 + 爆装备（6品质梯度概率 + 极小概率突变神器！）
       enemy.lootDropped = true;
       const goldMult = 1 + (state.player.passive.goldBonus || 0);
       const gGain = Math.round(enemy.gold * goldMult);
+      const xpGain = Math.round(enemy.gold * 1.45 + (enemy.isBoss ? 75 : 22));
       state.totalGoldEarned += gGain;
+      state.totalXpEarned += xpGain;
 
       const drops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss);
       drops.forEach((d) => {
@@ -525,6 +528,7 @@ window.Hakimi.Battle = (function () {
       const ps = p.passive;
 
       if (actionType === 'skill') {
+        if (!p.skills[skillIdx] || p.skills[skillIdx].level <= 0) return;
         if (isSkillLockedByErosion(skillIdx)) return;
         if (p.cooldowns[skillIdx] > 0) return;
       }
@@ -1221,7 +1225,7 @@ window.Hakimi.Battle = (function () {
         addLog(`🏆 关卡胜利！缴获金币 +${state.totalGoldEarned}，爆出战利品 ${state.stageDrops.length} 件！`);
         if (callbacks.onUpdate) callbacks.onUpdate(state);
         setTimeout(() => {
-          if (state.running && callbacks.onVictory) callbacks.onVictory(state.totalGoldEarned, state.stageDrops);
+          if (state.running && callbacks.onVictory) callbacks.onVictory(state.totalGoldEarned, state.stageDrops, state.totalXpEarned);
         }, Math.max(420, 850 / state.speed));
         return true;
       }

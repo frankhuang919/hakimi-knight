@@ -2,13 +2,14 @@
 window.Hakimi = window.Hakimi || {};
 
 window.Hakimi.computePlayerStats = function (runState) {
-  const { CLASSES, EQUIP_SETS, getEvolutionChoices } = window.Hakimi;
+  const { CLASSES, EQUIP_SETS, getEvolutionChoices, applySkillMastery } = window.Hakimi;
   const cls = CLASSES[runState.classId];
 
+  const lv = runState.level || 1;
   const stats = {
-    maxHp: cls.stats.hp,
-    atk: cls.stats.atk,
-    def: cls.stats.def,
+    maxHp: cls.stats.hp + (lv - 1) * 14,
+    atk: cls.stats.atk + (lv - 1) * 3,
+    def: cls.stats.def + (lv - 1) * 1,
     crit: cls.stats.crit,
     dodge: cls.stats.dodge,
     startShield: 0,
@@ -61,6 +62,10 @@ window.Hakimi.computePlayerStats = function (runState) {
     }
     mergePassive(picked.passiveUpgrade);
   }
+
+  // 1.5 应用技能研习等级（Lv.0 锁定未学，Lv.1 ~ Lv.5 沿职业体系逐级进阶！）
+  const skLevels = runState.skillLevels || [1, 0, 0];
+  const masteredSkills = skills.map((sk, idx) => applySkillMastery(sk, skLevels[idx], runState.classId, idx));
 
   // 2. 叠加 5 大基础装备槽属性 + 黄金及以上/神器附带技能 + 统计同系列同品质套装件数
   const equipped = runState.equipped || {};
@@ -151,7 +156,7 @@ window.Hakimi.computePlayerStats = function (runState) {
     startShield: Math.round(stats.startShield),
     skillDmgBonus: stats.skillDmgBonus,
     gearLifesteal: stats.gearLifesteal,
-    skills,
+    skills: masteredSkills,
     passive,
     gearActiveSkills,
     gearPassiveList,
@@ -165,7 +170,7 @@ window.Hakimi.App = (function () {
   const CODEX_KEY = 'hakimi_knight_v2_codex';
   const {
     CLASSES, CLASS_ORDER, CHAPTERS, RARITIES, EQUIP_SLOTS, POTIONS,
-    Loot, Audio, Renderer, Battle, getEvolutionChoices,
+    Loot, Audio, Renderer, Battle, getEvolutionChoices, xpForNextLevel, SKILL_UNLOCK_LEVELS,
   } = window.Hakimi;
 
   let runState = null;
@@ -367,6 +372,10 @@ window.Hakimi.App = (function () {
     runState = {
       classId,
       tier: 1,
+      level: 1,
+      xp: 0,
+      skillPoints: 0,
+      skillLevels: [1, 0, 0], // 1技能初始 Lv.1，2技能 Lv.2 解锁，3技能 Lv.4 解锁！
       currentTitle: cls.name,
       pathIndices: [], // 独立分叉血统路径索引 [0..2, 0..2, 0..2, 0..2]
       evolutionNames: [cls.name],
@@ -393,6 +402,13 @@ window.Hakimi.App = (function () {
   function resumeRun() {
     const saved = loadRun();
     if (!saved) return;
+    // 兼容旧存档：补全等级与技能点字段
+    if (!saved.level) saved.level = Math.max(1, Math.floor((saved.maxUnlockedStage || 0) / 2) + 1);
+    if (saved.xp === undefined) saved.xp = 0;
+    if (saved.skillPoints === undefined) saved.skillPoints = Math.max(0, saved.level - 1);
+    if (!saved.skillLevels) {
+      saved.skillLevels = [1, saved.level >= 2 ? 1 : 0, saved.level >= 4 ? 1 : 0];
+    }
     runState = saved;
     Audio.click();
     showScreen('battle');
@@ -425,7 +441,7 @@ window.Hakimi.App = (function () {
 
     currentBattle = Battle.createBattle($('battle-canvas'), runState, chapterIdx, groupIdx, stageIdx, {
       onUpdate: (bState) => renderBattleControls(bState),
-      onVictory: (gold, drops) => handleStageVictory(stageNum, gold, drops),
+      onVictory: (gold, drops, xp) => handleStageVictory(stageNum, gold, drops, xp),
       onDefeat: () => handleStageDefeat(),
     });
     renderBattleControls(currentBattle.state);
@@ -457,6 +473,17 @@ window.Hakimi.App = (function () {
     $('hud-stats').textContent = `❤️${comp.maxHp} ⚔️${comp.atk} 🛡️${comp.def} 💥${comp.crit}% 💨${comp.dodge}%`;
     $('speed-txt').textContent = runState.battleSpeed >= 2 ? '2x' : runState.battleSpeed >= 1.5 ? '1.5x' : '1x';
     $('equip-count-badge').textContent = runState.bag.length + runState.accessories.length;
+    const lv = runState.level || 1;
+    const needXp = xpForNextLevel(lv);
+    $('hud-lv-txt').textContent = `Lv.${lv}`;
+    $('hud-xp-txt').textContent = `${runState.xp || 0}/${needXp}`;
+    $('hud-xp-fill').style.width = `${Math.min(100, ((runState.xp || 0) / needXp) * 100)}%`;
+    const sp = runState.skillPoints || 0;
+    const spBadge = $('sp-badge');
+    if (spBadge) {
+      spBadge.textContent = sp;
+      spBadge.classList.toggle('hidden', sp <= 0);
+    }
     syncAudioButtons();
 
     const av = $('hud-avatar-canvas');
@@ -526,18 +553,26 @@ window.Hakimi.App = (function () {
 
     p.skills.forEach((sk, idx) => {
       const cd = p.cooldowns[idx];
-      const locked = (bState.erosionStacks || 0) >= (idx + 1) * 4;
+      const notLearned = sk.level <= 0;
+      const locked = !notLearned && (bState.erosionStacks || 0) >= (idx + 1) * 4;
       const effCd = Math.max(1, sk.cd - (p.passive.cdReduce || 0));
       const btn = document.createElement('button');
-      btn.className = 'slot-btn' + (sk.upgraded ? ' upgraded' : '') + (locked ? ' abyss-locked' : '');
-      btn.disabled = !isPlayerTurn || cd > 0 || locked;
+      btn.className = 'slot-btn' + (sk.upgraded || sk.level >= 5 ? ' upgraded' : '') + (locked ? ' abyss-locked' : '');
+      btn.disabled = !isPlayerTurn || cd > 0 || locked || notLearned;
       btn.innerHTML = `
         <span class="slot-key">${idx + 2}</span>
-        <span class="slot-icon">${locked ? '⛓️' : sk.icon}</span>
+        ${!notLearned ? `<span class="slot-lv ${sk.level >= 5 ? 'max-lv' : ''}">Lv.${sk.level}</span>` : ''}
+        <span class="slot-icon">${notLearned ? '🔒' : locked ? '⛓️' : sk.icon}</span>
         <span class="slot-name">${sk.name}</span>
-        ${locked ? `<div class="slot-cd-veil locked-veil">⛓️封</div>` : cd > 0 ? `<div class="slot-cd-veil">${cd}</div>` : ''}
+        ${notLearned ? `<div class="slot-cd-veil locked-veil">Lv.${sk.unlockLevel}</div>` : locked ? `<div class="slot-cd-veil locked-veil">⛓️封</div>` : cd > 0 ? `<div class="slot-cd-veil">${cd}</div>` : ''}
       `;
-      const metaTxt = locked ? `⚠️ 深渊侵蚀≥${(idx + 1) * 4}层锁死此技能` : cd > 0 ? `冷却中：剩余 ${cd} 回合` : `主动技能 · 冷却 ${effCd} 回合 [快捷键 ${idx + 2}]`;
+      const metaTxt = notLearned
+        ? `🔒 尚未习得：角色升至 Lv.${sk.unlockLevel} 自动解锁！（当前 Lv.${runState.level || 1}）`
+        : locked
+        ? `⚠️ 深渊侵蚀≥${(idx + 1) * 4}层锁死此技能`
+        : cd > 0
+        ? `冷却中：剩余 ${cd} 回合 · 当前 Lv.${sk.level}`
+        : `主动技能 Lv.${sk.level} · 冷却 ${effCd} 回合 [快捷键 ${idx + 2}]`;
       btn.addEventListener('mouseenter', () => showTooltip(`${sk.icon} ${sk.name}`, metaTxt, sk.desc));
       btn.addEventListener('mouseleave', hideTooltip);
       btn.addEventListener('click', () => {
@@ -595,12 +630,39 @@ window.Hakimi.App = (function () {
       potRow.appendChild(btn);
     });
 
-    $('battle-log').innerHTML = bState.logs.slice(0, 3).map((l) => `<div class="log-line">${l}</div>`).join('');
+    $('battle-log').innerHTML = bState.logs.slice(0, 4).map((l) => `<div class="log-line">${l}</div>`).join('');
   }
 
-  // ---- 关卡胜利：接收爆装并展示华丽战利品光柱弹窗 ----
-  function handleStageVictory(stageNum, goldEarned, drops) {
+  // ---- 结算经验升级、技能解锁与技能点奖励 ----
+  function grantExperience(xpAmount) {
+    if (!xpAmount || xpAmount <= 0) return [];
+    const notices = [];
+    runState.xp = (runState.xp || 0) + xpAmount;
+    runState.level = runState.level || 1;
+    runState.skillPoints = runState.skillPoints || 0;
+    runState.skillLevels = runState.skillLevels || [1, 0, 0];
+
+    while (runState.xp >= xpForNextLevel(runState.level)) {
+      runState.xp -= xpForNextLevel(runState.level);
+      runState.level++;
+      runState.skillPoints++;
+      notices.push(`⬆️ 骑士升至 Lv.${runState.level}（全属性提升，技能点 +1）`);
+      SKILL_UNLOCK_LEVELS.forEach((reqLv, sIdx) => {
+        if (runState.level >= reqLv && runState.skillLevels[sIdx] === 0) {
+          runState.skillLevels[sIdx] = 1;
+          const skName = CLASSES[runState.classId].skills[sIdx].name;
+          notices.push(`✨ 解锁新主动技能：【${skName}】！`);
+        }
+      });
+    }
+    if (notices.length > 0) Audio.ascend();
+    return notices;
+  }
+
+  // ---- 关卡胜利：接收经验、爆装并展示华丽战利品光柱弹窗 ----
+  function handleStageVictory(stageNum, goldEarned, drops, xpEarned) {
     runState.gold += goldEarned;
+    const levelNotices = grantExperience(xpEarned || 0);
     Audio.coin();
     if (stageNum + 1 > runState.maxUnlockedStage && stageNum + 1 <= 40) {
       runState.maxUnlockedStage = stageNum + 1;
@@ -638,12 +700,13 @@ window.Hakimi.App = (function () {
       saveRun();
     }
 
-    renderVictoryModal(stageNum, goldEarned, drops || [], isChapterEnd && runState.pendingAscensionDepth !== null);
+    renderVictoryModal(stageNum, goldEarned, drops || [], isChapterEnd && runState.pendingAscensionDepth !== null, xpEarned || 0, levelNotices);
   }
 
-  function renderVictoryModal(stageNum, goldEarned, drops, willAscend) {
-    $('result-title').textContent = drops.some((d) => d.isArtifact) ? '🌟 传说神器突变降世！' : '⚔️ 战斗胜利 · 战利品结算';
-    $('result-desc').textContent = `缴获金币 +${goldEarned}（当前金币：${runState.gold}），独立饰品已自动永久佩戴（无上限）！`;
+  function renderVictoryModal(stageNum, goldEarned, drops, willAscend, xpEarned, levelNotices) {
+    $('result-title').textContent = drops.some((d) => d.isArtifact) ? '🌟 传说神器突变降世！' : '⚔️ 战斗胜利 · 战利品与经验结算';
+    const lvStr = levelNotices && levelNotices.length > 0 ? ` ｜ ${levelNotices.join(' · ')}` : '';
+    $('result-desc').textContent = `缴获金币 +${goldEarned} ｜ 经验 +${xpEarned || 0}${lvStr}`;
 
     const lootWrap = $('result-loot-list');
     lootWrap.innerHTML = '';
@@ -1096,8 +1159,61 @@ window.Hakimi.App = (function () {
     $('modal-final').classList.remove('hidden');
   }
 
+  // ---- 骑士技能研习与 5 级体系内进阶弹窗 ----
+  function openSkillsModal() {
+    Audio.click();
+    renderSkillsModal();
+    $('modal-skills').classList.remove('hidden');
+  }
+
+  function renderSkillsModal() {
+    const comp = window.Hakimi.computePlayerStats(runState);
+    const sp = runState.skillPoints || 0;
+    $('skills-sp-bar').textContent = `当前骑士等级：Lv.${runState.level || 1} ｜ 可用技能点（SP）：${sp} 点（每次升级获得 +1 点，可将已解锁技能沿本体系升至 Lv.5 圆满！）`;
+    const grid = $('skills-upgrade-grid');
+    grid.innerHTML = '';
+
+    comp.skills.forEach((sk, idx) => {
+      const lv = sk.level;
+      const isMax = lv >= 5;
+      const locked = lv <= 0;
+      const card = document.createElement('div');
+      card.className = 'sk-up-card' + (isMax ? ' is-max' : '');
+      const pips = [1, 2, 3, 4, 5].map((n) => `<span class="sk-pip ${lv >= n ? 'on' : ''}"></span>`).join('');
+      card.innerHTML = `
+        <div class="sk-up-head">
+          <span>${sk.icon} ${sk.name}</span>
+          <span>${locked ? `Lv.${sk.unlockLevel}解锁` : `Lv.${lv}/5`}</span>
+        </div>
+        <div class="sk-up-pips">${pips}</div>
+        <div class="lc-stats">基础冷却：${sk.cd} 回合</div>
+        <div class="lc-skill">${sk.desc}</div>
+        <button class="btn ${!locked && !isMax && sp > 0 ? 'btn-gold' : 'btn-muted'} sk-up-btn" ${locked || isMax || sp <= 0 ? 'disabled' : ''}>
+          ${locked ? `🔒 达到 Lv.${sk.unlockLevel} 自动习得` : isMax ? '🌟 已达体系圆满 Lv.5' : sp > 0 ? `⚡ 消耗 1 技能点升至 Lv.${lv + 1}` : '升级获取更多技能点'}
+        </button>
+      `;
+      const btn = card.querySelector('.sk-up-btn');
+      btn.addEventListener('click', () => {
+        if (locked || isMax || (runState.skillPoints || 0) <= 0) return;
+        runState.skillPoints--;
+        runState.skillLevels[idx] = lv + 1;
+        Audio.ascend();
+        saveRun();
+        // 若正在战场首回合/玩家回合，立刻刷新当前战斗技能威力
+        if (currentBattle) {
+          const fresh = window.Hakimi.computePlayerStats(runState);
+          currentBattle.state.player.skills = fresh.skills;
+          renderBattleControls(currentBattle.state);
+        }
+        renderSkillsModal();
+        updateTopBar();
+      });
+      grid.appendChild(card);
+    });
+  }
+
   function closeAllModals() {
-    ['modal-result', 'modal-equip', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final'].forEach((id) => $(id).classList.add('hidden'));
+    ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final'].forEach((id) => $(id).classList.add('hidden'));
   }
 
   function init() {
@@ -1105,6 +1221,7 @@ window.Hakimi.App = (function () {
       Audio.horn();
       startNewRun(selectedClassId);
     });
+    $('btn-skills').addEventListener('click', openSkillsModal);
     $('btn-resume').addEventListener('click', resumeRun);
     $('btn-codex-home').addEventListener('click', openCodexModal);
     $('btn-codex-battle').addEventListener('click', openCodexModal);

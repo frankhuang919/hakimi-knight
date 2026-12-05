@@ -71,6 +71,11 @@
           <span id="hud-gold" class="gold-counter">💰 50</span>
         </div>
         <div id="hud-stats" class="hero-stats-line">❤️145 ⚔️26 🛡️9 💥12% 💨4%</div>
+        <div class="hero-xp-row">
+          <span id="hud-lv-txt">Lv.1</span>
+          <div class="hero-xp-track"><div id="hud-xp-fill" class="hero-xp-fill"></div></div>
+          <span id="hud-xp-txt">0/55</span>
+        </div>
         <div id="hud-passive-mini" class="hero-passive-mini">✦ 重甲蓄势</div>
       </div>
     </div>
@@ -107,6 +112,10 @@
 
     <!-- 右上角：紧凑游戏功能图标坞 -->
     <div class="hud-top-right hud-icon-dock">
+      <button id="btn-skills" class="game-icon-btn gold-edge" title="消耗技能点升级并进阶骑士技能体系">
+        ⚡<span>技能</span>
+        <em id="sp-badge" class="icon-badge hidden">0</em>
+      </button>
       <button id="btn-equip" class="game-icon-btn gold-edge" title="打开 5 槽装备、18 套装与无上限饰品">
         🛡️<span>军械库</span>
         <em id="equip-count-badge" class="icon-badge">0</em>
@@ -186,6 +195,20 @@
           <div id="equip-acc-list" class="equip-scroll"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：骑士技能研习与5级体系进阶 ==================== -->
+  <div id="modal-skills" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <h2>⚡ 骑士技能研习 · 体系进阶（Lv.1 → Lv.5 圆满）</h2>
+          <div id="skills-sp-bar" class="equip-summary-bar"></div>
+        </div>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-skills">返回战场 ✕</button>
+      </div>
+      <div id="skills-upgrade-grid" class="skills-upgrade-grid"></div>
     </div>
   </div>
 

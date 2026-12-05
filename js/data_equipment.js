@@ -550,13 +550,35 @@ window.Hakimi.Loot = (function () {
       };
     }
 
-    // 严格遵守：同系列同品质！从该品质专属的 3 大系列套装里随机抽一套
+    // 严格遵守：同系列同品质！从该品质专属的 3 大系列套装里随机抽一套，并赋予富有故事感的中世纪细分品类命名！
     const matchingSets = EQUIP_SETS.filter((s) => s.rarity === rarityId);
     const chosenSet = matchingSets[Math.floor(Math.random() * matchingSets.length)];
     const slotObj = EQUIP_SLOTS[Math.floor(Math.random() * EQUIP_SLOTS.length)];
     const rObj = RARITIES[rarityId];
     const chScale = 1 + chapterIdx * 0.28;
     const m = rObj.mult * chScale;
+
+    const SUBTYPES = {
+      weapon: ['斩马巨剑', '符文细剑', '破城链枷', '圣殿战锤', '骑士长戟', '龙牙骑枪', '月轮战镰', '猩红刺剑', '重刃战斧', '权杖古剑'],
+      helmet: ['十字桶盔', '尖喙比武盔', '荆棘面甲', '幽冥覆面盔', '双角重盔', '圣翼全盔', '锻铁冠冕'],
+      armor: ['哥特重板甲', '铆钉锁子袍', '龙鳞胸铠', '教团战袍', '浮雕胸甲', '圣纹重铠'],
+      pants: ['精铁腿铠', '骑士马裤', '暗影胫甲', '圣殿战裙', '重钢护膝', '织纹战裤'],
+      boots: ['铁钉马靴', '疾风羽靴', '幽魂长靴', '踏火重靴', '绯红舞靴', '逐星战靴'],
+    };
+    const EPITHETS = {
+      iron: ['守夜人的', '褪色', '旧日', '锈蚀', '边陲'],
+      bronze: ['战壕', '蚀壳', '古铜', '征战', '荆棘'],
+      silver: ['霜月', '秘银', '无头骑士的', '圣银', '巡夜'],
+      gold: ['失落狮心·', '破晓荣光·', '圣殿统帅·', '炙阳远征·', '黄金王庭·'],
+      diamond: ['猩红伯爵·', '永冬寒龙·', '天穹裁决·', '晶钻圣痕·', '血月贵族·'],
+      star: ['观星残梦·', '银河断界·', '虚空低语·', '不朽神皇·', '星穹挽歌·'],
+    };
+    const subList = SUBTYPES[slotObj.id] || [slotObj.name];
+    const subKind = subList[Math.floor(Math.random() * subList.length)];
+    const epList = EPITHETS[rarityId] || ['古老'];
+    const ep = epList[Math.floor(Math.random() * epList.length)];
+    const basePrefix = chosenSet.name.replace(/套$/, '');
+    const richName = `${ep}${basePrefix}${subKind}`;
 
     const stats = {};
     if (slotObj.id === 'weapon') {
@@ -587,16 +609,16 @@ window.Hakimi.Loot = (function () {
       skills.push(Object.assign({}, sk));
     }
 
-    const basePrefix = chosenSet.name.replace(/套$/, '');
     return {
       uid: nextUid(),
       kind: 'gear',
       rarity: rarityId,
       isArtifact: false,
       slot: slotObj.id,
+      subtype: subKind,
       setId: chosenSet.id,
       setName: chosenSet.name,
-      name: `${basePrefix}${slotObj.name}`,
+      name: richName,
       stats,
       skills,
       sell: Math.round(rObj.sell * (1 + chapterIdx * 0.2)),
