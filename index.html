@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>哈基米骑士 · 中世纪回合制闯关</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ==================== 界面一：初始职业选择 ==================== -->
+  <section id="screen-select" class="screen">
+    <header class="hero-header">
+      <div class="hero-crest">⚔️</div>
+      <h1>哈基米骑士</h1>
+      <p class="hero-sub">中世纪球体骑士回合制远征 · 6 大职业 · 5 章 40 关 · 4 次三选一升阶进化</p>
+      <div class="hero-actions">
+        <button id="btn-codex-home" class="btn btn-outline">📖 升阶图鉴</button>
+      </div>
+    </header>
+
+    <div id="resume-bar" class="resume-bar hidden">
+      <span id="resume-info"></span>
+      <button id="btn-resume" class="btn btn-gold">继续上次远征 ▶</button>
+    </div>
+
+    <div id="class-grid" class="class-grid"></div>
+  </section>
+
+  <!-- ==================== 界面二：回合制闯关主战场 ==================== -->
+  <section id="screen-battle" class="screen hidden">
+    <header class="battle-topbar">
+      <div class="top-left">
+        <div id="hud-knight-title" class="knight-badge">重骑士（1阶）</div>
+        <div id="hud-gold" class="gold-badge">💰 40</div>
+        <div id="hud-stats" class="stats-pill">❤️135 ⚔️24 🛡️8 💥12%</div>
+      </div>
+
+      <div class="top-center">
+        <div id="hud-chapter" class="chapter-text">第一章 · 绿野边疆</div>
+        <div id="hud-stage" class="stage-text">第 1/40 关 · 村口伏击</div>
+        <div id="stage-dots" class="stage-dots"></div>
+      </div>
+
+      <div class="top-right">
+        <button id="btn-shop" class="btn btn-gold btn-sm shop-trigger">
+          ⚒️ 营地商店
+          <span id="shop-badge" class="ping-dot hidden"></span>
+        </button>
+        <button id="btn-map" class="btn btn-outline btn-sm">🗺️ 关卡地图</button>
+        <button id="btn-codex-battle" class="btn btn-outline btn-sm">📖 图鉴</button>
+        <button id="btn-speed" class="btn btn-outline btn-sm">⏩ 1.5x</button>
+        <button id="btn-mute" class="btn btn-outline btn-sm">🔊 音效</button>
+        <button id="btn-new-run" class="btn btn-outline btn-sm">🔄 换职业</button>
+      </div>
+    </header>
+
+    <main class="battle-stage-wrap">
+      <canvas id="battle-canvas" width="900" height="390"></canvas>
+      <div class="canvas-tip">💡 点击敌方球体可切换主目标 ｜ 快捷键：1~4 出招，Q/W/E/R 喝药（药水不占回合）</div>
+    </main>
+
+    <section class="command-deck">
+      <div id="passive-bar" class="passive-bar"></div>
+      <div id="action-buttons" class="action-buttons"></div>
+      <div class="deck-bottom">
+        <div id="potion-buttons" class="potion-buttons"></div>
+        <div id="battle-log" class="battle-log"></div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ==================== 弹窗：战斗结算 ==================== -->
+  <div id="modal-result" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <h2 id="result-title">⚔️ 战斗胜利！</h2>
+      <p id="result-desc" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button id="btn-result-shop" class="btn btn-outline">⚒️ 去营地买装备/药水</button>
+        <button id="btn-result-retry" class="btn btn-outline hidden">重试本关</button>
+        <button id="btn-result-primary" class="btn btn-gold">继续下一关 (Space)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：骑士升阶仪式（3选1） ==================== -->
+  <div id="modal-ascend" class="modal hidden">
+    <div class="modal-card modal-xl ascend-modal">
+      <div class="ascend-header">
+        <span class="ascend-crown">👑</span>
+        <h2>骑士升阶仪式</h2>
+        <p id="ascend-subtitle" class="modal-desc"></p>
+      </div>
+      <div id="ascend-grid" class="ascend-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：营地铁匠铺与炼金商店 ==================== -->
+  <div id="modal-shop" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h2>⚒️ 中世纪营地 · 铁匠铺 & 炼金台</h2>
+        <div class="modal-head-right">
+          <span id="shop-gold" class="gold-badge">💰 当前金币：0</span>
+          <button class="btn btn-outline btn-sm" data-close-modal="modal-shop">返回战场 ✕</button>
+        </div>
+      </div>
+      <div class="shop-columns">
+        <div>
+          <h3 class="shop-col-title">永久装备锻造（永久保留叠加）</h3>
+          <div id="shop-gear-list" class="shop-list"></div>
+        </div>
+        <div>
+          <h3 class="shop-col-title">炼金药水补给（战斗随时使用，不耗回合）</h3>
+          <div id="shop-potion-list" class="shop-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：5章40关地图 ==================== -->
+  <div id="modal-map" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h2>🗺️ 远征地图（可点击已解锁关卡重刷攒金币）</h2>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-map">关闭 ✕</button>
+      </div>
+      <div id="map-content" class="map-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：升阶图鉴 ==================== -->
+  <div id="modal-codex" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h2>📖 哈基米骑士团 · 升阶图鉴</h2>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-codex">关闭 ✕</button>
+      </div>
+      <div id="codex-content" class="codex-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：第5章终极通关盛典 ==================== -->
+  <div id="modal-final" class="modal hidden">
+    <div class="modal-card modal-md final-modal">
+      <div class="ascend-crown">🏆</div>
+      <h2>传 说 达 成 ！</h2>
+      <canvas id="final-knight-canvas" width="160" height="160"></canvas>
+      <div id="final-summary" class="final-summary"></div>
+      <div class="modal-actions">
+        <button id="btn-final-keep" class="btn btn-outline">🗺️ 留在本局重刷</button>
+        <button id="btn-final-new" class="btn btn-gold">⚔️ 开启新职业远征</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/data_classes.js"></script>
+  <script src="js/data_stages.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/battle.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
