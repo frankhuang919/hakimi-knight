@@ -869,95 +869,153 @@ window.Hakimi.App = (function () {
     $('modal-equip').classList.remove('hidden');
   }
 
+  let selectedBagUid = null;
+  let mapChapterTab = 0;
+  let codexTab = 'tree';
+  let codexClassId = 'heavy';
+
   function renderEquipModal() {
     const comp = window.Hakimi.computePlayerStats(runState);
-    $('equip-summary-bar').textContent = `总属性：❤️${comp.maxHp}  ⚔️${comp.atk}  🛡️${comp.def}  💥${comp.crit}%  💨${comp.dodge}% ｜ 独立饰品：${runState.accessories.length} 件（无上限）`;
+    const cls = CLASSES[runState.classId];
+    $('equip-summary-bar').textContent = `总战力属性：❤️${comp.maxHp}  ⚔️${comp.atk}  🛡️${comp.def}  💥${comp.crit}%  💨${comp.dodge}% ｜ 无上限独立饰品：${runState.accessories.length} 件`;
+    $('pd-hero-name').textContent = `${runState.currentTitle}（Lv.${runState.level || 1}）`;
 
-    // 5 基础装备槽
-    const slotsEl = $('equip-slots-list');
-    slotsEl.innerHTML = '';
-    EQUIP_SLOTS.forEach((slotObj) => {
-      const item = runState.equipped[slotObj.id];
-      const div = document.createElement('div');
-      div.className = 'eq-slot-card' + (item && item.isArtifact ? ' is-artifact' : '');
-      if (item) {
-        const r = RARITIES[item.rarity];
-        div.style.borderColor = r.color;
-        div.innerHTML = `
-          <div class="eq-slot-head"><span>${slotObj.icon} ${slotObj.name}</span><span style="color:${r.color};font-weight:800">[${r.name}] ${item.name}</span></div>
-          <div class="eq-slot-set">${item.setName} ｜ ${formatStatBrief(item.stats)}</div>
-          ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
-        `;
-      } else {
-        div.innerHTML = `<div class="eq-slot-head"><span>${slotObj.icon} ${slotObj.name}</span><span class="muted-txt">空槽位（打怪掉落）</span></div>`;
-      }
-      slotsEl.appendChild(div);
+    // 中央骑士纸娃娃实时绘像
+    Renderer.renderPreview($('equip-hero-canvas'), {
+      color: cls.color, accent: cls.accent,
+      eyeColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
+      helmet: cls.helmet, weapon: cls.weapon,
+      visual: runState.visual || {}, tier: runState.tier || 1,
+      setAura: comp.activeSetAura || null, t: 0.6,
     });
 
-    // 同系列同品质套装共鸣面板
+    // 环绕 5 基础装备槽
+    document.querySelectorAll('.pd-slot').forEach((slotEl) => {
+      const slotId = slotEl.dataset.slot;
+      const slotObj = EQUIP_SLOTS.find((s) => s.id === slotId);
+      const item = runState.equipped[slotId];
+      slotEl.classList.toggle('is-artifact', !!(item && item.isArtifact));
+      if (item) {
+        const r = RARITIES[item.rarity];
+        slotEl.style.borderColor = r.color;
+        slotEl.innerHTML = `
+          <span class="pds-ico">${slotObj.icon}</span>
+          <span class="pds-name" style="color:${r.color}">${item.name}</span>
+          <span class="pds-lbl">[${r.name}] ${slotObj.name}</span>
+        `;
+        slotEl.onclick = () => showEquipInspector(item, true);
+      } else {
+        slotEl.style.borderColor = '#4e4066';
+        slotEl.innerHTML = `
+          <span class="pds-ico" style="opacity:0.35">${slotObj.icon}</span>
+          <span class="pds-lbl">${slotObj.name} · 空</span>
+        `;
+        slotEl.onclick = () => {
+          $('equip-inspector').innerHTML = `<div class="muted-txt">【${slotObj.name}】槽位空缺：打怪或铁匠神炉锻造获取神装！</div>`;
+        };
+      }
+    });
+
+    // 同系列同品质套装共鸣
     const setsEl = $('equip-sets-active');
     if (comp.activeSets.length === 0) {
-      setsEl.innerHTML = `<div class="muted-txt">暂未激活套装共鸣（穿戴 2 / 4 / 5 件同系列同品质装备激活，神器百搭 +1 件）</div>`;
+      setsEl.innerHTML = `<div class="muted-txt" style="text-align:center">穿齐 2 / 4 / 5 件同系列同品质套装激活共鸣（神器百搭 +1 件）</div>`;
     } else {
       setsEl.innerHTML = comp.activeSets
         .map((a) => `
           <div class="set-active-box" style="border-color:${RARITIES[a.setDef.rarity].color}">
-            <div class="set-active-title" style="color:${RARITIES[a.setDef.rarity].color}">✦ ${a.setDef.name}（${RARITIES[a.setDef.rarity].name} · ${a.count}/5 件）</div>
-            ${a.unlockedTiers.map((t) => `<div class="set-tier-line"><b>[${t.req}件激活]</b> ${t.desc}</div>`).join('')}
+            <div class="set-active-title" style="color:${RARITIES[a.setDef.rarity].color}">✦ ${a.setDef.name}（${RARITIES[a.setDef.rarity].name} · ${a.count}/5）</div>
+            ${a.unlockedTiers.map((t) => `<div class="set-tier-line"><b>[${t.req}件]</b> ${t.desc}</div>`).join('')}
           </div>
         `)
         .join('');
     }
 
-    // 背包装备列表
-    const bagEl = $('equip-bag-list');
-    bagEl.innerHTML = '';
+    // 中区：4列暗黑网格图标背包
+    const bagGrid = $('equip-bag-grid');
+    bagGrid.innerHTML = '';
     if (runState.bag.length === 0) {
-      bagEl.innerHTML = `<div class="muted-txt">背包空空如也，去闯关刷怪或铁匠铺锻造爆装吧！</div>`;
+      bagGrid.innerHTML = `<div class="muted-txt" style="grid-column:1/-1;text-align:center;padding:24px 0">行囊空空如也，去闯关刷怪或神炉锻造吧！</div>`;
+      $('equip-inspector').innerHTML = `<div class="muted-txt">点击左侧已穿装备或上方行囊图标，查看完整属性与特技</div>`;
     } else {
+      let inspectedItem = runState.bag.find((i) => i.uid === selectedBagUid) || runState.bag[0];
+      selectedBagUid = inspectedItem.uid;
       runState.bag.forEach((item) => {
         const r = RARITIES[item.rarity];
         const slotInfo = EQUIP_SLOTS.find((s) => s.id === item.slot);
-        const row = document.createElement('div');
-        row.className = 'bag-item-card' + (item.isArtifact ? ' is-artifact' : '');
-        row.style.borderColor = r.color;
-        row.innerHTML = `
-          <div class="lc-head"><span style="color:${r.color}">[${r.name}] ${slotInfo.icon} ${item.name}</span><span class="lc-set">${item.setName}</span></div>
-          <div class="lc-stats">${formatStatBrief(item.stats)}</div>
-          ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} ${s.name}：${s.desc}</div>`).join('')}
-          <div class="bag-btns">
-            <button class="btn btn-gold btn-sm eq-btn">穿戴</button>
-            <button class="btn btn-outline btn-sm sell-btn">分解 +${item.sell}金</button>
-          </div>
+        const tile = document.createElement('div');
+        tile.className = 'bag-tile' + (item.isArtifact ? ' is-artifact' : '') + (item.uid === selectedBagUid ? ' active' : '');
+        tile.style.borderColor = r.color;
+        tile.innerHTML = `
+          <span class="bt-r" style="color:${r.color}">${r.name}</span>
+          <span class="bt-ico">${slotInfo.icon}</span>
+          <span class="bt-tag" style="color:${r.color}">${item.subtype || item.name}</span>
         `;
-        row.querySelector('.eq-btn').addEventListener('click', () => {
-          equipItemFromBag(item.uid);
-          renderEquipModal();
-          updateTopBar();
+        tile.addEventListener('click', () => {
+          selectedBagUid = item.uid;
+          bagGrid.querySelectorAll('.bag-tile').forEach((t) => t.classList.remove('active'));
+          tile.classList.add('active');
+          showEquipInspector(item, false);
         });
-        row.querySelector('.sell-btn').addEventListener('click', () => {
-          sellItemFromBag(item.uid);
-          renderEquipModal();
-          updateTopBar();
-        });
-        bagEl.appendChild(row);
+        bagGrid.appendChild(tile);
       });
+      showEquipInspector(inspectedItem, false);
     }
 
-    // 右侧：独立饰品陈列栏（无上限 ∞）
-    const accEl = $('equip-acc-list');
-    accEl.innerHTML = '';
+    // 右区：3列独立饰品陈列柜（佩戴无上限 ∞）
+    const accGrid = $('equip-acc-grid');
+    accGrid.innerHTML = '';
     if (runState.accessories.length === 0) {
-      accEl.innerHTML = `<div class="muted-txt">尚未获得独立饰品（击败敌人概率掉落，佩戴无上限 ∞）</div>`;
+      accGrid.innerHTML = `<div class="muted-txt" style="grid-column:1/-1;text-align:center;padding:24px 0">击败敌人概率爆出独立饰品（佩戴无上限 ∞）</div>`;
     } else {
       runState.accessories.forEach((acc) => {
         const r = RARITIES[acc.rarity];
-        const chip = document.createElement('div');
-        chip.className = 'acc-chip';
-        chip.style.borderColor = r.color;
-        chip.innerHTML = `<span style="color:${r.color}">${acc.icon} ${acc.name}</span><small>${formatStatBrief(acc.stats)}</small>`;
-        accEl.appendChild(chip);
+        const gem = document.createElement('div');
+        gem.className = 'trophy-gem';
+        gem.style.borderColor = r.color;
+        gem.title = `${acc.name}：${formatStatBrief(acc.stats)}`;
+        gem.innerHTML = `
+          <span class="tg-ico">${acc.icon}</span>
+          <span class="tg-name" style="color:${r.color}">${acc.name.replace(/^.*?·/, '')}</span>
+          <span class="tg-stat">${formatStatBrief(acc.stats)}</span>
+        `;
+        accGrid.appendChild(gem);
       });
+    }
+  }
+
+  function showEquipInspector(item, isEquipped) {
+    const r = RARITIES[item.rarity];
+    const slotInfo = EQUIP_SLOTS.find((s) => s.id === item.slot);
+    const box = $('equip-inspector');
+    box.style.borderColor = r.color;
+    box.innerHTML = `
+      <div class="lc-head">
+        <span style="color:${r.color}">[${r.name}] ${slotInfo.icon} ${item.name}</span>
+        <span class="lc-set">${item.setName}</span>
+      </div>
+      <div class="lc-stats">${formatStatBrief(item.stats)}</div>
+      ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
+      ${
+        isEquipped
+          ? `<div class="muted-txt" style="margin-top:4px">✅ 当前已穿戴在【${slotInfo.name}】槽位</div>`
+          : `<div class="bag-btns">
+              <button id="insp-eq-btn" class="btn btn-gold btn-sm">⚔️ 立即穿戴</button>
+              <button id="insp-sell-btn" class="btn btn-outline btn-sm">💰 分解 +${item.sell} 金</button>
+            </div>`
+      }
+    `;
+    if (!isEquipped) {
+      $('insp-eq-btn').onclick = () => {
+        equipItemFromBag(item.uid);
+        renderEquipModal();
+        updateTopBar();
+      };
+      $('insp-sell-btn').onclick = () => {
+        sellItemFromBag(item.uid);
+        renderEquipModal();
+        updateTopBar();
+      };
     }
   }
 
@@ -1030,56 +1088,52 @@ window.Hakimi.App = (function () {
     $('shop-gold').textContent = `💰 当前金币：${runState.gold}`;
     const { chapterIdx } = stageIndexToCoords(runState.currentStage);
 
-    // 铁匠神炉锻造（金币直接锻造当前章节装备或无上限饰品，有概率突变神器！）
+    // 3 座暗黑铁匠神炉祭坛卡片
     const forgeEl = $('shop-forge-list');
     const gearCost = 65 + chapterIdx * 45;
     const bossGearCost = 160 + chapterIdx * 95;
     const accCost = 90 + chapterIdx * 50;
     forgeEl.innerHTML = `
-      <div class="shop-item">
-        <div class="shop-item-info">
-          <div class="shop-item-title">⚒️ 铁匠锻造 · 随机系列装备</div>
-          <div class="shop-item-sub">按当前第 ${chapterIdx + 1} 章爆率锻造 1 件装备（黑铁~星辰，极小概率突变神器！）</div>
-        </div>
-        <button id="btn-forge-normal" class="btn ${runState.gold >= gearCost ? 'btn-gold' : 'btn-muted'}" ${runState.gold >= gearCost ? '' : 'disabled'}>💰 ${gearCost}</button>
+      <div class="forge-altar-card">
+        <div class="forge-emblem">⚒️</div>
+        <div class="forge-title">铁匠锻造</div>
+        <div class="forge-sub">按第 ${chapterIdx + 1} 章爆率锻造随机套装/独立名器，有概率突变神器！</div>
+        <button id="btn-forge-normal" class="btn ${runState.gold >= gearCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${runState.gold >= gearCost ? '' : 'disabled'}>💰 ${gearCost}</button>
       </div>
-      <div class="shop-item">
-        <div class="shop-item-info">
-          <div class="shop-item-title">🔥 秘银高炉 · 精铸高阶装备</div>
-          <div class="shop-item-sub">按 BOSS 级爆率锻造 1 件装备，大幅提升黄金/钻石/星辰与神器突变概率！</div>
-        </div>
-        <button id="btn-forge-boss" class="btn ${runState.gold >= bossGearCost ? 'btn-gold' : 'btn-muted'}" ${runState.gold >= bossGearCost ? '' : 'disabled'}>💰 ${bossGearCost}</button>
+      <div class="forge-altar-card" style="border-color:#ffd166">
+        <div class="forge-emblem">🔥</div>
+        <div class="forge-title">秘银高炉</div>
+        <div class="forge-sub">BOSS 级爆率！大幅提升黄金、钻石、星辰与 3 神技神器概率！</div>
+        <button id="btn-forge-boss" class="btn ${runState.gold >= bossGearCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${runState.gold >= bossGearCost ? '' : 'disabled'}>💰 ${bossGearCost}</button>
       </div>
-      <div class="shop-item">
-        <div class="shop-item-info">
-          <div class="shop-item-title">💍 珠宝工坊 · 锻造独立饰品（无上限∞）</div>
-          <div class="shop-item-sub">立刻锻造 1 件独立饰品并永久佩戴叠加属性，不占用 5 个基础槽！</div>
-        </div>
-        <button id="btn-forge-acc" class="btn ${runState.gold >= accCost ? 'btn-gold' : 'btn-muted'}" ${runState.gold >= accCost ? '' : 'disabled'}>💰 ${accCost}</button>
+      <div class="forge-altar-card" style="border-color:#72efdd">
+        <div class="forge-emblem">💍</div>
+        <div class="forge-title">珠宝工坊</div>
+        <div class="forge-sub">立刻锻造 1 件无上限独立饰品并永久佩戴叠加属性！</div>
+        <button id="btn-forge-acc" class="btn ${runState.gold >= accCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${runState.gold >= accCost ? '' : 'disabled'}>💰 ${accCost}</button>
       </div>
-      <div id="forge-result-box" class="forge-result-box"></div>
     `;
 
     $('btn-forge-normal').onclick = () => doForge(gearCost, false, false, chapterIdx);
     $('btn-forge-boss').onclick = () => doForge(bossGearCost, true, false, chapterIdx);
     $('btn-forge-acc').onclick = () => doForge(accCost, true, true, chapterIdx);
 
+    // 2x2 炼金药水玻璃陈列柜
     const potEl = $('shop-potion-list');
     potEl.innerHTML = '';
     Object.values(POTIONS).forEach((pot) => {
       const cnt = runState.potions[pot.id] || 0;
       const full = cnt >= pot.maxCarry;
       const afford = runState.gold >= pot.cost && !full;
-      const item = document.createElement('div');
-      item.className = 'shop-item';
-      item.innerHTML = `
-        <div class="shop-item-info">
-          <div class="shop-item-title">${pot.icon} ${pot.name} <span class="lv-tag">${cnt}/${pot.maxCarry}</span></div>
-          <div class="shop-item-sub">${pot.desc}</div>
-        </div>
-        <button class="btn ${afford ? 'btn-gold' : 'btn-muted'} buy-btn" ${afford ? '' : 'disabled'}>${full ? '已满' : `💰 ${pot.cost}`}</button>
+      const card = document.createElement('div');
+      card.className = 'flask-shelf-card';
+      card.innerHTML = `
+        <div class="flask-orb-lg">${pot.icon}<span class="flask-cnt">${cnt}/${pot.maxCarry}</span></div>
+        <div class="shop-item-title">${pot.name}</div>
+        <div class="forge-sub">${pot.desc}</div>
+        <button class="btn btn-sm ${afford ? 'btn-gold' : 'btn-muted'} buy-btn" style="width:100%" ${afford ? '' : 'disabled'}>${full ? '已满' : `💰 ${pot.cost}`}</button>
       `;
-      item.querySelector('.buy-btn').addEventListener('click', () => {
+      card.querySelector('.buy-btn').addEventListener('click', () => {
         if (!afford) return;
         runState.gold -= pot.cost;
         runState.potions[pot.id] = cnt + 1;
@@ -1088,7 +1142,7 @@ window.Hakimi.App = (function () {
         renderShopContent();
         if (currentBattle) renderBattleControls(currentBattle.state);
       });
-      potEl.appendChild(item);
+      potEl.appendChild(card);
     });
   }
 
@@ -1118,63 +1172,136 @@ window.Hakimi.App = (function () {
     $('forge-result-box').innerHTML = `<div class="forge-toast" style="border-color:${r.color};color:${r.color}">✨ 锻造成功：【${r.name}】${item.name}（${formatStatBrief(item.stats)}）${isAcc ? ' — 已永久生效！' : ' — 已放入装备背包！'}</div>`;
   }
 
-  // ---- 地图与图鉴 ----
+  // ---- 3A 远征沙盘节点地图（分页 5 大灾难境域 + 连线节点路径） ----
   function openMapModal() {
     Audio.click();
-    const wrap = $('map-content');
-    wrap.innerHTML = '';
-    CHAPTERS.forEach((ch, cIdx) => {
-      const box = document.createElement('div');
-      box.className = 'map-chapter';
-      box.innerHTML = `<div class="map-ch-title">${ch.name} <span>${ch.subtitle}</span></div>`;
-      ch.groups.forEach((grp, gIdx) => {
-        const gRow = document.createElement('div');
-        gRow.className = 'map-group';
-        gRow.innerHTML = `<div class="map-grp-label">${grp.name}</div><div class="map-stages"></div>`;
-        const sRow = gRow.querySelector('.map-stages');
-        grp.stages.forEach((st, sIdx) => {
-          const absIdx = cIdx * 8 + gIdx * 4 + sIdx;
-          const unlocked = absIdx <= runState.maxUnlockedStage;
-          const btn = document.createElement('button');
-          btn.className = 'map-stage-btn' + (st.isBoss ? ' is-boss' : '') + (absIdx === runState.currentStage ? ' is-now' : '') + (absIdx < runState.maxUnlockedStage ? ' is-cleared' : '');
-          btn.disabled = !unlocked;
-          btn.innerHTML = `<span class="ms-num">${cIdx + 1}-${gIdx * 4 + sIdx + 1}</span><span class="ms-name">${st.name.replace(/【.*?】/, '')}</span>${st.isBoss ? '<span class="ms-boss">BOSS</span>' : ''}`;
-          btn.addEventListener('click', () => startStage(absIdx));
-          sRow.appendChild(btn);
-        });
-        box.appendChild(gRow);
-      });
-      wrap.appendChild(box);
-    });
+    mapChapterTab = stageIndexToCoords(runState.currentStage).chapterIdx;
+    renderMapBoard();
     $('modal-map').classList.remove('hidden');
   }
 
+  function renderMapBoard() {
+    const tabsEl = $('map-chapter-tabs');
+    tabsEl.innerHTML = '';
+    const romans = ['I', 'II', 'III', 'IV', 'V'];
+    CHAPTERS.forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'realm-tab' + (idx === mapChapterTab ? ' active' : '');
+      btn.innerHTML = `<b>${romans[idx]} · ${ch.name.replace(/^.*?·\s*/, '')}</b><span>${idx * 8 + 1}~${idx * 8 + 8} 关</span>`;
+      btn.addEventListener('click', () => {
+        Audio.click();
+        mapChapterTab = idx;
+        renderMapBoard();
+      });
+      tabsEl.appendChild(btn);
+    });
+
+    const ch = CHAPTERS[mapChapterTab];
+    const board = $('map-content');
+    board.innerHTML = `
+      <div class="map-board-banner">
+        <div>
+          <h3>${ch.name}</h3>
+          <p>${ch.mechanicHint}</p>
+        </div>
+      </div>
+    `;
+
+    ch.groups.forEach((grp, gIdx) => {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `<div class="node-track-label">${grp.name}</div><div class="node-track-row"></div>`;
+      const row = wrap.querySelector('.node-track-row');
+      grp.stages.forEach((st, sIdx) => {
+        const absIdx = mapChapterTab * 8 + gIdx * 4 + sIdx;
+        const unlocked = absIdx <= runState.maxUnlockedStage;
+        const cleared = absIdx < runState.maxUnlockedStage;
+        const isNow = absIdx === runState.currentStage;
+        if (sIdx > 0) {
+          const link = document.createElement('div');
+          link.className = 'node-link' + (cleared || unlocked ? ' lit' : '');
+          row.appendChild(link);
+        }
+        const node = document.createElement('button');
+        node.className = 'campaign-node' + (st.isBoss ? ' is-boss' : '') + (cleared ? ' is-cleared' : '') + (isNow ? ' is-now' : '');
+        node.disabled = !unlocked;
+        node.innerHTML = `
+          <div class="cn-orb">${st.isBoss ? (st.bossType === 'final' ? '☠️' : '👑') : cleared ? '✓' : unlocked ? '⚔️' : '🔒'}</div>
+          <span class="cn-code">第 ${mapChapterTab + 1}-${gIdx * 4 + sIdx + 1} 关</span>
+          <span class="cn-name">${st.name.replace(/【.*?】/, '')}</span>
+        `;
+        node.addEventListener('click', () => startStage(absIdx));
+        row.appendChild(node);
+      });
+      board.appendChild(wrap);
+    });
+  }
+
+  // ---- 3A 骑士典籍（双页签：6职业树状独立进化树 + 15大传说神器殿堂） ----
   function openCodexModal() {
     Audio.click();
+    if (runState) codexClassId = runState.classId;
+    renderCodexContent();
+    $('modal-codex').classList.remove('hidden');
+  }
+
+  function renderCodexContent() {
+    $('tab-codex-tree').className = 'btn btn-sm ' + (codexTab === 'tree' ? 'btn-gold' : 'btn-outline');
+    $('tab-codex-art').className = 'btn btn-sm ' + (codexTab === 'art' ? 'btn-gold' : 'btn-outline');
     const wrap = $('codex-content');
+
+    if (codexTab === 'art') {
+      const allArts = window.Hakimi.ARTIFACTS || [];
+      let html = `<div class="codex-summary">已收集传说突变神器：${codex.artifactsFound.length} / ${allArts.length}（每件自带 3 大强大技能 + 万能百搭套装 +1）</div><div class="artifact-hall-grid">`;
+      allArts.forEach((a) => {
+        const got = codex.artifactsFound.includes(a.name);
+        const slotObj = EQUIP_SLOTS.find((s) => s.id === a.slot);
+        html += `
+          <div class="art-hall-card ${got ? 'is-artifact' : 'locked'}">
+            <div class="lc-head"><span style="color:#ffd166">${slotObj.icon} ${a.name}</span><span>${got ? '✅ 已发现' : '🔒 未知'}</span></div>
+            <div class="lc-stats">${formatStatBrief(a.stats)}</div>
+            ${a.skills.map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} ${s.name}</div>`).join('')}
+          </div>
+        `;
+      });
+      html += `</div>`;
+      wrap.innerHTML = html;
+      return;
+    }
+
     let html = '';
     if (runState) {
-      html += `<div class="codex-path"><b>本局独立血统进化树：</b>${runState.evolutionNames.join(' ➔ ')}</div>`;
+      html += `<div class="codex-path"><b>本局独立血统路径：</b>${runState.evolutionNames.join(' ➔ ')}</div>`;
     }
-    html += `<div class="codex-summary">已解锁初始职业：${codex.unlockedClasses.length}/6 ｜ 已探索独立升阶节点：${codex.unlockedEvos.length}/720 ｜ 已发现传说神器：${codex.artifactsFound.length}/15 ｜ 通关次数：${codex.wins || 0}</div>`;
-    if (codex.artifactsFound.length > 0) {
-      html += `<div class="codex-class"><h4>🌟 已收集传说神器</h4><div class="codex-evos">${codex.artifactsFound.map((n) => `<span class="codex-chip got">${n}</span>`).join('')}</div></div>`;
-    }
-    CLASS_ORDER.forEach((cid) => {
-      const cls = CLASSES[cid];
-      html += `<div class="codex-class"><h4>${cls.name}（独立 3×3×3×3 分叉进化树）</h4><div class="codex-evos">`;
-      cls.branches.forEach((b, i) => {
-        const id1 = `${cid}:${i}`;
-        html += `<span class="codex-chip ${codex.unlockedEvos.includes(id1) ? 'got' : ''}">2阶·${b.name}</span>`;
-        b.subBranches.forEach((sb, j) => {
-          const id2 = `${cid}:${i}-${j}`;
-          html += `<span class="codex-chip ${codex.unlockedEvos.includes(id2) ? 'got' : ''}">3阶·${codex.unlockedEvos.includes(id2) ? sb.name : '???'}</span>`;
-        });
-      });
-      html += `</div></div>`;
+    html += `<div class="codex-summary">已解锁职业：${codex.unlockedClasses.length}/6 ｜ 已探索独立节点：${codex.unlockedEvos.length}/720 ｜ 通关次数：${codex.wins || 0}</div>`;
+    html += `<div class="codex-tree-tabs">${CLASS_ORDER.map((cid) => `<button class="btn btn-sm ${cid === codexClassId ? 'btn-gold' : 'btn-outline'} codex-cls-tab" data-cid="${cid}">${CLASSES[cid].name}</button>`).join('')}</div>`;
+
+    const cls = CLASSES[codexClassId];
+    html += `<div class="tree-branch-grid">`;
+    cls.branches.forEach((b, i) => {
+      const id1 = `${codexClassId}:${i}`;
+      const got1 = codex.unlockedEvos.includes(id1);
+      html += `
+        <div class="tree-branch-col">
+          <div class="tb-root">2阶 · ${b.name} ${got1 ? '✅' : ''} <small style="color:#72efdd">(${b.tag})</small></div>
+          <div class="muted-txt">${b.desc}</div>
+          ${b.subBranches
+            .map((sb, j) => {
+              const got2 = codex.unlockedEvos.includes(`${codexClassId}:${i}-${j}`);
+              return `<div class="tb-sub ${got2 ? 'got' : ''}"><b>3阶 · ${sb.name}</b>（${sb.tag}）<br><small style="color:#a99db8">➔ 派生 3 条四阶圣化 ➔ 9 条五阶神话冠位</small></div>`;
+            })
+            .join('')}
+        </div>
+      `;
     });
+    html += `</div>`;
     wrap.innerHTML = html;
-    $('modal-codex').classList.remove('hidden');
+    wrap.querySelectorAll('.codex-cls-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        Audio.click();
+        codexClassId = btn.dataset.cid;
+        renderCodexContent();
+      });
+    });
   }
 
   function openFinalVictoryModal(goldEarned) {
@@ -1215,8 +1342,9 @@ window.Hakimi.App = (function () {
       card.className = 'sk-up-card' + (isMax ? ' is-max' : '');
       const pips = [1, 2, 3, 4, 5].map((n) => `<span class="sk-pip ${lv >= n ? 'on' : ''}"></span>`).join('');
       card.innerHTML = `
+        <div class="sk-rune-orb">${locked ? '🔒' : sk.icon}</div>
         <div class="sk-up-head">
-          <span>${sk.icon} ${sk.name}</span>
+          <span>${sk.name}</span>
           <span>${locked ? `Lv.${sk.unlockLevel}解锁` : `Lv.${lv}/5`}</span>
         </div>
         <div class="sk-up-pips">${pips}</div>
@@ -1275,6 +1403,16 @@ window.Hakimi.App = (function () {
     $('btn-resume').addEventListener('click', resumeRun);
     $('btn-codex-home').addEventListener('click', openCodexModal);
     $('btn-codex-battle').addEventListener('click', openCodexModal);
+    $('tab-codex-tree').addEventListener('click', () => {
+      Audio.click();
+      codexTab = 'tree';
+      renderCodexContent();
+    });
+    $('tab-codex-art').addEventListener('click', () => {
+      Audio.click();
+      codexTab = 'art';
+      renderCodexContent();
+    });
     $('btn-equip').addEventListener('click', openEquipModal);
     $('btn-auto-equip').addEventListener('click', autoEquipBest);
     $('btn-sell-low').addEventListener('click', sellLowRarityBag);

@@ -3,6 +3,39 @@ window.Hakimi = window.Hakimi || {};
 
 window.Hakimi.BgRenderer = (function () {
   const cache = {};
+  // 支持外部 3A 原画热替换（把 Gemini 生成的图放进 assets/bg_swarm.jpg 等即可自动生效，零报错兜底！）
+  const customImages = {};
+  const customTried = {};
+  const CHAPTER_KEYS = ['swarm', 'ghost', 'abyss', 'blood', 'finale'];
+
+  function preloadCustomBgs() {
+    CHAPTER_KEYS.forEach((key) => {
+      if (customTried[key]) return;
+      customTried[key] = true;
+      const tryExt = (exts, idx) => {
+        if (idx >= exts.length) return;
+        const img = new Image();
+        img.onload = () => {
+          customImages[key] = img;
+        };
+        img.onerror = () => tryExt(exts, idx + 1);
+        img.src = `assets/bg_${key}.${exts[idx]}`;
+      };
+      tryExt(['jpg', 'png', 'webp'], 0);
+    });
+  }
+  // 延迟检测避免阻塞首屏（仅在配置启用或手动放入 assets/ 时启用；默认通过 manifest 开关防无图时产生 404 控制台红字！）
+  window.Hakimi.CUSTOM_BG_MANIFEST = window.Hakimi.CUSTOM_BG_MANIFEST || {};
+  function loadManifestBgs() {
+    Object.entries(window.Hakimi.CUSTOM_BG_MANIFEST).forEach(([key, path]) => {
+      if (!path || customTried[key]) return;
+      customTried[key] = true;
+      const img = new Image();
+      img.onload = () => { customImages[key] = img; };
+      img.src = path;
+    });
+  }
+  setTimeout(loadManifestBgs, 50);
 
   // 确定性伪随机（保证每章山脉、砖缝、云层笔触构图稳重精致）
   function mulberry32(a) {
@@ -409,8 +442,29 @@ window.Hakimi.BgRenderer = (function () {
 
   // ---- 实时动态氛围叠层（旋涡、蝙蝠、鬼火、孢子、深渊侵蚀触须边缘警告） ----
   function render(ctx, w, h, chapterKey, t, erosionStacks) {
-    const baked = getBakedChapter(chapterKey, w, h);
-    ctx.drawImage(baked, 0, 0, w, h);
+    const customImg = customImages[chapterKey];
+    if (customImg && customImg.complete && customImg.naturalWidth > 0) {
+      // 3A 原画贴图铺满（cover 裁剪保持比例不拉伸）+ 底部微暗融合地面
+      const ir = customImg.naturalWidth / customImg.naturalHeight;
+      const cr = w / h;
+      let dw = w, dh = h, dx = 0, dy = 0;
+      if (ir > cr) {
+        dw = h * ir;
+        dx = (w - dw) / 2;
+      } else {
+        dh = w / ir;
+        dy = (h - dh) / 2;
+      }
+      ctx.drawImage(customImg, dx, dy, dw, dh);
+      const blend = ctx.createLinearGradient(0, h * 0.55, 0, h);
+      blend.addColorStop(0, 'rgba(6,4,10,0)');
+      blend.addColorStop(1, 'rgba(6,4,10,0.48)');
+      ctx.fillStyle = blend;
+      ctx.fillRect(0, h * 0.55, w, h * 0.45);
+    } else {
+      const baked = getBakedChapter(chapterKey, w, h);
+      ctx.drawImage(baked, 0, 0, w, h);
+    }
 
     const gy = h * 0.68;
 

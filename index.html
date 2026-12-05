@@ -182,12 +182,12 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗：5基础槽 + 18套装共鸣 + 无上限独立饰品 ==================== -->
+  <!-- ==================== 弹窗：3A 骑士军械库（纸娃娃祭坛 + 网格背包 + 珠宝饰品柜） ==================== -->
   <div id="modal-equip" class="modal hidden">
-    <div class="modal-card modal-xl">
+    <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
         <div>
-          <h2>🛡️ 骑士军械库 · 5 槽套装 & 无上限饰品</h2>
+          <h2>🛡️ 骑士军械库 · 纸娃娃神装与无上限饰品柜</h2>
           <div id="equip-summary-bar" class="equip-summary-bar"></div>
         </div>
         <div class="modal-head-right">
@@ -196,31 +196,53 @@
           <button class="btn btn-outline btn-sm" data-close-modal="modal-equip">返回战场 ✕</button>
         </div>
       </div>
-      <div class="equip-layout">
-        <div class="equip-col">
-          <h3 class="shop-col-title">5 大基础装备槽（神器万能百搭套装 +1）</h3>
-          <div id="equip-slots-list" class="equip-list"></div>
-          <h3 class="shop-col-title" style="margin-top:10px">同系列同品质 · 套装共鸣（2/4/5件）</h3>
-          <div id="equip-sets-active" class="equip-list"></div>
+      <div class="equip-aaa-layout">
+        <!-- 左：中央骑士纸娃娃 + 环绕 5 基础槽 + 套装共鸣 -->
+        <div class="paperdoll-pane">
+          <div class="paperdoll-stage">
+            <div class="pd-slot pd-helmet" data-slot="helmet"></div>
+            <div class="pd-mid-row">
+              <div class="pd-col">
+                <div class="pd-slot" data-slot="weapon"></div>
+                <div class="pd-slot" data-slot="pants"></div>
+              </div>
+              <div class="pd-hero-center">
+                <canvas id="equip-hero-canvas" width="150" height="150"></canvas>
+                <div id="pd-hero-name" class="pd-hero-name">重骑士</div>
+              </div>
+              <div class="pd-col">
+                <div class="pd-slot" data-slot="armor"></div>
+                <div class="pd-slot" data-slot="boots"></div>
+              </div>
+            </div>
+          </div>
+          <div id="equip-sets-active" class="sets-crest-box"></div>
         </div>
-        <div class="equip-col">
-          <h3 class="shop-col-title">行囊背包（含 18 套装与 36 款独立名器）</h3>
-          <div id="equip-bag-list" class="equip-scroll"></div>
+
+        <!-- 中：暗黑4 风格网格图标背包 + 选中装备详卡 -->
+        <div class="bag-pane">
+          <div class="pane-label">🎒 战利品行囊（点击图标查看详情并穿戴）</div>
+          <div id="equip-bag-grid" class="bag-icon-grid"></div>
+          <div id="equip-inspector" class="equip-inspector">
+            <div class="muted-txt">点击左侧已穿装备或上方行囊图标，查看完整属性与特技</div>
+          </div>
         </div>
-        <div class="equip-col">
-          <h3 class="shop-col-title">💎 独立饰品陈列台（佩戴无上限 ∞）</h3>
-          <div id="equip-acc-list" class="equip-scroll"></div>
+
+        <!-- 右：无上限独立饰品珠宝陈列柜 -->
+        <div class="trophy-pane">
+          <div class="pane-label">💎 独立饰品陈列柜（佩戴无上限 ∞）</div>
+          <div id="equip-acc-grid" class="trophy-grid"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 弹窗：骑士技能研习与5级体系进阶 ==================== -->
+  <!-- ==================== 弹窗：3A 骑士技能研习圣殿 ==================== -->
   <div id="modal-skills" class="modal hidden">
-    <div class="modal-card modal-lg">
+    <div class="modal-card modal-lg aaa-panel">
       <div class="modal-head">
         <div>
-          <h2>⚡ 骑士技能研习 · 体系进阶（Lv.1 → Lv.5 圆满）</h2>
+          <h2>⚡ 骑士技能圣殿 · 体系研习（Lv.1 → Lv.5 圆满）</h2>
           <div id="skills-sp-bar" class="equip-summary-bar"></div>
         </div>
         <button class="btn btn-outline btn-sm" data-close-modal="modal-skills">返回战场 ✕</button>
@@ -231,7 +253,7 @@
 
   <!-- ==================== 弹窗：独立血统骑士升阶仪式（3选1） ==================== -->
   <div id="modal-ascend" class="modal hidden">
-    <div class="modal-card modal-xl ascend-modal">
+    <div class="modal-card modal-xl ascend-modal aaa-panel">
       <div class="ascend-header">
         <span class="ascend-crown">👑</span>
         <h2>独立血统 · 骑士升阶仪式</h2>
@@ -241,46 +263,52 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗：暗黑神炉与炼金台（无净化圣水） ==================== -->
+  <!-- ==================== 弹窗：3A 暗黑神炉与炼金药柜 ==================== -->
   <div id="modal-shop" class="modal hidden">
-    <div class="modal-card modal-lg">
+    <div class="modal-card modal-lg aaa-panel">
       <div class="modal-head">
-        <h2>⚒️ 暗黑神炉 · 装备锻造 & 炼金台</h2>
+        <h2>⚒️ 暗黑神炉 · 圣物锻造 & 炼金药柜</h2>
         <div class="modal-head-right">
           <span id="shop-gold" class="gold-counter">💰 当前金币：0</span>
           <button class="btn btn-outline btn-sm" data-close-modal="modal-shop">返回战场 ✕</button>
         </div>
       </div>
-      <div class="shop-columns">
+      <div class="shop-aaa-layout">
         <div>
-          <h3 class="shop-col-title">铁匠神炉锻造（随机出套装/独立名器/神器突变）</h3>
-          <div id="shop-forge-list" class="shop-list"></div>
+          <div class="pane-label">🔥 铁匠神炉祭坛（金币锻造套装 / 独立名器 / 突变神器）</div>
+          <div id="shop-forge-list" class="forge-altar-grid"></div>
+          <div id="forge-result-box" class="forge-result-box"></div>
         </div>
         <div>
-          <h3 class="shop-col-title">炼金药水补给（战斗即时使用，不占回合）</h3>
-          <div id="shop-potion-list" class="shop-list"></div>
+          <div class="pane-label">🧪 炼金药水陈列柜（战斗即时饮用，不占回合）</div>
+          <div id="shop-potion-list" class="apothecary-grid"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 弹窗：5章40关远征地图 ==================== -->
+  <!-- ==================== 弹窗：3A 远征沙盘节点地图 ==================== -->
   <div id="modal-map" class="modal hidden">
-    <div class="modal-card modal-lg">
+    <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
-        <h2>🗺️ 灾难远征地图（可回前关反复刷神装与饰品）</h2>
-        <button class="btn btn-outline btn-sm" data-close-modal="modal-map">关闭 ✕</button>
+        <h2>🗺️ 灾难远征沙盘（切换章节 · 点击节点出征或刷神装）</h2>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-map">返回战场 ✕</button>
       </div>
-      <div id="map-content" class="map-content"></div>
+      <div id="map-chapter-tabs" class="map-realm-tabs"></div>
+      <div id="map-content" class="map-board"></div>
     </div>
   </div>
 
-  <!-- ==================== 弹窗：进化树与15神器图鉴 ==================== -->
+  <!-- ==================== 弹窗：3A 骑士典籍（进化树 + 15神器殿堂） ==================== -->
   <div id="modal-codex" class="modal hidden">
-    <div class="modal-card modal-lg">
+    <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
-        <h2>📖 哈基米骑士团 · 独立进化树与 15 神器图鉴</h2>
-        <button class="btn btn-outline btn-sm" data-close-modal="modal-codex">关闭 ✕</button>
+        <h2>📖 哈基米骑士典籍 · 独立进化树与 15 神器殿堂</h2>
+        <div class="modal-head-right">
+          <button id="tab-codex-tree" class="btn btn-gold btn-sm">👑 独立进化树</button>
+          <button id="tab-codex-art" class="btn btn-outline btn-sm">🌟 15 大传说神器</button>
+          <button class="btn btn-outline btn-sm" data-close-modal="modal-codex">关闭 ✕</button>
+        </div>
       </div>
       <div id="codex-content" class="codex-content"></div>
     </div>
@@ -300,6 +328,7 @@
     </div>
   </div>
 
+  <script src="js/assets_manifest.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/data_classes.js"></script>
   <script src="js/data_equipment.js"></script>
