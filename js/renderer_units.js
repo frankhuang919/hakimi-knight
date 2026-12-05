@@ -231,8 +231,28 @@ window.Hakimi.Renderer = (function () {
     // 3. 真·中世纪金属骑士头盔 + 面甲内凌厉发光表情！
     drawArmoredHelmetAndEyes(ctx, r, helmet, accent, visual, eyeColor, expression, tier, style, t);
 
-    // 4. 浮空精雕职业兵器（纯球体无手脚，武器靠磁悬浮/魔法力场帅气悬在身侧！）
-    drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeColor, tier, t);
+    // 4. 浮空精雕职业兵器（纯球体无手脚，武器靠磁悬浮/魔法力场帅气悬在身侧，支持挥砍旋转！）
+    drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeColor, tier, t, opts.weaponSwing || 0);
+
+    // 4.5 技能蓄力聚能光环（释放技能前摇清晰可见！）
+    if (opts.castCharge > 0) {
+      ctx.save();
+      const ch = clamp(opts.castCharge, 0, 1);
+      const rad = r * (1.85 - ch * 0.65);
+      ctx.strokeStyle = eyeColor;
+      ctx.shadowColor = eyeColor;
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.rotate(t * 9);
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, rad * 0.8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // 5. 护盾魔法六角能量球罩
     if (shield > 0) {
@@ -704,12 +724,13 @@ window.Hakimi.Renderer = (function () {
     ctx.restore();
   }
 
-  // ---- 浮空精雕职业兵器（双面刃金属折光 + 魔力微尘，无手无脚纯粹帅气！） ----
-  function drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeCol, tier, t) {
+  // ---- 浮空精雕职业兵器（双面刃金属折光 + 挥砍动态偏转，无手无脚纯粹帅气！） ----
+  function drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeCol, tier, t, weaponSwing) {
     ctx.save();
     const bob = Math.sin(t * 4.2) * 3.5;
     const sc = 1 + (tier - 1) * 0.055;
-    ctx.translate(r * 1.06, r * 0.08 + bob);
+    ctx.translate(r * 1.06 + (weaponSwing > 0 ? weaponSwing * 14 : 0), r * 0.08 + bob);
+    if (weaponSwing) ctx.rotate(weaponSwing * 1.15);
     ctx.scale(sc, sc);
 
     const glow = visual.weaponGlow || (tier >= 2 ? eyeCol : null);
@@ -1022,6 +1043,12 @@ window.Hakimi.Renderer = (function () {
     // 1. 3A 离线烘焙+实时动态灾难场景
     window.Hakimi.BgRenderer.render(ctx, w, h, state.chapterKey, t, state.erosionStacks || 0);
 
+    // 1.5 释放技能/神器大招时的电影聚光压暗层（瞬间突出技能光效！）
+    if (state.screenDim > 0) {
+      ctx.fillStyle = `rgba(6, 3, 14, ${(clamp(state.screenDim, 0, 1) * 0.56).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+
     // 2. 爆装品质冲天光柱（胜利或怪物死亡时升起）
     (state.lootBeams || []).forEach((bm) => {
       ctx.save();
@@ -1073,6 +1100,8 @@ window.Hakimi.Renderer = (function () {
         tier: p.tier || 1,
         shield: p.shield || 0,
         setAura: p.setAura || null,
+        weaponSwing: p.weaponSwing || 0,
+        castCharge: p.castCharge || 0,
       });
       drawUnitHUD(ctx, p, p.x, p.y, 43, true);
     }
@@ -1100,6 +1129,8 @@ window.Hakimi.Renderer = (function () {
         isBoss: !!e.isBoss,
         shield: e.shield || 0,
         isSelected: idx === state.selectedEnemy && e.hp > 0,
+        weaponSwing: e.weaponSwing || 0,
+        castCharge: e.castCharge || 0,
       });
       if (e.hp > 0) drawUnitHUD(ctx, e, e.x, e.y, rad, false);
       ctx.restore();
@@ -1120,6 +1151,9 @@ window.Hakimi.Renderer = (function () {
       ctx.restore();
     });
 
+    // 6.5 10套全屏级 2D 史诗技能视觉特效演出（VFX Engine！）
+    (state.vfx || []).forEach((v) => drawSkillVFX(ctx, w, h, v));
+
     // 7. 刀光弧影与魔法粒子
     state.particles.forEach((pt) => {
       ctx.save();
@@ -1127,19 +1161,19 @@ window.Hakimi.Renderer = (function () {
       if (pt.shape === 'slash') {
         ctx.strokeStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 14;
         ctx.lineWidth = pt.size;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 38, -Math.PI * 0.65, Math.PI * 0.35);
+        ctx.arc(pt.x, pt.y, 46, -Math.PI * 0.68, Math.PI * 0.38);
         ctx.stroke();
       } else if (pt.shape === 'ring') {
         ctx.strokeStyle = pt.color;
         ctx.shadowColor = pt.color;
-        ctx.shadowBlur = 10;
-        ctx.lineWidth = 3;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.size * (2.0 - pt.life / pt.maxLife), 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, pt.size * (2.1 - pt.life / pt.maxLife), 0, Math.PI * 2);
         ctx.stroke();
       } else {
         ctx.fillStyle = pt.color;
@@ -1150,19 +1184,297 @@ window.Hakimi.Renderer = (function () {
       ctx.restore();
     });
 
-    // 8. 伤害/状态飘字
+    // 8. 伤害/状态飘字（带弹出缩放缓动，清晰易读！）
     state.floats.forEach((f) => {
       ctx.save();
-      ctx.globalAlpha = clamp(f.life / f.maxLife, 0, 1);
-      ctx.font = `900 ${f.size || 20}px "Microsoft YaHei", sans-serif`;
+      const prog = 1 - f.life / f.maxLife;
+      const pop = prog < 0.16 ? 0.7 + (prog / 0.16) * 0.45 : 1.0;
+      ctx.globalAlpha = clamp(f.life / (f.maxLife * 0.45), 0, 1);
+      ctx.translate(f.x, f.y);
+      ctx.scale(pop, pop);
+      ctx.font = `900 ${f.size || 21}px "Microsoft YaHei", sans-serif`;
       ctx.textAlign = 'center';
-      ctx.strokeStyle = '#0d0a12';
-      ctx.lineWidth = 4.2;
-      ctx.strokeText(f.text, f.x, f.y);
+      ctx.strokeStyle = '#0a0710';
+      ctx.lineWidth = 4.6;
+      ctx.strokeText(f.text, 0, 0);
       ctx.fillStyle = f.color || '#ffffff';
-      ctx.fillText(f.text, f.x, f.y);
+      ctx.fillText(f.text, 0, 0);
       ctx.restore();
     });
+
+    // 9. 史诗招式名横幅（施放主动技能/神器大招/Boss重击时华丽横扫！）
+    if (state.skillBanner && state.skillBanner.life > 0) {
+      const b = state.skillBanner;
+      const prog = 1 - b.life / b.maxLife;
+      const alpha = prog < 0.15 ? prog / 0.15 : prog > 0.78 ? (1 - prog) / 0.22 : 1;
+      const slideX = prog < 0.15 ? (1 - prog / 0.15) * -70 : 0;
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      const by = 104;
+      const grad = ctx.createLinearGradient(0, by - 22, w, by + 22);
+      grad.addColorStop(0, 'rgba(12,8,20,0)');
+      grad.addColorStop(0.22, b.isArtifact ? 'rgba(89,13,34,0.92)' : b.isEnemy ? 'rgba(65,10,22,0.9)' : 'rgba(20,16,32,0.9)');
+      grad.addColorStop(0.78, b.isArtifact ? 'rgba(60,9,108,0.92)' : b.isEnemy ? 'rgba(65,10,22,0.9)' : 'rgba(34,24,14,0.9)');
+      grad.addColorStop(1, 'rgba(12,8,20,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, by - 24, w, 48);
+      ctx.strokeStyle = b.color || '#ffd166';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.14, by - 24); ctx.lineTo(w * 0.86, by - 24);
+      ctx.moveTo(w * 0.14, by + 24); ctx.lineTo(w * 0.86, by + 24);
+      ctx.stroke();
+
+      ctx.font = '900 22px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.shadowColor = b.color || '#ffd166';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#fff8dc';
+      ctx.fillText(b.text, w / 2 + slideX, by + 8);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // ---- 10 套定制全屏级 2D 技能特效渲染实现 ----
+  function drawSkillVFX(ctx, w, h, v) {
+    const p = clamp(1 - v.life / v.maxLife, 0, 1); // 0 -> 1 播放进度
+    const fade = p < 0.72 ? 1 : clamp((1 - p) / 0.28, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = fade;
+
+    if (v.type === 'heavy_cleave') {
+      // 巨型炽金弯月剑气 + 裂地冲击波
+      const sweep = -Math.PI * 0.85 + p * Math.PI * 1.1;
+      ctx.translate(v.tx, v.ty);
+      ctx.shadowColor = v.color || '#ff9e00';
+      ctx.shadowBlur = 24;
+      // 外层金色巨弧
+      ctx.strokeStyle = v.color || '#ffd166';
+      ctx.lineWidth = 22 * (1 - p * 0.55);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-20, 0, 92 + p * 34, sweep - 0.9, sweep);
+      ctx.stroke();
+      // 内层炽白刀锋
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 8 * (1 - p * 0.5);
+      ctx.beginPath();
+      ctx.arc(-20, 0, 92 + p * 34, sweep - 0.7, sweep);
+      ctx.stroke();
+      // 地面冲击波环
+      ctx.strokeStyle = '#ff5400';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, 44, 24 + p * 110, 8 + p * 26, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (v.type === 'whirlwind') {
+      // 旋风大斩：高速多层旋转风刃龙卷横扫整个敌阵
+      const cx = v.sx + (v.tx - v.sx) * Math.min(1, p * 1.35);
+      const cy = v.ty;
+      ctx.translate(cx, cy);
+      ctx.shadowColor = v.color || '#ffd166';
+      ctx.shadowBlur = 18;
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.rotate(p * 14 + i * 1.57);
+        ctx.strokeStyle = i % 2 === 0 ? (v.color || '#ffd166') : '#ffffff';
+        ctx.lineWidth = 7 - i;
+        ctx.beginPath();
+        ctx.ellipse(0, (i - 1.5) * 14, 75 + i * 18, 22 + i * 5, 0, 0, Math.PI * 1.5);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (v.type === 'fire_blast') {
+      // 冲天火柱 + 爆裂火环
+      const colW = (54 + p * 46) * fade;
+      const g = ctx.createLinearGradient(v.tx - colW, v.ty + 55, v.tx + colW, 0);
+      g.addColorStop(0, 'rgba(208,0,0,0.9)');
+      g.addColorStop(0.5, 'rgba(255,158,0,0.95)');
+      g.addColorStop(1, 'rgba(255,243,176,0.95)');
+      ctx.fillStyle = g;
+      ctx.shadowColor = '#ff5400';
+      ctx.shadowBlur = 26;
+      ctx.beginPath();
+      ctx.moveTo(v.tx - colW, v.ty + 55);
+      ctx.quadraticCurveTo(v.tx - colW * 0.5, v.ty - 90, v.tx, v.ty - 210 * Math.min(1, p * 1.8));
+      ctx.quadraticCurveTo(v.tx + colW * 0.5, v.ty - 90, v.tx + colW, v.ty + 55);
+      ctx.closePath();
+      ctx.fill();
+      // 扩散烈焰波
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(v.tx, v.ty + 42, 30 + p * 130, 10 + p * 32, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (v.type === 'frost_nova') {
+      // 破土尖锐冰晶阵列 + 寒霜六角冰环
+      ctx.shadowColor = '#72efdd';
+      ctx.shadowBlur = 20;
+      const rise = Math.min(1, p * 2.2);
+      ctx.strokeStyle = '#90e0ef';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(v.tx, v.ty + 40, 30 + p * 155, 12 + p * 34, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = -3; i <= 3; i++) {
+        const ix = v.tx + i * 36;
+        const ih = (72 + (3 - Math.abs(i)) * 24) * rise;
+        const ig = ctx.createLinearGradient(ix, v.ty + 48, ix, v.ty + 48 - ih);
+        ig.addColorStop(0, '#0077b6');
+        ig.addColorStop(0.6, '#90e0ef');
+        ig.addColorStop(1, '#ffffff');
+        ctx.fillStyle = ig;
+        ctx.beginPath();
+        ctx.moveTo(ix - 13, v.ty + 48);
+        ctx.lineTo(ix, v.ty + 48 - ih);
+        ctx.lineTo(ix + 13, v.ty + 48);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (v.type === 'meteor_rain') {
+      // 天降陨星剑雨（5道璀璨光剑/陨石从斜上方砸落炸裂！）
+      ctx.shadowColor = v.color || '#c77dff';
+      ctx.shadowBlur = 22;
+      for (let i = 0; i < 5; i++) {
+        const localP = clamp((p - i * 0.08) * 1.5, 0, 1);
+        if (localP <= 0) continue;
+        const endX = v.tx - 110 + i * 55;
+        const endY = v.ty + 32;
+        const startX = endX - 180;
+        const startY = -40;
+        const cx = startX + (endX - startX) * localP;
+        const cy = startY + (endY - startY) * localP;
+        // 尾迹
+        const tg = ctx.createLinearGradient(cx - 70, cy - 90, cx, cy);
+        tg.addColorStop(0, 'rgba(199,125,255,0)');
+        tg.addColorStop(1, v.color || '#72efdd');
+        ctx.strokeStyle = tg;
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - 70, cy - 90);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+        // 陨星核
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        if (localP > 0.85) {
+          ctx.strokeStyle = '#ffd166';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.ellipse(endX, endY, (localP - 0.85) * 320, (localP - 0.85) * 90, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    } else if (v.type === 'spear_flurry') {
+      // 高速连刺枪芒残影
+      ctx.shadowColor = v.color || '#72efdd';
+      ctx.shadowBlur = 18;
+      for (let i = 0; i < 5; i++) {
+        const lp = clamp((p - i * 0.09) * 1.9, 0, 1);
+        if (lp <= 0) continue;
+        const oy = (i - 2) * 22;
+        const x1 = v.sx + 40 + lp * (v.tx - v.sx - 120);
+        const x2 = x1 + 150;
+        const lg = ctx.createLinearGradient(x1, v.ty + oy, x2, v.ty + oy);
+        lg.addColorStop(0, 'rgba(114,239,221,0)');
+        lg.addColorStop(0.7, v.color || '#48cae4');
+        lg.addColorStop(1, '#ffffff');
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(x1, v.ty + oy);
+        ctx.lineTo(x2, v.ty + oy);
+        ctx.stroke();
+      }
+    } else if (v.type === 'holy_smite') {
+      // 苍穹圣光天柱 + 地面金色十字法阵
+      const bw = 64 * Math.sin(Math.min(1, p * 1.2) * Math.PI);
+      const hg = ctx.createLinearGradient(v.tx - 50, 0, v.tx + 50, 0);
+      hg.addColorStop(0, 'rgba(255,209,102,0)');
+      hg.addColorStop(0.35, 'rgba(255,209,102,0.85)');
+      hg.addColorStop(0.5, 'rgba(255,255,255,0.98)');
+      hg.addColorStop(0.65, 'rgba(255,209,102,0.85)');
+      hg.addColorStop(1, 'rgba(255,209,102,0)');
+      ctx.fillStyle = hg;
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 30;
+      ctx.fillRect(v.tx - bw, 0, bw * 2, v.ty + 50);
+      // 圣十字地面法阵
+      ctx.strokeStyle = '#fff3b0';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(v.tx, v.ty + 42, 35 + p * 95, 12 + p * 26, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (v.type === 'shield_slam') {
+      // 巨型蓝色符文盾影前冲 + 裂地震荡波
+      const cx = v.sx + 50 + (v.tx - v.sx - 60) * Math.min(1, p * 1.4);
+      ctx.shadowColor = '#72efdd';
+      ctx.shadowBlur = 22;
+      ctx.strokeStyle = '#72efdd';
+      ctx.fillStyle = 'rgba(72,202,228,0.28)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 34, v.ty - 58);
+      ctx.lineTo(cx + 34, v.ty - 58);
+      ctx.lineTo(cx + 38, v.ty + 18);
+      ctx.quadraticCurveTo(cx, v.ty + 66, cx, v.ty + 66);
+      ctx.quadraticCurveTo(cx, v.ty + 66, cx - 38, v.ty + 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath();
+        ctx.ellipse(v.tx, v.ty + 44, (p * 130) + k * 28, (p * 32) + k * 8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (v.type === 'war_horn') {
+      // 金色号角扩散波 + 皇家箭雨斜射
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 16;
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(v.sx, v.sy, 25 + p * 120, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const lp = clamp((p - i * 0.05) * 1.6, 0, 1);
+        if (lp <= 0) continue;
+        const ax = v.tx - 110 + i * 32;
+        const ay = -30 + lp * (v.ty + 65);
+        ctx.strokeStyle = '#fff3b0';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(ax - 24, ay - 36);
+        ctx.lineTo(ax, ay);
+        ctx.stroke();
+      }
+    } else if (v.type === 'artifact_ult') {
+      // 神器七彩烈阳全屏十字终极裁决！
+      ctx.shadowColor = '#ff9e00';
+      ctx.shadowBlur = 32;
+      const r = 30 + p * 220;
+      const g = ctx.createRadialGradient(v.tx, v.ty, 5, v.tx, v.ty, r);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.35, 'rgba(255,209,102,0.75)');
+      g.addColorStop(0.7, 'rgba(199,125,255,0.4)');
+      g.addColorStop(1, 'rgba(255,0,110,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(v.tx, v.ty, r, 0, Math.PI * 2);
+      ctx.fill();
+      // 全屏巨大交叉光斩
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 14 * fade;
+      ctx.beginPath();
+      ctx.moveTo(v.tx - 190, v.ty - 140); ctx.lineTo(v.tx + 190, v.ty + 140);
+      ctx.moveTo(v.tx + 190, v.ty - 140); ctx.lineTo(v.tx - 190, v.ty + 140);
+      ctx.stroke();
+    }
 
     ctx.restore();
   }

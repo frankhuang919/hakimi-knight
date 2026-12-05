@@ -15,7 +15,7 @@ window.Hakimi.Battle = (function () {
       running: true,
       phase: 'player', // 'player' | 'animating' | 'enemy' | 'won' | 'lost'
       turn: 1,
-      speed: runState.battleSpeed || 1.5,
+      speed: runState.battleSpeed || 1,
       chapterIdx,
       chapterKey: chapter.key,
       stageName: stage.name,
@@ -23,10 +23,13 @@ window.Hakimi.Battle = (function () {
       bossType: stage.bossType || null,
       selectedEnemy: 0,
       shake: 0,
+      screenDim: 0,
+      skillBanner: null,
       erosionStacks: 0, // 第3/5章深渊侵蚀层数（4/8/12封技，15层穿透复活必死！）
       particles: [],
       floats: [],
       beams: [],
+      vfx: [],
       lootBeams: [],
       stageDrops: [], // 本关击败敌人爆出的全部装备与饰品
       totalGoldEarned: 0,
@@ -56,6 +59,10 @@ window.Hakimi.Battle = (function () {
         x: 210,
         y: 256,
         lunge: 0,
+        lungeTarget: 0,
+        weaponSwing: 0,
+        weaponSwingTarget: 0,
+        castCharge: 0,
         hitFlash: 0,
         expr: 'normal',
         exprTimer: 0,
@@ -99,6 +106,10 @@ window.Hakimi.Battle = (function () {
         x,
         y,
         lunge: 0,
+        lungeTarget: 0,
+        weaponSwing: 0,
+        weaponSwingTarget: 0,
+        castCharge: 0,
         hitFlash: 0,
         expr: 'normal',
         exprTimer: 0,
@@ -168,13 +179,46 @@ window.Hakimi.Battle = (function () {
       state.floats.push({
         x: x + (Math.random() - 0.5) * 28,
         y,
-        vy: -44,
+        vy: -34,
         text,
         color,
-        size: size || 20,
-        life: 0.98,
-        maxLife: 0.98,
+        size: size || 21,
+        life: 1.38,
+        maxLife: 1.38,
       });
+    }
+
+    function showBanner(text, color, isArtifact, isEnemy) {
+      state.skillBanner = {
+        text,
+        color: color || '#ffd166',
+        isArtifact: !!isArtifact,
+        isEnemy: !!isEnemy,
+        life: 0.92,
+        maxLife: 0.92,
+      };
+    }
+
+    function spawnVFX(type, sx, sy, tx, ty, color, dur) {
+      const life = dur || 0.72;
+      state.vfx.push({ type, sx, sy, tx, ty, color, life, maxLife: life });
+    }
+
+    function pickSkillVfx(sk, classId, isGear) {
+      const eff = sk.effect || {};
+      if (eff.vfx) return eff.vfx;
+      if (isGear && sk.isArtifact) return 'artifact_ult';
+      if (eff.stunType === 'freeze') return 'frost_nova';
+      if (eff.dot && eff.dot.type === 'burn' && !eff.aoe) return 'fire_blast';
+      if (eff.hits && eff.hits >= 3 && eff.aoe) return 'meteor_rain';
+      if (eff.hits && eff.hits >= 3) return 'spear_flurry';
+      if (classId === 'heavy') return eff.aoe ? 'whirlwind' : 'heavy_cleave';
+      if (classId === 'magic') return eff.aoe ? 'meteor_rain' : 'fire_blast';
+      if (classId === 'commander') return 'war_horn';
+      if (classId === 'shield') return 'shield_slam';
+      if (classId === 'spear') return 'spear_flurry';
+      if (classId === 'paladin') return 'holy_smite';
+      return eff.aoe ? 'whirlwind' : 'heavy_cleave';
     }
 
     function spawnBurst(x, y, color, countNum, shape) {
@@ -489,10 +533,16 @@ window.Hakimi.Battle = (function () {
 
       if (actionType === 'basic') {
         const b = p.basic;
-        setExpr(p, 'attack', 0.45);
-        p.lunge = 58;
+        setExpr(p, 'attack', 0.7);
+        // 平滑后蓄力 -> 前冲挥砍 -> 命中停留 -> 回位
+        p.lungeTarget = -14;
+        p.weaponSwingTarget = -0.55;
+        await wait(160);
+        p.lungeTarget = 84;
+        p.weaponSwingTarget = 1.05;
         Audio[b.sfx || 'slash']();
-        await wait(140);
+        spawnVFX(p.classId === 'spear' ? 'spear_flurry' : 'heavy_cleave', p.x, p.y, primaryTarget.x, primaryTarget.y, p.eyeColor, 0.44);
+        await wait(240);
         const dmg = dealPlayerDamage(primaryTarget, {
           mult: b.mult,
           armorPen: b.armorPen || 0,
@@ -509,16 +559,18 @@ window.Hakimi.Battle = (function () {
         }
         if (b.healPct) healPlayer(Math.round(p.maxHp * b.healPct));
         addLog(`⚔️ 施放【${b.name}】，对 ${primaryTarget.name} 造成 ${dmg} 点伤害。`);
-        p.lunge = 0;
+        await wait(210);
+        p.lungeTarget = 0;
+        p.weaponSwingTarget = 0;
 
         if (b.triggerMinion && state.minions.length > 0 && aliveEnemies().length > 0) {
-          await wait(120);
+          await wait(180);
           const m = state.minions[0];
           const tEnemy = ensureValidTarget();
-          m.lunge = 45;
+          m.lunge = 58;
           Audio.pierce();
           dealPlayerDamage(tEnemy, { mult: 0.55 * (1 + (ps.minionDmgBonus || 0)) });
-          await wait(100);
+          await wait(200);
           m.lunge = 0;
         }
       } else {
@@ -529,23 +581,31 @@ window.Hakimi.Battle = (function () {
         if (isGear) p.gearCooldowns[skillIdx] = baseCd;
         else p.cooldowns[skillIdx] = baseCd;
 
-        setExpr(p, eff.dmgMult ? 'attack' : 'cast', 0.55);
+        // 1. 史诗技能起手演出：战场微暗聚光 + 招式名横幅 + 蓄力光环（让技能特效极其突出！）
+        setExpr(p, eff.dmgMult ? 'attack' : 'cast', 1.1);
+        state.screenDim = isGear && sk.isArtifact ? 0.95 : 0.65;
+        p.castCharge = 1.0;
+        p.lungeTarget = -18;
+        p.weaponSwingTarget = -0.75;
+        showBanner(`${sk.icon || '✨'} ${sk.name}！`, isGear && sk.isArtifact ? '#ff9e00' : p.eyeColor, isGear && sk.isArtifact, false);
         Audio[eff.sfx || 'magic']();
+        await wait(360);
+        p.castCharge = 0;
 
         if (!isGear && (p.classId === 'heavy' || ps.skillShieldPct > 0)) {
           const shPct = (p.classId === 'heavy' ? 0.12 : 0) + (ps.skillShieldPct || 0);
           if (shPct > 0) {
             const g = Math.round(p.maxHp * shPct);
             p.shield += g;
-            spawnFloat(p.x, p.y - 60, `护盾 +${g}`, '#72efdd', 16);
+            spawnFloat(p.x, p.y - 60, `护盾 +${g}`, '#72efdd', 17);
           }
         }
 
         if (eff.selfShieldPct) {
           const sh = Math.round(p.maxHp * eff.selfShieldPct);
           p.shield += sh;
-          spawnFloat(p.x, p.y - 52, `🛡️护盾 +${sh}`, '#72efdd', 20);
-          spawnBurst(p.x, p.y, '#72efdd', 14, 'ring');
+          spawnFloat(p.x, p.y - 52, `🛡️护盾 +${sh}`, '#72efdd', 21);
+          spawnBurst(p.x, p.y, '#72efdd', 18, 'ring');
         }
         if (eff.healPct) healPlayer(Math.round(p.maxHp * eff.healPct));
         if (eff.cleanse) {
@@ -554,26 +614,35 @@ window.Hakimi.Battle = (function () {
           p.statuses.bleed = 0;
           p.statuses.poison = 0;
           p.statuses.curse = 0;
-          spawnFloat(p.x, p.y - 78, '✨净化常规异常!', '#fff3b0', 16);
+          spawnFloat(p.x, p.y - 78, '✨净化常规异常!', '#fff3b0', 17);
         }
         if (eff.buff) {
           p.statuses[eff.buff.type] = Math.max(p.statuses[eff.buff.type] || 0, eff.buff.turns);
-          spawnFloat(p.x, p.y - 72, eff.buff.type === 'thorns' ? '🌵荆棘反伤!' : eff.buff.type === 'fury' ? '🔥狂暴!' : '💨身轻如燕!', '#95d5b2', 17);
+          spawnFloat(p.x, p.y - 72, eff.buff.type === 'thorns' ? '🌵荆棘反伤!' : eff.buff.type === 'fury' ? '🔥狂暴!' : '💨身轻如燕!', '#95d5b2', 18);
         }
         if (eff.summon) {
           const got = spawnMinions(eff.summon);
+          spawnVFX('war_horn', p.x, p.y, primaryTarget.x, primaryTarget.y, '#ffd166', 0.65);
           addLog(`🚩 施放【${sk.name}】，召唤了 ${got} 名铁盔侍从（当前 ${state.minions.length} 名）！`);
         }
         if (eff.reduceOtherCd && !isGear) {
           p.cooldowns = p.cooldowns.map((c, i) => (i === skillIdx ? c : Math.max(0, c - eff.reduceOtherCd)));
         }
         if (eff.aoeDefPulse) {
+          spawnVFX('shield_slam', p.x, p.y, primaryTarget.x, primaryTarget.y, '#72efdd', 0.65);
           for (const e of aliveEnemies()) dealPlayerDamage(e, { mult: 0.2, defToDmg: eff.aoeDefPulse });
         }
 
         if (eff.dmgMult) {
-          p.lunge = eff.aoe ? 42 : 74;
-          await wait(140);
+          // 2. 冲锋释放专属全屏级 2D 技能特效！
+          const vfxType = pickSkillVfx(sk, p.classId, isGear);
+          const vfxTx = eff.aoe ? 640 : primaryTarget.x;
+          const vfxTy = eff.aoe ? 250 : primaryTarget.y;
+          p.lungeTarget = eff.aoe ? 56 : 102;
+          p.weaponSwingTarget = 1.25;
+          spawnVFX(vfxType, p.x, p.y, vfxTx, vfxTy, isGear && sk.isArtifact ? '#ff9e00' : p.eyeColor, 0.78);
+          await wait(300);
+
           const targets = eff.aoe ? aliveEnemies() : [primaryTarget];
           const hits = eff.hits || 1;
           let totalDmg = 0;
@@ -585,7 +654,8 @@ window.Hakimi.Battle = (function () {
               let extra = 0;
               if (eff.detonateBurn && tEnemy.statuses.burn > 0 && h === 0) {
                 extra = eff.detonateBurn;
-                spawnFloat(tEnemy.x, tEnemy.y - 76, '🔥烈焰引爆!', '#ff9e00', 20);
+                spawnVFX('fire_blast', p.x, p.y, tEnemy.x, tEnemy.y, '#ff5400', 0.65);
+                spawnFloat(tEnemy.x, tEnemy.y - 78, '🔥烈焰引爆!', '#ff9e00', 22);
               }
               totalDmg += dealPlayerDamage(tEnemy, {
                 mult: perHit + extra,
@@ -602,29 +672,35 @@ window.Hakimi.Battle = (function () {
             }
             if (hits > 1 && h < hits - 1) {
               Audio[eff.sfx || 'pierce']();
-              await wait(100);
+              await wait(165);
             }
           }
-          p.lunge = 0;
+          await wait(290);
+          p.lungeTarget = 0;
+          p.weaponSwingTarget = 0;
           addLog(`✨ 施放【${sk.name}】，总计造成 ${totalDmg} 点伤害！`);
 
           if (eff.volleyMult && state.minions.length > 0 && aliveEnemies().length > 0) {
             for (const m of state.minions) {
               const tEnemy = ensureValidTarget();
               if (!tEnemy || tEnemy.hp <= 0) break;
-              await wait(100);
-              m.lunge = 50;
+              await wait(140);
+              m.lunge = 65;
               Audio.pierce();
               dealPlayerDamage(tEnemy, { mult: eff.volleyMult * (1 + (ps.minionDmgBonus || 0)), forceCrit: !!eff.forceCrit });
-              await wait(85);
+              await wait(150);
               m.lunge = 0;
             }
           }
+        } else {
+          await wait(360);
+          p.lungeTarget = 0;
+          p.weaponSwingTarget = 0;
         }
 
         if (ps.cdResetChance && Math.random() < ps.cdResetChance) {
           p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
-          spawnFloat(p.x, p.y - 88, '⚡瞬发祝福 CD-1', '#ffd166', 15);
+          spawnFloat(p.x, p.y - 88, '⚡瞬发祝福 CD-1', '#ffd166', 16);
         }
       }
 
@@ -632,14 +708,14 @@ window.Hakimi.Battle = (function () {
 
       // 指挥官回合末侍从自动追击
       if (p.classId === 'commander' && state.minions.length > 0 && aliveEnemies().length > 0) {
-        await wait(150);
+        await wait(220);
         for (const m of state.minions) {
           const tEnemy = ensureValidTarget();
           if (!tEnemy || tEnemy.hp <= 0) break;
-          m.lunge = 38;
+          m.lunge = 48;
           Audio.slash();
           dealPlayerDamage(tEnemy, { mult: 0.44 * (1 + (ps.minionDmgBonus || 0)) });
-          await wait(85);
+          await wait(160);
           m.lunge = 0;
         }
       }
@@ -655,7 +731,7 @@ window.Hakimi.Battle = (function () {
       if (ps.autoSummon && p.classId === 'commander') spawnMinions(1);
 
       if (checkVictory()) return;
-      await wait(220);
+      await wait(360);
       await executeEnemyTurn();
     }
 
@@ -878,8 +954,25 @@ window.Hakimi.Battle = (function () {
     async function performEnemyAttack(e, baseVal, kind) {
       const p = state.player;
       const ps = p.passive;
-      e.lunge = -60;
-      await wait(135);
+      // 敌方大招/Boss 重击也带清晰的蓄力前摇与招式名横幅！
+      if (e.isBoss || kind === 'heavy' || kind === 'ultimate' || kind === 'demon_hex' || kind === 'vamp_bite') {
+        e.castCharge = 1.0;
+        e.lungeTarget = 16;
+        e.weaponSwingTarget = -0.6;
+        if (e.isBoss || kind === 'ultimate') {
+          showBanner(`⚠️ ${e.name} · ${e.nextIntent ? e.nextIntent.label : '重击'}！`, '#ff4d6d', false, true);
+        }
+        await wait(260);
+        e.castCharge = 0;
+      }
+      e.lungeTarget = -78;
+      e.weaponSwingTarget = 1.05;
+      if (kind === 'heavy' || kind === 'ultimate') {
+        spawnVFX('heavy_cleave', e.x, e.y, p.x, p.y, '#ff4d6d', 0.56);
+      } else if (kind === 'demon_hex') {
+        spawnVFX('fire_blast', e.x, e.y, p.x, p.y, '#ff5400', 0.58);
+      }
+      await wait(240);
 
       const dodgeChance = Math.min(72, p.dodge + (ps.dodgeBonus || 0) + (p.statuses.evade > 0 ? 32 : 0));
       if (Math.random() * 100 < dodgeChance) {
@@ -977,7 +1070,9 @@ window.Hakimi.Battle = (function () {
       if (p.hp <= 0) {
         tryRevivePlayer();
       }
-      e.lunge = 0;
+      await wait(220);
+      e.lungeTarget = 0;
+      e.weaponSwingTarget = 0;
     }
 
     function tryRevivePlayer() {
@@ -1070,7 +1165,17 @@ window.Hakimi.Battle = (function () {
       lastTs = ts;
       elapsed += dt;
 
-      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 3.6);
+      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 3.2);
+      if (state.screenDim > 0) state.screenDim = Math.max(0, state.screenDim - dt * 1.45);
+      if (state.skillBanner && state.skillBanner.life > 0) {
+        state.skillBanner.life -= dt;
+        if (state.skillBanner.life <= 0) state.skillBanner = null;
+      }
+
+      // 平滑插值冲锋与武器挥砍（彻底告别生硬瞬移！）
+      const lerpFactor = Math.min(1, dt * 14);
+      state.player.lunge += ((state.player.lungeTarget || 0) - state.player.lunge) * lerpFactor;
+      state.player.weaponSwing += ((state.player.weaponSwingTarget || 0) - state.player.weaponSwing) * lerpFactor;
       if (state.player.hitFlash > 0) state.player.hitFlash = Math.max(0, state.player.hitFlash - dt);
       if (state.player.exprTimer > 0) {
         state.player.exprTimer -= dt;
@@ -1080,15 +1185,17 @@ window.Hakimi.Battle = (function () {
       }
 
       state.enemies.forEach((e) => {
+        e.lunge += ((e.lungeTarget || 0) - e.lunge) * lerpFactor;
+        e.weaponSwing += ((e.weaponSwingTarget || 0) - e.weaponSwing) * lerpFactor;
         if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
         if (e.exprTimer > 0) {
           e.exprTimer -= dt;
           if (e.exprTimer <= 0 && e.hp > 0) e.expr = 'normal';
         }
-        if (e.hp <= 0 && e.deadAlpha > 0) e.deadAlpha = Math.max(0, e.deadAlpha - dt * 2.2);
+        if (e.hp <= 0 && e.deadAlpha > 0) e.deadAlpha = Math.max(0, e.deadAlpha - dt * 1.8);
       });
 
-      [state.particles, state.floats, state.beams, state.lootBeams].forEach((arr) => {
+      [state.particles, state.floats, state.beams, state.vfx, state.lootBeams].forEach((arr) => {
         for (let i = arr.length - 1; i >= 0; i--) {
           const item = arr[i];
           if (item.vx !== undefined) item.x += item.vx * dt;

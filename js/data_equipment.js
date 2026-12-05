@@ -362,32 +362,109 @@ window.Hakimi.ARTIFACTS = [
 ];
 
 // =====================================================================
-// 24 种独立饰品（佩戴数量无上限 ∞！爆出即永久叠加生效，不占5个基础槽）
+// 36 款独特「独立装备」（非套装散件，覆盖全部 6 品质 × 5 基础槽，单件强度出众或带奇特词条！）
+// =====================================================================
+window.Hakimi.UNIQUE_GEAR = [
+  // 黑铁独立装 (6)
+  { rarity: 'iron', slot: 'weapon', name: '碎岩重铁刃', stats: { atk: 15, crit: 5 }, tag: '独立·高攻散件' },
+  { rarity: 'iron', slot: 'helmet', name: '铁匠旧钢盔', stats: { hp: 46, def: 6 }, tag: '独立·厚重散件' },
+  { rarity: 'iron', slot: 'armor', name: '破损锁子胸甲', stats: { hp: 62, def: 7 }, tag: '独立·铁甲散件' },
+  { rarity: 'iron', slot: 'pants', name: '猎户厚皮护腿', stats: { hp: 42, dodge: 5, atk: 5 }, tag: '独立·轻盈散件' },
+  { rarity: 'iron', slot: 'boots', name: '行军铁钉战靴', stats: { hp: 36, crit: 5, dodge: 4 }, tag: '独立·行军散件' },
+  { rarity: 'iron', slot: 'weapon', name: '双刃短战斧', stats: { atk: 14, crit: 8 }, tag: '独立·暴击散件' },
+
+  // 青铜独立装 (6)
+  { rarity: 'bronze', slot: 'weapon', name: '古铜破甲长戟', stats: { atk: 24, crit: 8 }, tag: '独立·破甲散件', skills: [{ id: 'uq_b_1', type: 'passive', name: '破甲刃口', desc: '【独立特技】攻击额外无视 18% 防御。', passive: { armorPen: 0.18 } }] },
+  { rarity: 'bronze', slot: 'helmet', name: '角斗士青铜面甲', stats: { hp: 78, def: 9, crit: 4 }, tag: '独立·斗士散件' },
+  { rarity: 'bronze', slot: 'armor', name: '蜥蜴皮铜鳞甲', stats: { hp: 102, def: 11, dodge: 4 }, tag: '独立·鳞甲散件' },
+  { rarity: 'bronze', slot: 'pants', name: '铜环骑士马裤', stats: { hp: 72, atk: 10, def: 6 }, tag: '独立·骑战散件' },
+  { rarity: 'bronze', slot: 'boots', name: '疾行风羽铜靴', stats: { hp: 58, dodge: 9, crit: 5 }, tag: '独立·疾风散件' },
+  { rarity: 'bronze', slot: 'weapon', name: '嗜血铜齿刀', stats: { atk: 22, hp: 30 }, tag: '独立·吸血散件', skills: [{ id: 'uq_b_2', type: 'passive', name: '铜齿饮血', desc: '【独立特技】全攻击附带 8% 吸血。', passive: { lifesteal: 0.08 } }] },
+
+  // 白银独立装 (6)
+  { rarity: 'silver', slot: 'weapon', name: '银狐细刺剑', stats: { atk: 38, crit: 15, dodge: 6 }, tag: '独立·高爆刺剑', skills: [{ id: 'uq_s_1', type: 'passive', name: '弱点刺击', desc: '【独立特技】暴击伤害 +28%。', passive: { critMultBonus: 0.28 } }] },
+  { rarity: 'silver', slot: 'helmet', name: '教堂银翼护面盔', stats: { hp: 130, def: 15 }, tag: '独立·圣银散件', skills: [{ id: 'uq_s_2', type: 'passive', name: '圣银庇护', desc: '【独立特技】每回合自动回 5% 生命。', passive: { turnRegenPct: 0.05 } }] },
+  { rarity: 'silver', slot: 'armor', name: '镜面反光银铠', stats: { hp: 165, def: 19 }, tag: '独立·反伤银甲', skills: [{ id: 'uq_s_3', type: 'passive', name: '银镜折射', desc: '【独立特技】常驻反弹 30% 所受伤害。', passive: { permanentThorns: 0.3 } }] },
+  { rarity: 'silver', slot: 'pants', name: '秘银流光腿甲', stats: { hp: 115, atk: 16, dodge: 8 }, tag: '独立·秘银散件' },
+  { rarity: 'silver', slot: 'boots', name: '月影踏风银靴', stats: { hp: 96, dodge: 13, crit: 8 }, tag: '独立·闪避散件', skills: [{ id: 'uq_s_4', type: 'passive', name: '月影反刺', desc: '【独立特技】闪避成功反击 75% 伤害。', passive: { dodgeCounter: 0.75 } }] },
+  { rarity: 'silver', slot: 'weapon', name: '驱魔白银战锤', stats: { atk: 42, hp: 55, def: 6 }, tag: '独立·驱魔散件' },
+
+  // 黄金独立装 (6，黄金及以上必带 1 强技！)
+  { rarity: 'gold', slot: 'weapon', name: '太阳王鎏金巨斧', stats: { atk: 64, crit: 16, hp: 70 }, tag: '独立·黄金名器', skills: [{ id: 'uq_g_1', type: 'active', name: '烈阳裂地斩', icon: '🪓', cd: 3, desc: '【独立主动】全体 205% 烈焰重劈 + 3 回合灼烧！', effect: { dmgMult: 2.05, aoe: true, dot: { type: 'burn', turns: 3, mult: 0.5 }, vfx: 'heavy_cleave', sfx: 'heavyHit' } }] },
+  { rarity: 'gold', slot: 'helmet', name: '狮鹫将军金羽盔', stats: { hp: 210, def: 24, atk: 20 }, tag: '独立·统帅金盔', skills: [{ id: 'uq_g_2', type: 'passive', name: '狮鹫威压', desc: '【独立被动】每回合自动获 14% 护盾，全伤 +12%。', passive: { turnShieldPct: 0.14, allDmgBonus: 0.12 } }] },
+  { rarity: 'gold', slot: 'armor', name: '龙骨镀金板甲', stats: { hp: 280, def: 30 }, tag: '独立·重装金甲', skills: [{ id: 'uq_g_3', type: 'passive', name: '龙骨压迫', desc: '【独立被动】攻击附加 9% 最大生命真伤！', passive: { hpToDmgPct: 0.09 } }] },
+  { rarity: 'gold', slot: 'pants', name: '皇室狂战金护腿', stats: { hp: 185, atk: 28, crit: 12 }, tag: '独立·狂战腿甲', skills: [{ id: 'uq_g_4', type: 'passive', name: '血战狂气', desc: '【独立被动】全伤 14% 吸血，暴伤 +30%。', passive: { lifesteal: 0.14, critMultBonus: 0.3 } }] },
+  { rarity: 'gold', slot: 'boots', name: '黄金雷翼战靴', stats: { hp: 155, atk: 24, dodge: 14, crit: 10 }, tag: '独立·雷翼金靴', skills: [{ id: 'uq_g_5', type: 'active', name: '雷霆瞬步突', icon: '⚡', cd: 3, desc: '【独立主动】235% 必爆穿刺突击 + 2 回合高闪避！', effect: { dmgMult: 2.35, forceCrit: true, buff: { type: 'evade', turns: 2 }, vfx: 'spear_flurry', sfx: 'pierce' } }] },
+  { rarity: 'gold', slot: 'weapon', name: '圣女祝福法杖剑', stats: { atk: 58, hp: 110, def: 12 }, tag: '独立·圣光名剑', skills: [{ id: 'uq_g_6', type: 'active', name: '圣耀天光柱', icon: '☀️', cd: 3, desc: '【独立主动】220% 神圣光柱打击 + 回血 24%！', effect: { dmgMult: 2.2, healPct: 0.24, armorPen: 0.4, vfx: 'holy_smite', sfx: 'heal' } }] },
+
+  // 钻石独立装 (6)
+  { rarity: 'diamond', slot: 'weapon', name: '冰霜女王晶钻大剑', stats: { atk: 96, crit: 20, hp: 120 }, tag: '独立·极寒名剑', skills: [{ id: 'uq_d_1', type: 'active', name: '凛冬晶爆破', icon: '❄️', cd: 3, desc: '【独立主动】全体 230% 冰霜重创 + 85% 冻结！', effect: { dmgMult: 2.3, aoe: true, armorPen: 0.45, stunChance: 0.85, stunType: 'freeze', vfx: 'frost_nova', sfx: 'magic' } }] },
+  { rarity: 'diamond', slot: 'helmet', name: '深海蓝钻统御盔', stats: { hp: 315, def: 34, atk: 34 }, tag: '独立·统御钻盔', skills: [{ id: 'uq_d_2', type: 'passive', name: '深海定力', desc: '【独立被动】全技能冷却 -1 回合！', passive: { cdReduce: 1 } }] },
+  { rarity: 'diamond', slot: 'armor', name: '永固钻石壁垒铠', stats: { hp: 410, def: 44 }, tag: '独立·绝壁钻铠', skills: [{ id: 'uq_d_3', type: 'passive', name: '钻壁反震', desc: '【独立被动】每回合获 20% 护盾 + 常驻 50% 反伤！', passive: { turnShieldPct: 0.2, permanentThorns: 0.5 } }] },
+  { rarity: 'diamond', slot: 'pants', name: '苍雷裂空钻腿甲', stats: { hp: 270, atk: 44, crit: 18 }, tag: '独立·裂空腿甲', skills: [{ id: 'uq_d_4', type: 'passive', name: '苍雷贯甲', desc: '【独立被动】全攻击无视 50% 防御，全伤 +18%。', passive: { armorPen: 0.5, allDmgBonus: 0.18 } }] },
+  { rarity: 'diamond', slot: 'boots', name: '魅影晶钻长靴', stats: { hp: 240, atk: 38, dodge: 20, crit: 16 }, tag: '独立·魅影钻靴', skills: [{ id: 'uq_d_5', type: 'passive', name: '魅影反杀', desc: '【独立被动】闪避反击 125% 必爆伤害 + 15% 吸血！', passive: { dodgeCounter: 1.25, lifesteal: 0.15 } }] },
+  { rarity: 'diamond', slot: 'weapon', name: '血狱红钻镰刀', stats: { atk: 102, crit: 22 }, tag: '独立·嗜血魔镰', skills: [{ id: 'uq_d_6', type: 'active', name: '血狱收割风暴', icon: '🩸', cd: 3, desc: '【独立主动】全体 225% 伤 + 50% 吸血 + 重流血！', effect: { dmgMult: 2.25, aoe: true, lifesteal: 0.5, dot: { type: 'bleed', turns: 3, mult: 0.6 }, vfx: 'whirlwind', sfx: 'blood' } }] },
+
+  // 星辰独立装 (6)
+  { rarity: 'star', slot: 'weapon', name: '银河断界星辰巨刃', stats: { atk: 148, crit: 28, hp: 200 }, tag: '独立·星辰绝刃', skills: [{ id: 'uq_st_1', type: 'active', name: '银河一刀断', icon: '🌌', cd: 3, desc: '【独立主动】必爆 355% 无视防盾重斩 + 全体余波！', effect: { dmgMult: 3.55, armorPen: 1.0, ignoreShield: true, forceCrit: true, vfx: 'heavy_cleave', sfx: 'heavyHit' } }] },
+  { rarity: 'star', slot: 'helmet', name: '星界先知王冠盔', stats: { hp: 460, def: 48, atk: 58, crit: 18 }, tag: '独立·星界王盔', skills: [{ id: 'uq_st_2', type: 'passive', name: '先知预言', desc: '【独立被动】致命伤复活 + 释放技能 40% 清冷却！', passive: { cheatDeath: true, cdResetChance: 0.4 } }] },
+  { rarity: 'star', slot: 'armor', name: '黑洞引力星辰铠', stats: { hp: 590, def: 60, atk: 44 }, tag: '独立·引力星铠', skills: [{ id: 'uq_st_3', type: 'passive', name: '引力坍缩', desc: '【独立被动】攻击附加 16% 生命真伤 + 每回合 24% 护盾！', passive: { hpToDmgPct: 0.16, turnShieldPct: 0.24 } }] },
+  { rarity: 'star', slot: 'pants', name: '彗星疾驰星腿甲', stats: { hp: 390, atk: 68, crit: 24, dodge: 18 }, tag: '独立·彗星腿甲', skills: [{ id: 'uq_st_4', type: 'passive', name: '彗星连击', desc: '【独立被动】全技能冷却 -1，暴伤 +60%！', passive: { cdReduce: 1, critMultBonus: 0.6 } }] },
+  { rarity: 'star', slot: 'boots', name: '超新星破空战靴', stats: { hp: 360, atk: 64, dodge: 24, crit: 22 }, tag: '独立·超新星靴', skills: [{ id: 'uq_st_5', type: 'active', name: '超新星陨灭', icon: '☄️', cd: 3, desc: '【独立主动】5 段星陨轰击全体共 310% 无视 65% 防御！', effect: { dmgMult: 3.1, hits: 5, aoe: true, armorPen: 0.65, vfx: 'meteor_rain', sfx: 'magic' } }] },
+  { rarity: 'star', slot: 'weapon', name: '宿命终结星矛', stats: { atk: 156, crit: 32, dodge: 12 }, tag: '独立·宿命星矛', skills: [{ id: 'uq_st_6', type: 'active', name: '宿命七连贯穿', icon: '🔱', cd: 3, desc: '【独立主动】7 连枪芒共 365% 无视 100% 防御！', effect: { dmgMult: 3.65, hits: 7, armorPen: 1.0, forceCrit: true, vfx: 'spear_flurry', sfx: 'pierce' } }] },
+];
+
+// =====================================================================
+// 40 种独立饰品（佩戴数量无上限 ∞！爆出即永久叠加生效，不占5个基础槽）
 // =====================================================================
 window.Hakimi.ACCESSORY_TEMPLATES = [
   { name: '虫母獠牙挂坠', icon: '🦷', stat: { atk: 5 }, desc: '攻击' },
   { name: '甲壳幸运护符', icon: '🕷️', stat: { hp: 24 }, desc: '生命' },
   { name: '酸液结晶指环', icon: '💍', stat: { crit: 2 }, desc: '暴击' },
+  { name: '工蜂琥珀坠饰', icon: '🟠', stat: { hp: 18, atk: 4 }, desc: '攻血' },
+  { name: '螳螂锋刃耳骨夹', icon: '🗡️', stat: { atk: 6, crit: 2 }, desc: '锋锐' },
+  { name: '虫巢女王蜜蜡印', icon: '🍯', stat: { hp: 32, def: 2 }, desc: '厚壳' },
   { name: '幽灵灯笼吊坠', icon: '🏮', stat: { dodge: 2 }, desc: '闪避' },
   { name: '亡灵银十字章', icon: '✝️', stat: { def: 3 }, desc: '防御' },
-  { name: '魂火耳坠', icon: '🔮', stat: { atk: 6, hp: 15 }, desc: '攻血' },
-  { name: '深渊魔眼护符', icon: '👁️', stat: { atk: 7, crit: 2 }, desc: '攻暴' },
-  { name: '虚空碎片徽章', icon: '💠', stat: { hp: 28, def: 3 }, desc: '血防' },
+  { name: '魂火耳坠', icon: '🔮', stat: { atk: 6, hp: 16 }, desc: '魂火' },
+  { name: '古墓守夜人怀表', icon: '⏱️', stat: { dodge: 2, crit: 2 }, desc: '灵巧' },
+  { name: '哭嚎女妖泪晶', icon: '💧', stat: { skillDmg: 0.03 }, desc: '技伤' },
+  { name: '冥河摆渡人铜币', icon: '🪙', stat: { hp: 28, dodge: 2 }, desc: '冥币' },
+  { name: '深渊魔眼护符', icon: '👁️', stat: { atk: 7, crit: 2 }, desc: '魔眼' },
+  { name: '虚空碎片徽章', icon: '💠', stat: { hp: 28, def: 3 }, desc: '虚空' },
+  { name: '触须暗纹指环', icon: '🌀', stat: { atk: 5, skillDmg: 0.03 }, desc: '秘术' },
+  { name: '裂隙黑曜吊坠', icon: '🖤', stat: { def: 4, hp: 22 }, desc: '黑曜' },
+  { name: '不可名状符石', icon: '🪨', stat: { atk: 8, hp: 18 }, desc: '古神' },
+  { name: '蚀骨青铜铃铛', icon: '🔔', stat: { crit: 3, atk: 4 }, desc: '铃音' },
   { name: '血月红宝石戒', icon: '♦️', stat: { atk: 6, lifesteal: 0.02 }, desc: '吸血' },
   { name: '恶魔之角胸针', icon: '😈', stat: { atk: 8, crit: 2 }, desc: '狂攻' },
-  { name: '骑士团金狮印', icon: '🦁', stat: { hp: 30, atk: 5 }, desc: '全能' },
-  { name: '星辰沙漏挂坠', icon: '⌛', stat: { crit: 3, dodge: 2 }, desc: '敏暴' },
-  { name: '神圣橄榄枝徽', icon: '🌿', stat: { hp: 35, def: 2 }, desc: '厚甲' },
-  { name: '霜龙鳞片符石', icon: '❄️', stat: { def: 4, startShield: 22 }, desc: '冰盾' },
-  { name: '烈阳余烬指环', icon: '🔥', stat: { atk: 7, skillDmg: 0.03 }, desc: '炎伤' },
+  { name: '血族伯爵家族印', icon: '🦇', stat: { hp: 24, lifesteal: 0.025 }, desc: '血印' },
+  { name: '炼狱硫磺护身符', icon: '🔥', stat: { atk: 7, skillDmg: 0.03 }, desc: '炼狱' },
+  { name: '猩红圣杯小挂饰', icon: '🍷', stat: { hp: 30, lifesteal: 0.02 }, desc: '血杯' },
+  { name: '魅魔契约红丝带', icon: '🎀', stat: { crit: 3, dodge: 2 }, desc: '魅影' },
+  { name: '骑士团金狮印', icon: '🦁', stat: { hp: 30, atk: 5 }, desc: '狮心' },
+  { name: '星辰沙漏挂坠', icon: '⌛', stat: { crit: 3, dodge: 2 }, desc: '时沙' },
+  { name: '神圣橄榄枝徽', icon: '🌿', stat: { hp: 35, def: 2 }, desc: '神恩' },
+  { name: '霜龙鳞片符石', icon: '❄️', stat: { def: 4, startShield: 24 }, desc: '冰盾' },
+  { name: '烈阳余烬指环', icon: '☀️', stat: { atk: 7, skillDmg: 0.03 }, desc: '烈阳' },
   { name: '王者圣杯吊坠', icon: '🏆', stat: { hp: 26, atk: 6, def: 2 }, desc: '王威' },
+  { name: '圆桌骑士誓言戒', icon: '🛡️', stat: { def: 4, startShield: 28 }, desc: '誓言' },
+  { name: '白鹰王国羽饰章', icon: '🦅', stat: { dodge: 3, atk: 5 }, desc: '鹰翼' },
+  { name: '远征军战鼓吊坠', icon: '🥁', stat: { atk: 7, hp: 20 }, desc: '士气' },
+  { name: '圣殿骑士蜡封章', icon: '📜', stat: { def: 3, skillDmg: 0.035 }, desc: '圣谕' },
+  { name: '龙血琥珀颈饰', icon: '🐉', stat: { hp: 36, atk: 6 }, desc: '龙血' },
+  { name: '星陨碎片耳坠', icon: '🌟', stat: { atk: 8, crit: 3 }, desc: '星陨' },
+  { name: '北境雪狼狼牙坠', icon: '🐺', stat: { crit: 3, atk: 6 }, desc: '狼牙' },
+  { name: '铁十字勇气勋章', icon: '🎖️', stat: { hp: 25, def: 4 }, desc: '勇气' },
+  { name: '玫瑰骑士银胸针', icon: '🌹', stat: { lifesteal: 0.025, crit: 2 }, desc: '玫瑰' },
+  { name: '破晓晨星徽记', icon: '✨', stat: { hp: 28, atk: 6, crit: 2 }, desc: '破晓' },
 ];
 
 // =====================================================================
 // 装备 & 饰品随机爆率生成器（支持 6 品质梯度概率 + 极小概率突变神器！）
 // =====================================================================
 window.Hakimi.Loot = (function () {
-  const { RARITIES, EQUIP_SLOTS, EQUIP_SETS, EQUIP_SKILLS, ARTIFACTS, ACCESSORY_TEMPLATES } = window.Hakimi;
+  const { RARITIES, EQUIP_SLOTS, EQUIP_SETS, EQUIP_SKILLS, ARTIFACTS, UNIQUE_GEAR, ACCESSORY_TEMPLATES } = window.Hakimi;
 
   let uidCounter = Date.now();
   function nextUid() {
@@ -444,6 +521,32 @@ window.Hakimi.Loot = (function () {
         stats: Object.assign({}, tpl.stats),
         skills: tpl.skills.map((s) => Object.assign({}, s)),
         sell: RARITIES.artifact.sell,
+      };
+    }
+
+    // 38% 概率爆出「独特独立散件装备」（单件强力特技），62% 概率爆出「18大同系列同品质套装」！
+    const uniquePool = (UNIQUE_GEAR || []).filter((u) => u.rarity === rarityId);
+    if (uniquePool.length > 0 && Math.random() < 0.38) {
+      const tpl = uniquePool[Math.floor(Math.random() * uniquePool.length)];
+      const rObj = RARITIES[rarityId];
+      const chScale = 1 + chapterIdx * 0.22;
+      const scaledStats = {};
+      Object.entries(tpl.stats).forEach(([k, v]) => {
+        scaledStats[k] = k === 'crit' || k === 'dodge' ? v : Math.round(v * chScale);
+      });
+      return {
+        uid: nextUid(),
+        kind: 'gear',
+        rarity: rarityId,
+        isArtifact: false,
+        isUnique: true,
+        slot: tpl.slot,
+        setId: null,
+        setName: tpl.tag || '独立散件名器',
+        name: tpl.name,
+        stats: scaledStats,
+        skills: (tpl.skills || []).map((s) => Object.assign({}, s)),
+        sell: Math.round(rObj.sell * 1.25 * (1 + chapterIdx * 0.2)),
       };
     }
 
@@ -526,14 +629,14 @@ window.Hakimi.Loot = (function () {
     };
   }
 
-  // 击败一只敌人结算掉落（必掉 1 件基础装，Boss 掉 2 件！+ 32% / Boss 75% 概率额外爆无上限饰品！）
+  // 击败一只敌人结算掉落（必掉 1 件基础装/独立名器，Boss 掉 2 件！+ 48% / Boss 90% 概率额外爆无上限饰品！）
   function rollDropsForEnemy(chapterIdx, isBoss) {
     const drops = [];
     drops.push(rollBaseItem(chapterIdx, isBoss));
     if (isBoss) {
       drops.push(rollBaseItem(chapterIdx, true));
     }
-    const accChance = isBoss ? 0.78 : 0.32;
+    const accChance = isBoss ? 0.9 : 0.48;
     if (Math.random() < accChance) {
       drops.push(rollAccessory(chapterIdx, isBoss));
     }

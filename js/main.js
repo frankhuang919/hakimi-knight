@@ -309,7 +309,7 @@ window.Hakimi.App = (function () {
       currentStage: 0,
       maxUnlockedStage: 0,
       pendingAscensionDepth: null,
-      battleSpeed: 1.5,
+      battleSpeed: 1,
       startedAt: Date.now(),
       completed: false,
     };
