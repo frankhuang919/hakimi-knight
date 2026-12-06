@@ -305,17 +305,25 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗：3A 暗黑神炉与炼金药柜 ==================== -->
+  <!-- ==================== 弹窗：3A 暗黑神炉 2.0（锻造药柜 / +10 淬炼强化 / 套装定向重铸） ==================== -->
   <div id="modal-shop" class="modal hidden">
-    <div class="modal-card modal-lg aaa-panel">
+    <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
-        <h2>⚒️ 暗黑神炉 · 圣物锻造 & 炼金药柜</h2>
+        <h2>⚒️ 暗黑神炉 2.0 · 圣物锻造 / +10 淬炼 / 套装重铸</h2>
         <div class="modal-head-right">
-          <span id="shop-gold" class="gold-counter">💰 当前金币：0</span>
+          <span id="shop-gold" class="gold-counter">💰 0</span>
+          <span id="shop-dust" class="dust-counter">✨ 粉尘 0</span>
           <button class="btn btn-outline btn-sm" data-close-modal="modal-shop">返回战场 ✕</button>
         </div>
       </div>
-      <div class="shop-aaa-layout">
+      <div class="shop-tabs">
+        <button id="tab-shop-forge" class="btn btn-gold btn-sm">🔥 圣物锻造 & 药柜</button>
+        <button id="tab-shop-enhance" class="btn btn-outline btn-sm">⚡ 装备淬炼 (+1~+10)</button>
+        <button id="tab-shop-reforge" class="btn btn-outline btn-sm">♻️ 套装定向重铸（终结4缺1）</button>
+      </div>
+
+      <!-- 页签1：圣物锻造与炼金药柜 -->
+      <div id="shop-pane-forge" class="shop-aaa-layout">
         <div>
           <div class="pane-label">🔥 铁匠神炉祭坛（金币锻造套装 / 独立名器 / 突变神器）</div>
           <div id="shop-forge-list" class="forge-altar-grid"></div>
@@ -325,6 +333,41 @@
           <div class="pane-label">🧪 炼金药水陈列柜（战斗即时饮用，不占回合）</div>
           <div id="shop-potion-list" class="apothecary-grid"></div>
         </div>
+      </div>
+
+      <!-- 页签2：装备 +1 ~ +10 零碎装淬炼强化 -->
+      <div id="shop-pane-enhance" class="hidden">
+        <div class="pane-label">⚡ 消耗金币 + 星魂粉尘强化当前穿戴装备（100% 成功绝不碎装 · 每级全属性 +12% · +5/+10 解锁战场辉光！）</div>
+        <div id="shop-enhance-grid" class="enhance-grid"></div>
+        <div id="enhance-result-box" class="forge-result-box"></div>
+      </div>
+
+      <!-- 页签3：套装同品质定向部位重铸 -->
+      <div id="shop-pane-reforge" class="hidden">
+        <div class="pane-label">♻️ 选中行囊里多余的【套装装备】，100% 保留原系列与品质，直接定向重铸成缺失部位（完整保留强化等级！）</div>
+        <div class="reforge-layout">
+          <div id="reforge-bag-list" class="reforge-bag-list"></div>
+          <div id="reforge-workbench" class="reforge-workbench"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：3A 篝火营地与暗黑肉鸽奇遇 ==================== -->
+  <div id="modal-event" class="modal hidden">
+    <div class="modal-card modal-lg aaa-panel event-modal">
+      <div class="event-header">
+        <div id="event-icon" class="event-orb">🔥</div>
+        <div>
+          <div id="event-kicker" class="event-kicker">DARK ENCOUNTER</div>
+          <h2 id="event-title">暗黑奇遇</h2>
+        </div>
+      </div>
+      <p id="event-story" class="event-story"></p>
+      <div id="event-choices" class="event-choices"></div>
+      <div id="event-outcome" class="event-outcome hidden"></div>
+      <div id="event-footer" class="modal-actions hidden">
+        <button id="btn-event-continue" class="btn btn-gold">⚔️ 继续远征下一关</button>
       </div>
     </div>
   </div>
@@ -375,6 +418,7 @@
   <script src="js/data_classes.js"></script>
   <script src="js/data_equipment.js"></script>
   <script src="js/data_stages.js"></script>
+  <script src="js/data_events.js"></script>
   <script src="js/item_icons.js"></script>
   <script src="js/renderer_bg.js"></script>
   <script src="js/renderer_units.js"></script>

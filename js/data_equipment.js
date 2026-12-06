@@ -3,13 +3,13 @@ window.Hakimi = window.Hakimi || {};
 
 // 6个基础品质 + 突变神器品质
 window.Hakimi.RARITIES = {
-  iron: { id: 'iron', name: '黑铁', rank: 1, color: '#9ca3af', bg: '#1e1f26', glow: 'rgba(156,163,175,0.35)', mult: 1.0, sell: 12 },
-  bronze: { id: 'bronze', name: '青铜', rank: 2, color: '#d98c4a', bg: '#251d17', glow: 'rgba(217,140,74,0.42)', mult: 1.55, sell: 24 },
-  silver: { id: 'silver', name: '白银', rank: 3, color: '#e2e8f0', bg: '#1d2430', glow: 'rgba(226,232,240,0.5)', mult: 2.3, sell: 46 },
-  gold: { id: 'gold', name: '黄金', rank: 4, color: '#ffd166', bg: '#2b2212', glow: 'rgba(255,209,102,0.65)', mult: 3.3, sell: 85 },
-  diamond: { id: 'diamond', name: '钻石', rank: 5, color: '#48cae4', bg: '#102630', glow: 'rgba(72,202,228,0.72)', mult: 4.7, sell: 150 },
-  star: { id: 'star', name: '星辰', rank: 6, color: '#c77dff', bg: '#241236', glow: 'rgba(199,125,255,0.82)', mult: 6.6, sell: 260 },
-  artifact: { id: 'artifact', name: '神器', rank: 7, color: '#ff9e00', bg: '#2d1118', glow: 'rgba(255,158,0,0.95)', mult: 9.8, sell: 500 },
+  iron: { id: 'iron', name: '黑铁', rank: 1, color: '#9ca3af', bg: '#1e1f26', glow: 'rgba(156,163,175,0.35)', mult: 1.0, sell: 12, dust: 12 },
+  bronze: { id: 'bronze', name: '青铜', rank: 2, color: '#d98c4a', bg: '#251d17', glow: 'rgba(217,140,74,0.42)', mult: 1.55, sell: 24, dust: 24 },
+  silver: { id: 'silver', name: '白银', rank: 3, color: '#e2e8f0', bg: '#1d2430', glow: 'rgba(226,232,240,0.5)', mult: 2.3, sell: 46, dust: 45 },
+  gold: { id: 'gold', name: '黄金', rank: 4, color: '#ffd166', bg: '#2b2212', glow: 'rgba(255,209,102,0.65)', mult: 3.3, sell: 85, dust: 85 },
+  diamond: { id: 'diamond', name: '钻石', rank: 5, color: '#48cae4', bg: '#102630', glow: 'rgba(72,202,228,0.72)', mult: 4.7, sell: 150, dust: 150 },
+  star: { id: 'star', name: '星辰', rank: 6, color: '#c77dff', bg: '#241236', glow: 'rgba(199,125,255,0.82)', mult: 6.6, sell: 260, dust: 250 },
+  artifact: { id: 'artifact', name: '神器', rank: 7, color: '#ff9e00', bg: '#2d1118', glow: 'rgba(255,158,0,0.95)', mult: 9.8, sell: 500, dust: 420 },
 };
 
 // 5 个基础装备槽
@@ -652,12 +652,15 @@ window.Hakimi.Loot = (function () {
     };
   }
 
-  // 击败一只敌人结算掉落（必掉 1 件基础装/独立名器，Boss 掉 2 件！+ 48% / Boss 90% 概率额外爆无上限饰品！）
-  function rollDropsForEnemy(chapterIdx, isBoss) {
+  // 击败一只敌人结算掉落（支持血祭坛掉率倍增 Buff！）
+  function rollDropsForEnemy(chapterIdx, isBoss, dropBuff) {
     const drops = [];
     drops.push(rollBaseItem(chapterIdx, isBoss));
     if (isBoss) {
       drops.push(rollBaseItem(chapterIdx, true));
+    }
+    if (dropBuff && dropBuff.extraGoldItem) {
+      drops.push(rollGuaranteedHighItem(chapterIdx, 4, dropBuff.artMult || 3));
     }
     const accChance = isBoss ? 0.9 : 0.48;
     if (Math.random() < accChance) {
@@ -666,9 +669,146 @@ window.Hakimi.Loot = (function () {
     return drops;
   }
 
+  // 保底高品质掉落（用于暗黑奇遇：堕落血祭坛 / 诅咒宝箱 / 深渊低语者等）
+  function rollGuaranteedHighItem(chapterIdx, minRank, artMult) {
+    const artChance = (0.04 + chapterIdx * 0.015) * (artMult || 1);
+    if (Math.random() < artChance) {
+      const tpl = ARTIFACTS[Math.floor(Math.random() * ARTIFACTS.length)];
+      return {
+        uid: nextUid(), kind: 'gear', rarity: 'artifact', isArtifact: true, slot: tpl.slot,
+        setId: '__wildcard__', setName: '神话突变 · 百搭套装+1', name: tpl.name,
+        stats: Object.assign({}, tpl.stats), skills: tpl.skills.map((s) => Object.assign({}, s)),
+        sell: RARITIES.artifact.sell, enhance: 0,
+      };
+    }
+    const order = ['iron', 'bronze', 'silver', 'gold', 'diamond', 'star'];
+    const pool = order.slice(Math.max(0, (minRank || 3) - 1));
+    const rarityId = pool[Math.min(pool.length - 1, Math.floor(Math.random() * Math.min(pool.length, 2)))];
+    return buildSetPiece(rarityId, null, null, chapterIdx);
+  }
+
+  // 构建指定品质/套装/部位的套装装备（同时供定向重铸与保底掉落使用）
+  function buildSetPiece(rarityId, forcedSetId, forcedSlotId, chapterIdx) {
+    const matchingSets = EQUIP_SETS.filter((s) => s.rarity === rarityId);
+    const chosenSet = (forcedSetId && EQUIP_SETS.find((s) => s.id === forcedSetId))
+      || matchingSets[Math.floor(Math.random() * matchingSets.length)]
+      || EQUIP_SETS[0];
+    const slotObj = (forcedSlotId && EQUIP_SLOTS.find((s) => s.id === forcedSlotId))
+      || EQUIP_SLOTS[Math.floor(Math.random() * EQUIP_SLOTS.length)];
+    const rObj = RARITIES[chosenSet.rarity] || RARITIES.iron;
+    const chScale = 1 + (chapterIdx || 0) * 0.28;
+    const m = rObj.mult * chScale;
+
+    const SUBTYPES = {
+      weapon: ['斩马巨剑', '符文细剑', '破城链枷', '圣殿战锤', '骑士长戟', '龙牙骑枪', '月轮战镰', '猩红刺剑', '重刃战斧', '权杖古剑'],
+      helmet: ['十字桶盔', '尖喙比武盔', '荆棘面甲', '幽冥覆面盔', '双角重盔', '圣翼全盔', '锻铁冠冕'],
+      armor: ['哥特重板甲', '铆钉锁子袍', '龙鳞胸铠', '教团战袍', '浮雕胸甲', '圣纹重铠'],
+      pants: ['精铁腿铠', '骑士马裤', '暗影胫甲', '圣殿战裙', '重钢护膝', '织纹战裤'],
+      boots: ['铁钉马靴', '疾风羽靴', '幽魂长靴', '踏火重靴', '绯红舞靴', '逐星战靴'],
+    };
+    const EPITHETS = {
+      iron: ['守夜人的', '褪色', '旧日', '锈蚀', '边陲'],
+      bronze: ['战壕', '蚀壳', '古铜', '征战', '荆棘'],
+      silver: ['霜月', '秘银', '无头骑士的', '圣银', '巡夜'],
+      gold: ['失落狮心·', '破晓荣光·', '圣殿统帅·', '炙阳远征·', '黄金王庭·'],
+      diamond: ['猩红伯爵·', '永冬寒龙·', '天穹裁决·', '晶钻圣痕·', '血月贵族·'],
+      star: ['观星残梦·', '银河断界·', '虚空低语·', '不朽神皇·', '星穹挽歌·'],
+    };
+    const subList = SUBTYPES[slotObj.id] || [slotObj.name];
+    const subKind = subList[Math.floor(Math.random() * subList.length)];
+    const epList = EPITHETS[rObj.id] || ['古老'];
+    const basePrefix = chosenSet.name.replace(/套$/, '');
+    const filteredEp = epList.filter((e) => !basePrefix.includes(e.replace(/[·的]/g, '')));
+    const ep = (filteredEp.length > 0 ? filteredEp : epList)[Math.floor(Math.random() * (filteredEp.length || epList.length))];
+
+    const stats = {};
+    if (slotObj.id === 'weapon') {
+      stats.atk = Math.round((9 + Math.random() * 3) * m);
+      stats.crit = Math.round(2 + rObj.rank * 1.4);
+    } else if (slotObj.id === 'helmet') {
+      stats.hp = Math.round((30 + Math.random() * 8) * m);
+      stats.def = Math.round((2.8 + Math.random() * 1) * m);
+    } else if (slotObj.id === 'armor') {
+      stats.hp = Math.round((45 + Math.random() * 10) * m);
+      stats.def = Math.round((4.3 + Math.random() * 1.2) * m);
+    } else if (slotObj.id === 'pants') {
+      stats.hp = Math.round((32 + Math.random() * 8) * m);
+      stats.atk = Math.round((3.4 + Math.random() * 1.6) * m);
+      stats.def = Math.round((2.2 + Math.random() * 0.8) * m);
+    } else {
+      stats.hp = Math.round((24 + Math.random() * 6) * m);
+      stats.dodge = Math.round(1.5 + rObj.rank * 1.3);
+      stats.crit = Math.round(1 + rObj.rank * 1.1);
+    }
+
+    const skills = [];
+    if (EQUIP_SKILLS[rObj.id]) {
+      const pool = EQUIP_SKILLS[rObj.id];
+      skills.push(Object.assign({}, pool[Math.floor(Math.random() * pool.length)]));
+    }
+
+    return {
+      uid: nextUid(), kind: 'gear', rarity: rObj.id, isArtifact: false,
+      slot: slotObj.id, subtype: subKind, setId: chosenSet.id, setName: chosenSet.name,
+      name: `${ep}${basePrefix}${subKind}`, stats, skills,
+      sell: Math.round(rObj.sell * (1 + (chapterIdx || 0) * 0.2)),
+      enhance: 0,
+    };
+  }
+
+  // ✨ 星魂粉尘分解产出 & +1~+10 强化公式（每级全属性 +12%，100% 成功不碎装！）
+  function getDustYield(item) {
+    if (!item) return 10;
+    const base = (RARITIES[item.rarity] && RARITIES[item.rarity].dust) || 12;
+    return base + (item.enhance || 0) * 18;
+  }
+
+  function getEffectiveStats(item, overrideEnhance) {
+    if (!item || !item.stats) return {};
+    const enh = overrideEnhance !== undefined ? overrideEnhance : (item.enhance || 0);
+    if (enh <= 0) return Object.assign({}, item.stats);
+    const mult = 1 + enh * 0.12;
+    const out = {};
+    Object.entries(item.stats).forEach(([k, v]) => {
+      if (k === 'crit' || k === 'dodge') {
+        out[k] = Math.round(v + enh * 0.6);
+      } else {
+        out[k] = Math.max(v + enh, Math.round(v * mult));
+      }
+    });
+    return out;
+  }
+
+  function getEnhanceCost(item) {
+    const cur = (item && item.enhance) || 0;
+    const rank = (item && RARITIES[item.rarity] && RARITIES[item.rarity].rank) || 1;
+    return {
+      gold: Math.round((22 + rank * 14) * (1 + cur * 0.42)),
+      dust: Math.round((12 + rank * 8) * (1 + cur * 0.45)),
+    };
+  }
+
+  function enhanceItem(item) {
+    if (!item || (item.enhance || 0) >= 10) return false;
+    item.enhance = (item.enhance || 0) + 1;
+    return true;
+  }
+
+  function getReforgeCost(item) {
+    const rank = (item && RARITIES[item.rarity] && RARITIES[item.rarity].rank) || 1;
+    return { gold: 30 + rank * 18, dust: 20 + rank * 14 };
+  }
+
+  function reforgeSetItem(item, targetSlot, chapterIdx) {
+    if (!item || !item.setId || item.setId === '__wildcard__') return null;
+    const fresh = buildSetPiece(item.rarity, item.setId, targetSlot, chapterIdx);
+    fresh.enhance = item.enhance || 0; // 完整继承强化等级，绝不亏待玩家！
+    return fresh;
+  }
+
   function calcGearScore(item) {
     if (!item || !item.stats) return 0;
-    const s = item.stats;
+    const s = getEffectiveStats(item);
     const rBonus = (RARITIES[item.rarity]?.rank || 1) * 35;
     return (
       (s.atk || 0) * 5 +
@@ -681,5 +821,9 @@ window.Hakimi.Loot = (function () {
     );
   }
 
-  return { rollDropsForEnemy, rollBaseItem, rollAccessory, calcGearScore };
+  return {
+    rollDropsForEnemy, rollBaseItem, rollAccessory, rollGuaranteedHighItem,
+    getDustYield, getEffectiveStats, getEnhanceCost, enhanceItem,
+    getReforgeCost, reforgeSetItem, calcGearScore,
+  };
 })();

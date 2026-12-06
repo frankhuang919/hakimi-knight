@@ -10,6 +10,12 @@ window.Hakimi.Battle = (function () {
     const stage = group.stages[stageIdx];
     const cls = CLASSES[runState.classId];
     const computed = window.Hakimi.computePlayerStats(runState);
+    // 读取并消耗奇遇/篝火带入的下战 Buff（若有）
+    const evBuff = Object.assign({}, runState.nextBattleBuff || {});
+    runState.nextBattleBuff = {};
+    const buffAtk = Math.round(computed.atk * (1 + (evBuff.atkPct || 0)));
+    const initHp = evBuff.startHpCostPct ? Math.max(10, Math.round(computed.maxHp * (1 - evBuff.startHpCostPct))) : computed.maxHp;
+    const initSoul = Math.min(5, evBuff.startSoul || 0);
 
     const state = {
       running: true,
@@ -21,6 +27,8 @@ window.Hakimi.Battle = (function () {
       stageName: stage.name,
       isBossStage: !!stage.isBoss,
       bossType: stage.bossType || null,
+      dropBuff: evBuff.extraGoldItem ? { extraGoldItem: true, artMult: evBuff.artMult || 3 } : null,
+      enemyAtkMult: 1 + (evBuff.enemyAtkPct || 0),
       selectedEnemy: 0,
       shake: 0,
       hitstop: 0, // 暴雪级打击顿帧（55~110ms 极短定格，大幅增强暴击/破防/超载重量感！）
@@ -32,7 +40,7 @@ window.Hakimi.Battle = (function () {
       cameraFocusY: 240,
       cameraFocusYTarget: 240,
       skillBanner: null,
-      erosionStacks: 0, // 第3/5章深渊侵蚀层数（4/8/12封技，15层穿透复活必死！）
+      erosionStacks: evBuff.startErosion || 0, // 第3/5章深渊侵蚀层数（4/8/12封技，15层穿透复活必死！）
       particles: [],
       floats: [],
       beams: [],
@@ -60,12 +68,12 @@ window.Hakimi.Battle = (function () {
         gearVisual: Renderer.buildGearVisual(runState),
         setAura: computed.activeSetAura || null,
         maxHp: computed.maxHp,
-        hp: computed.maxHp,
-        atk: computed.atk,
+        hp: initHp,
+        atk: buffAtk,
         def: computed.def,
         crit: computed.crit,
         dodge: computed.dodge,
-        shield: computed.startShield,
+        shield: computed.startShield + Math.round(computed.maxHp * (evBuff.startShieldPct || 0)),
         x: 210,
         y: 256,
         lunge: 0,
@@ -75,14 +83,14 @@ window.Hakimi.Battle = (function () {
         castCharge: 0,
         hitFlash: 0,
         guarding: false,
-        soul: 0,
+        soul: initSoul,
         maxSoul: 5,
         overcharged: false,
         expr: 'normal',
         exprTimer: 0,
         cooldowns: [0, 0, 0],
         gearCooldowns: computed.gearActiveSkills.map(() => 0),
-        statuses: { vuln: 0, burn: 0, bleed: 0, poison: 0, curse: 0, stun: 0, stunType: '', thorns: 0, evade: 0, fury: 0 },
+        statuses: { vuln: 0, burn: 0, bleed: 0, poison: evBuff.startPoison || 0, curse: 0, stun: 0, stunType: '', thorns: 0, evade: 0, fury: evBuff.startFury || 0 },
         passive: computed.passive,
         skills: computed.skills,
         gearActiveSkills: computed.gearActiveSkills,
@@ -98,7 +106,7 @@ window.Hakimi.Battle = (function () {
         name: tpl.name,
         maxHp: tpl.hp,
         hp: tpl.hp,
-        atk: tpl.atk,
+        atk: Math.round(tpl.atk * (state.enemyAtkMult || 1)),
         def: tpl.def,
         gold: tpl.gold,
         color: tpl.color,
@@ -483,7 +491,8 @@ window.Hakimi.Battle = (function () {
       state.totalGoldEarned += gGain;
       state.totalXpEarned += xpGain;
 
-      const drops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss);
+      const drops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss, state.dropBuff);
+      if (state.dropBuff) state.dropBuff.extraGoldItem = false;
       drops.forEach((d) => {
         state.stageDrops.push(d);
         spawnLootBeam(enemy.x, enemy.y, d.rarity);

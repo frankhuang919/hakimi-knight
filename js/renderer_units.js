@@ -54,6 +54,7 @@ window.Hakimi.Renderer = (function () {
     const eq = runState.equipped;
     const parse = (item) => (item ? II.detectVisualStyle(item) : null);
     const accs = (runState.accessories || []).slice(-6).map((a) => II.getPalette(a.rarity).gem);
+    const maxEnhance = Math.max(0, ...Object.values(eq).map((it) => (it && it.enhance) || 0));
     const hasAny = !!(eq.helmet || eq.armor || eq.pants || eq.boots || eq.weapon || accs.length > 0);
     if (!hasAny) return null;
     return {
@@ -63,6 +64,7 @@ window.Hakimi.Renderer = (function () {
       boots: parse(eq.boots),
       weapon: parse(eq.weapon),
       accOrbs: accs,
+      maxEnhance,
     };
   }
 
@@ -459,7 +461,30 @@ window.Hakimi.Renderer = (function () {
     // 4. 浮空精雕兵器 + 前手（装备武器实时切换真实武器形态与品质附魔！）
     drawFloatingWeapon(ctx, r, weapon, bodyAccent, visual, eyeColor, tier, t, opts.weaponSwing || 0, bodyColor, hitFlash, gv && gv.weapon);
 
-    // 4.2 无上限独立饰品：周身环绕悬浮圣物魔晶微光（佩戴越多气场越强！）
+    // 4.2 无上限独立饰品 + 强化 +5/+10 璀璨星辉：周身环绕悬浮魔晶微光！
+    if (gv && gv.maxEnhance >= 5) {
+      ctx.save();
+      const isMax10 = gv.maxEnhance >= 10;
+      const starCnt = isMax10 ? 4 : 2;
+      ctx.strokeStyle = isMax10 ? '#fff3b0' : '#ffd166';
+      ctx.shadowColor = isMax10 ? '#ff9e00' : '#ffd166';
+      ctx.shadowBlur = isMax10 ? 16 : 9;
+      ctx.lineWidth = isMax10 ? 2 : 1.3;
+      ctx.globalAlpha = isMax10 ? 0.85 : 0.55;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.44, r * 0.44, -0.25, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < starCnt; i++) {
+        const ang = t * 2.5 + (i / starCnt) * Math.PI * 2;
+        const sx = Math.cos(ang) * r * 1.44;
+        const sy = Math.sin(ang) * r * 0.44;
+        ctx.fillStyle = isMax10 ? '#fffbeb' : '#ffd166';
+        ctx.beginPath();
+        ctx.arc(sx, sy, isMax10 ? 4 : 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     if (gv && gv.accOrbs && gv.accOrbs.length > 0) {
       ctx.save();
       gv.accOrbs.forEach((gemCol, i) => {

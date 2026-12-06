@@ -6,10 +6,11 @@ window.Hakimi.computePlayerStats = function (runState) {
   const cls = CLASSES[runState.classId];
 
   const lv = runState.level || 1;
+  const pb = runState.permBonus || {};
   const stats = {
-    maxHp: cls.stats.hp + (lv - 1) * 14,
-    atk: cls.stats.atk + (lv - 1) * 3,
-    def: cls.stats.def + (lv - 1) * 1,
+    maxHp: cls.stats.hp + (lv - 1) * 14 + (pb.hp || 0),
+    atk: cls.stats.atk + (lv - 1) * 3 + (pb.atk || 0),
+    def: cls.stats.def + (lv - 1) * 1 + (pb.def || 0),
     crit: cls.stats.crit,
     dodge: cls.stats.dodge,
     startShield: 0,
@@ -74,12 +75,13 @@ window.Hakimi.computePlayerStats = function (runState) {
 
   Object.values(equipped).forEach((item) => {
     if (!item) return;
-    if (item.stats) {
-      stats.maxHp += item.stats.hp || 0;
-      stats.atk += item.stats.atk || 0;
-      stats.def += item.stats.def || 0;
-      stats.crit += item.stats.crit || 0;
-      stats.dodge += item.stats.dodge || 0;
+    const effSt = window.Hakimi.Loot ? window.Hakimi.Loot.getEffectiveStats(item) : item.stats;
+    if (effSt) {
+      stats.maxHp += effSt.hp || 0;
+      stats.atk += effSt.atk || 0;
+      stats.def += effSt.def || 0;
+      stats.crit += effSt.crit || 0;
+      stats.dodge += effSt.dodge || 0;
     }
     if (item.setId === '__wildcard__') {
       wildcardCount++;
@@ -170,11 +172,13 @@ window.Hakimi.App = (function () {
   const CODEX_KEY = 'hakimi_knight_v2_codex';
   const {
     CLASSES, CLASS_ORDER, CHAPTERS, CHAPTER_LORE, BOSS_QUOTES, RARITIES, EQUIP_SLOTS, POTIONS,
-    Loot, Audio, Renderer, Battle, ItemIcons, getEvolutionChoices, xpForNextLevel, SKILL_UNLOCK_LEVELS,
+    Loot, Audio, Renderer, Battle, ItemIcons, Events, getEvolutionChoices, xpForNextLevel, SKILL_UNLOCK_LEVELS,
   } = window.Hakimi;
 
   function formatStatDeltaHtml(newItem, curEq) {
     if (!newItem || newItem.kind === 'accessory') return '';
+    const ns = Loot.getEffectiveStats(newItem);
+    const os = curEq ? Loot.getEffectiveStats(curEq) : {};
     const keys = [
       ['hp', '❤️', ''],
       ['atk', '⚔️', ''],
@@ -184,8 +188,8 @@ window.Hakimi.App = (function () {
     ];
     const parts = [];
     keys.forEach(([k, ico, suf]) => {
-      const nv = (newItem.stats && newItem.stats[k]) || 0;
-      const ov = (curEq && curEq.stats && curEq.stats[k]) || 0;
+      const nv = ns[k] || 0;
+      const ov = os[k] || 0;
       const diff = nv - ov;
       if (diff > 0) parts.push(`<span class="delta-up">${ico}+${diff}${suf}</span>`);
       else if (diff < 0) parts.push(`<span class="delta-dn">${ico}${diff}${suf}</span>`);
@@ -402,6 +406,11 @@ window.Hakimi.App = (function () {
       evolutionNames: [cls.name],
       visual: {},
       gold: 50,
+      dust: 40, // ✨ 星魂粉尘（分解装备产出，用于神炉 +1~+10 强化与套装定向重铸！）
+      permBonus: { hp: 0, atk: 0, def: 0 },
+      nextBattleBuff: {},
+      triggeredEvents: [],
+      seenEvents: [],
       equipped: { helmet: null, armor: null, pants: null, boots: null, weapon: null },
       bag: [],
       accessories: [], // 无上限独立饰品！
@@ -430,6 +439,11 @@ window.Hakimi.App = (function () {
     if (!saved.skillLevels) {
       saved.skillLevels = [1, saved.level >= 2 ? 1 : 0, saved.level >= 4 ? 1 : 0];
     }
+    if (saved.dust === undefined) saved.dust = 40;
+    if (!saved.permBonus) saved.permBonus = { hp: 0, atk: 0, def: 0 };
+    if (!saved.nextBattleBuff) saved.nextBattleBuff = {};
+    if (!saved.triggeredEvents) saved.triggeredEvents = [];
+    if (!saved.seenEvents) saved.seenEvents = [];
     runState = saved;
     Audio.click();
     showScreen('battle');
@@ -958,11 +972,18 @@ window.Hakimi.App = (function () {
         }
       });
       if (earned > 0) {
+        let dustEarned = 0;
+        drops.forEach((d) => {
+          if (d.kind !== 'accessory' && (d.rarity === 'iron' || d.rarity === 'bronze')) {
+            dustEarned += Loot.getDustYield(d);
+          }
+        });
         runState.gold += earned;
+        runState.dust = (runState.dust || 0) + dustEarned;
         Audio.coin();
         saveRun();
         updateTopBar();
-        sellLowBtn.textContent = `✅ 已售出 +${earned} 金`;
+        sellLowBtn.textContent = `✅ +${earned}金 +${dustEarned}粉尘`;
         sellLowBtn.disabled = true;
         lootWrap.querySelectorAll('.loot-card-aaa').forEach((c, i) => {
           const d = drops[i];
@@ -975,15 +996,23 @@ window.Hakimi.App = (function () {
     };
 
     const primary = $('btn-result-primary');
+    const nextSt = Math.min(39, stageNum + 1);
+    const shouldEvent = !willAscend && stageNum % 2 === 1 && !(runState.triggeredEvents || []).includes(stageNum) && stageNum < 39;
     if (willAscend) {
       primary.textContent = '👑 开启章节升阶仪式（3选1）';
       primary.onclick = () => {
         $('modal-result').classList.add('hidden');
         openAscensionModal(runState.pendingAscensionDepth);
       };
+    } else if (shouldEvent) {
+      primary.textContent = stageNum % 4 === 3 ? '🔥 前往远征篝火营地 (Space)' : '🕯️ 探索暗黑奇遇事件 (Space)';
+      primary.onclick = () => {
+        $('modal-result').classList.add('hidden');
+        openEventModal(stageNum, nextSt);
+      };
     } else {
       primary.textContent = '继续下一关 (Space)';
-      primary.onclick = () => startStage(Math.min(39, stageNum + 1));
+      primary.onclick = () => startStage(nextSt);
     }
     $('modal-result').classList.remove('hidden');
   }
@@ -1020,6 +1049,7 @@ window.Hakimi.App = (function () {
     if (idx < 0) return;
     const item = runState.bag.splice(idx, 1)[0];
     runState.gold += item.sell || 15;
+    runState.dust = (runState.dust || 0) + Loot.getDustYield(item);
     Audio.coin();
     saveRun();
   }
@@ -1046,15 +1076,18 @@ window.Hakimi.App = (function () {
 
   function sellLowRarityBag() {
     let total = 0;
+    let totalDust = 0;
     runState.bag = runState.bag.filter((item) => {
       if (item.rarity === 'iron' || item.rarity === 'bronze') {
         total += item.sell || 15;
+        totalDust += Loot.getDustYield(item);
         return false;
       }
       return true;
     });
     if (total > 0) {
       runState.gold += total;
+      runState.dust = (runState.dust || 0) + totalDust;
       Audio.coin();
       saveRun();
       renderEquipModal();
@@ -1069,6 +1102,8 @@ window.Hakimi.App = (function () {
   }
 
   let selectedBagUid = null;
+  let shopTab = 'forge';
+  let selectedReforgeUid = null;
   let mapChapterTab = 0;
   let codexTab = 'tree';
   let codexClassId = 'heavy';
@@ -1076,7 +1111,7 @@ window.Hakimi.App = (function () {
   function renderEquipModal() {
     const comp = window.Hakimi.computePlayerStats(runState);
     const cls = CLASSES[runState.classId];
-    $('equip-summary-bar').textContent = `总战力属性：❤️${comp.maxHp}  ⚔️${comp.atk}  🛡️${comp.def}  💥${comp.crit}%  💨${comp.dodge}% ｜ 无上限独立饰品：${runState.accessories.length} 件`;
+    $('equip-summary-bar').textContent = `总战力：❤️${comp.maxHp}  ⚔️${comp.atk}  🛡️${comp.def}  💥${comp.crit}%  💨${comp.dodge}% ｜ ✨星魂粉尘：${runState.dust || 0} ｜ 独立饰品：${runState.accessories.length}件`;
     $('pd-hero-name').textContent = `${runState.currentTitle}（Lv.${runState.level || 1}）`;
 
     // 中央骑士纸娃娃实时绘像（同步穿戴的5槽装备与饰品实时变装！）
@@ -1186,6 +1221,9 @@ window.Hakimi.App = (function () {
     const r = RARITIES[item.rarity];
     const slotInfo = EQUIP_SLOTS.find((s) => s.id === item.slot);
     const curEq = runState.equipped[item.slot];
+    const effStats = Loot.getEffectiveStats(item);
+    const dustGain = Loot.getDustYield(item);
+    const enhTag = item.enhance > 0 ? ` +${item.enhance}` : '';
     const box = $('equip-inspector');
     box.style.borderColor = r.color;
     box.innerHTML = `
@@ -1193,20 +1231,20 @@ window.Hakimi.App = (function () {
         ${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-lg', 68)}
         <div class="insp-top-meta">
           <div class="lc-head">
-            <span style="color:${r.color}">[${r.name}] ${item.name}</span>
+            <span style="color:${r.color}">[${r.name}] ${item.name}${enhTag}</span>
             <span class="lc-set">${slotInfo.name} · ${item.setName}</span>
           </div>
-          <div class="lc-stats">${formatStatBrief(item.stats)}</div>
+          <div class="lc-stats">${formatStatBrief(effStats)}</div>
           ${!isEquipped ? formatStatDeltaHtml(item, curEq) : ''}
         </div>
       </div>
       ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
       ${
         isEquipped
-          ? `<div class="muted-txt" style="margin-top:4px">✅ 当前已穿戴在【${slotInfo.name}】槽位</div>`
+          ? `<div class="muted-txt" style="margin-top:4px">✅ 当前已穿戴在【${slotInfo.name}】槽位（可去「⚒️ 神炉」淬炼强化至 +10）</div>`
           : `<div class="bag-btns">
               <button id="insp-eq-btn" class="btn btn-gold btn-sm">⚔️ 立即穿戴</button>
-              <button id="insp-sell-btn" class="btn btn-outline btn-sm">💰 分解 +${item.sell} 金</button>
+              <button id="insp-sell-btn" class="btn btn-outline btn-sm">💰 分解 +${item.sell}金 +${dustGain}粉尘</button>
             </div>`
       }
     `;
@@ -1282,18 +1320,39 @@ window.Hakimi.App = (function () {
     $('modal-ascend').classList.remove('hidden');
   }
 
-  // ---- 营地商店：炼金药水（无净化圣水）+ 铁匠神炉盲盒锻造 ----
-  function openShopModal() {
+  // ---- 3A 暗黑神炉 2.0：三页签（圣物锻造药柜 / +1~+10 淬炼强化 / 套装定向重铸） ----
+  function openShopModal(defaultTab) {
     Audio.click();
+    if (defaultTab) shopTab = defaultTab;
     renderShopContent();
     $('modal-shop').classList.remove('hidden');
   }
 
   function renderShopContent() {
-    $('shop-gold').textContent = `💰 当前金币：${runState.gold}`;
+    $('shop-gold').textContent = `💰 ${runState.gold}`;
+    const dustEl = $('shop-dust');
+    if (dustEl) dustEl.textContent = `✨ 粉尘 ${runState.dust || 0}`;
+
+    $('tab-shop-forge').className = 'btn btn-sm ' + (shopTab === 'forge' ? 'btn-gold' : 'btn-outline');
+    $('tab-shop-enhance').className = 'btn btn-sm ' + (shopTab === 'enhance' ? 'btn-gold' : 'btn-outline');
+    $('tab-shop-reforge').className = 'btn btn-sm ' + (shopTab === 'reforge' ? 'btn-gold' : 'btn-outline');
+
+    $('shop-pane-forge').classList.toggle('hidden', shopTab !== 'forge');
+    $('shop-pane-enhance').classList.toggle('hidden', shopTab !== 'enhance');
+    $('shop-pane-reforge').classList.toggle('hidden', shopTab !== 'reforge');
+
     const { chapterIdx } = stageIndexToCoords(runState.currentStage);
 
-    // 3 座暗黑铁匠神炉祭坛卡片
+    if (shopTab === 'enhance') {
+      renderEnhanceTab();
+      return;
+    }
+    if (shopTab === 'reforge') {
+      renderReforgeTab(chapterIdx);
+      return;
+    }
+
+    // 页签1：3 座暗黑铁匠神炉祭坛 + 2x2 炼金药水陈列柜
     const forgeEl = $('shop-forge-list');
     const gearCost = 65 + chapterIdx * 45;
     const bossGearCost = 160 + chapterIdx * 95;
@@ -1378,6 +1437,228 @@ window.Hakimi.App = (function () {
     $('forge-result-box').innerHTML = `<div class="forge-toast" style="border-color:${r.color};color:${r.color}">${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-sm', 52)}<div>✨ 锻造成功：【${r.name}】${item.name}（${formatStatBrief(item.stats)}）${isAcc ? ' — 已永久生效！' : ' — 已放入装备背包！'}</div></div>`;
   }
 
+  // ---- 页签2：装备 +1 ~ +10 零碎装淬炼强化 ----
+  function renderEnhanceTab() {
+    const grid = $('shop-enhance-grid');
+    grid.innerHTML = '';
+    EQUIP_SLOTS.forEach((slotObj) => {
+      const item = runState.equipped[slotObj.id];
+      const card = document.createElement('div');
+      if (!item) {
+        card.className = 'enh-card empty';
+        card.innerHTML = `<span style="font-size:28px">${slotObj.icon}</span><div class="muted-txt">${slotObj.name}槽空缺</div>`;
+        grid.appendChild(card);
+        return;
+      }
+      const r = RARITIES[item.rarity];
+      const curLv = item.enhance || 0;
+      const isMax = curLv >= 10;
+      const cost = Loot.getEnhanceCost(item);
+      const canPay = !isMax && runState.gold >= cost.gold && (runState.dust || 0) >= cost.dust;
+      const curSt = Loot.getEffectiveStats(item, curLv);
+      const nxtSt = isMax ? curSt : Loot.getEffectiveStats(item, curLv + 1);
+      const previewLines = Object.keys(curSt)
+        .map((k) => {
+          const ico = k === 'hp' ? '❤️' : k === 'atk' ? '⚔️' : k === 'def' ? '🛡️' : k === 'crit' ? '💥' : '💨';
+          return isMax ? `${ico}${curSt[k]}` : `${ico}${curSt[k]} → <b>${nxtSt[k]}</b>`;
+        })
+        .join('<br>');
+
+      card.className = 'enh-card' + (item.isArtifact ? ' is-artifact' : '');
+      card.style.borderColor = r.color;
+      card.innerHTML = `
+        ${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-lg', 64)}
+        <div class="enh-name" style="color:${r.color}">${item.name}</div>
+        <div class="enh-cur-lv">${isMax ? '🌟 淬炼圆满 +10' : `当前 +${curLv} → +${curLv + 1}`}</div>
+        <div class="enh-preview">${previewLines}</div>
+        ${isMax ? '' : `<div class="enh-cost">💰${cost.gold} · ✨${cost.dust}粉尘</div>`}
+        <button class="btn btn-sm ${canPay ? 'btn-gold' : 'btn-muted'} enh-do-btn" style="width:100%" ${canPay ? '' : 'disabled'}>
+          ${isMax ? '🌟 已达巅峰' : canPay ? `⚡ 淬炼至 +${curLv + 1}` : '金币或粉尘不足'}
+        </button>
+      `;
+      card.querySelector('.enh-do-btn').addEventListener('click', () => {
+        if (!canPay) return;
+        runState.gold -= cost.gold;
+        runState.dust = (runState.dust || 0) - cost.dust;
+        Loot.enhanceItem(item);
+        Audio.ascend();
+        saveRun();
+        if (currentBattle && currentBattle.syncAppearance) currentBattle.syncAppearance(runState);
+        updateTopBar();
+        renderEnhanceTab();
+        $('shop-gold').textContent = `💰 ${runState.gold}`;
+        $('shop-dust').textContent = `✨ 粉尘 ${runState.dust || 0}`;
+        const mile = item.enhance === 5 ? ' ✨【解锁 +5 炽金星辉外观！】' : item.enhance === 10 ? ' 🌟【解锁 +10 神话双星环！】' : '';
+        $('enhance-result-box').innerHTML = `<div class="forge-toast" style="border-color:${r.color};color:${r.color}">${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-sm', 52)}<div>⚡ 淬炼成功！<b>${item.name} +${item.enhance}</b>（${formatStatBrief(Loot.getEffectiveStats(item))}）${mile}</div></div>`;
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  // ---- 页签3：套装同品质定向重铸（终结 4 缺 1！） ----
+  function renderReforgeTab(chapterIdx) {
+    const listEl = $('reforge-bag-list');
+    const wbEl = $('reforge-workbench');
+    const setItems = (runState.bag || []).filter((i) => i.setId && i.setId !== '__wildcard__');
+    listEl.innerHTML = '';
+
+    if (setItems.length === 0) {
+      listEl.innerHTML = `<div class="muted-txt" style="padding:20px;text-align:center">行囊中暂无可重铸的【套装装备】。<br>刷怪或锻造出多余套装件后即可在此定向重铸缺失部位！</div>`;
+      wbEl.innerHTML = `<div class="muted-txt" style="margin:auto;text-align:center">♻️ 定向重铸说明：<br>选中行囊里任意一件套装装备，可 100% 保留原系列与品质，重铸成该套装还缺失的部位！</div>`;
+      return;
+    }
+
+    let chosen = setItems.find((i) => i.uid === selectedReforgeUid) || setItems[0];
+    selectedReforgeUid = chosen.uid;
+
+    setItems.forEach((it) => {
+      const r = RARITIES[it.rarity];
+      const slotInfo = EQUIP_SLOTS.find((s) => s.id === it.slot);
+      const row = document.createElement('div');
+      row.className = 'rf-bag-row' + (it.uid === selectedReforgeUid ? ' active' : '');
+      row.style.borderColor = it.uid === selectedReforgeUid ? '#ffd166' : r.color;
+      row.innerHTML = `
+        ${ItemIcons.renderImgHtml(it, 'item-art-icon item-art-sm', 50)}
+        <div class="rf-row-meta">
+          <div class="rf-row-title" style="color:${r.color}">[${r.name}] ${it.name}</div>
+          <div class="rf-row-sub">${it.setName} · 当前部位：${slotInfo.name}</div>
+        </div>
+      `;
+      row.onclick = () => {
+        selectedReforgeUid = it.uid;
+        Audio.click();
+        renderReforgeTab(chapterIdx);
+      };
+      listEl.appendChild(row);
+    });
+
+    // 右侧重铸工作台：自动标出身上这套还缺的部位！
+    const r = RARITIES[chosen.rarity];
+    const cost = Loot.getReforgeCost(chosen);
+    const canPay = runState.gold >= cost.gold && (runState.dust || 0) >= cost.dust;
+    const ownedSlotsOfSet = new Set();
+    Object.values(runState.equipped || {}).forEach((eq) => {
+      if (eq && eq.setId === chosen.setId) ownedSlotsOfSet.add(eq.slot);
+    });
+
+    wbEl.innerHTML = `
+      <div class="insp-top-row" style="margin:0">
+        ${ItemIcons.renderImgHtml(chosen, 'item-art-icon item-art-lg', 64)}
+        <div class="insp-top-meta">
+          <div style="font-size:15px;font-weight:900;color:${r.color}">${chosen.name}</div>
+          <div class="muted-txt">系列：<b>${chosen.setName}</b>（${r.name}品质）｜ 保留原强化 +${chosen.enhance || 0}</div>
+          <div class="enh-cost" style="margin-top:4px">重铸消耗：💰${cost.gold} 金币 + ✨${cost.dust} 粉尘</div>
+        </div>
+      </div>
+      <div class="pane-label" style="margin:2px 0 0">点击想要重铸成的目标部位（金框高亮为当前未穿齐的缺口部位）：</div>
+      <div class="rf-target-grid" id="rf-target-grid"></div>
+      <div id="reforge-result-box" class="forge-result-box"></div>
+    `;
+
+    const tGrid = $('rf-target-grid');
+    EQUIP_SLOTS.forEach((slotObj) => {
+      const sameSlot = slotObj.id === chosen.slot;
+      const isMissing = !ownedSlotsOfSet.has(slotObj.id) && !sameSlot;
+      const btn = document.createElement('button');
+      btn.className = 'rf-slot-btn' + (isMissing ? ' is-missing' : '');
+      btn.disabled = sameSlot || !canPay;
+      btn.innerHTML = `
+        <span style="font-size:20px">${slotObj.icon}</span>
+        <span>${slotObj.name}</span>
+        ${sameSlot ? '<span style="font-size:9px">当前部位</span>' : isMissing ? '<span class="rf-miss-badge">★ 缺口</span>' : '<span style="font-size:9px;opacity:0.7">已穿</span>'}
+      `;
+      btn.onclick = () => {
+        if (sameSlot || !canPay) return;
+        const bagIdx = runState.bag.findIndex((b) => b.uid === chosen.uid);
+        if (bagIdx < 0) return;
+        const fresh = Loot.reforgeSetItem(chosen, slotObj.id, chapterIdx);
+        if (!fresh) return;
+        runState.gold -= cost.gold;
+        runState.dust = (runState.dust || 0) - cost.dust;
+        runState.bag[bagIdx] = fresh;
+        selectedReforgeUid = fresh.uid;
+        Audio.ascend();
+        saveRun();
+        updateTopBar();
+        renderReforgeTab(chapterIdx);
+        $('shop-gold').textContent = `💰 ${runState.gold}`;
+        $('shop-dust').textContent = `✨ 粉尘 ${runState.dust || 0}`;
+        const rb = $('reforge-result-box');
+        if (rb) {
+          rb.innerHTML = `<div class="forge-toast" style="border-color:${r.color};color:${r.color}">${ItemIcons.renderImgHtml(fresh, 'item-art-icon item-art-sm', 52)}<div>♻️ 定向重铸成功！获得 <b>[${r.name}] ${fresh.name}</b>（${formatStatBrief(Loot.getEffectiveStats(fresh))}），已放入行囊！</div></div>`;
+        }
+      };
+      tGrid.appendChild(btn);
+    });
+  }
+
+  // ---- 3A 篝火营地 & 9 大暗黑肉鸽奇遇事件弹窗 ----
+  function openEventModal(clearedStageNum, nextStageNum) {
+    const { chapterIdx } = stageIndexToCoords(nextStageNum);
+    const ev = Events.pickEventForStage(clearedStageNum, runState);
+    if (!runState.triggeredEvents) runState.triggeredEvents = [];
+    if (!runState.seenEvents) runState.seenEvents = [];
+    if (!runState.triggeredEvents.includes(clearedStageNum)) runState.triggeredEvents.push(clearedStageNum);
+    runState.seenEvents.push(ev.id);
+    saveRun();
+
+    $('event-icon').textContent = ev.icon;
+    $('event-kicker').textContent = ev.kicker;
+    $('event-title').textContent = ev.title;
+    $('event-story').textContent = ev.story;
+    $('event-outcome').classList.add('hidden');
+    $('event-footer').classList.add('hidden');
+
+    const choicesEl = $('event-choices');
+    choicesEl.classList.remove('hidden');
+    choicesEl.innerHTML = '';
+
+    ev.choices.forEach((ch) => {
+      const ok = !ch.canPick || ch.canPick(runState);
+      const btn = document.createElement('button');
+      btn.className = 'event-choice-btn';
+      btn.disabled = !ok;
+      btn.innerHTML = `
+        <span class="ec-ico">${ch.icon}</span>
+        <div class="ec-body">
+          <div class="ec-top">
+            <span class="ec-title">${ch.title}</span>
+            <span class="ec-tag">${ch.tag}</span>
+          </div>
+          <div class="ec-desc">${ok ? ch.desc : '⚠️ 条件不足（金币或行囊装备不够）'}</div>
+        </div>
+      `;
+      btn.onclick = () => {
+        if (!ok) return;
+        const res = ch.apply(runState, { chapterIdx, grantExperience });
+        Audio.ascend();
+        saveRun();
+        updateTopBar();
+        if (currentBattle && currentBattle.syncAppearance) currentBattle.syncAppearance(runState);
+
+        choicesEl.classList.add('hidden');
+        const outEl = $('event-outcome');
+        outEl.classList.remove('hidden');
+        outEl.innerHTML = `
+          ${res.item ? ItemIcons.renderImgHtml(res.item, 'item-art-icon item-art-lg', 64) : `<span style="font-size:36px">${ch.icon}</span>`}
+          <div>
+            <h3>✨ ${res.title}</h3>
+            <p>${res.outcome}</p>
+          </div>
+        `;
+        $('event-footer').classList.remove('hidden');
+        $('btn-event-continue').onclick = () => {
+          $('modal-event').classList.add('hidden');
+          startStage(nextStageNum);
+        };
+      };
+      choicesEl.appendChild(btn);
+    });
+
+    Audio.chapterSting('ghost');
+    $('modal-event').classList.remove('hidden');
+  }
+
   // ---- 3A 远征沙盘节点地图（分页 5 大灾难境域 + 连线节点路径） ----
   function openMapModal() {
     Audio.click();
@@ -1415,7 +1696,7 @@ window.Hakimi.App = (function () {
 
     ch.groups.forEach((grp, gIdx) => {
       const wrap = document.createElement('div');
-      wrap.innerHTML = `<div class="node-track-label">${grp.name}</div><div class="node-track-row"></div>`;
+      wrap.innerHTML = `<div class="node-track-label">${grp.name} <span style="font-size:11px;color:#72efdd;font-weight:700">（第2关后触发 🕯️暗黑奇遇 ｜ 第4关后触发 🔥篝火营地/升阶）</span></div><div class="node-track-row"></div>`;
       const row = wrap.querySelector('.node-track-row');
       grp.stages.forEach((st, sIdx) => {
         const absIdx = mapChapterTab * 8 + gIdx * 4 + sIdx;
@@ -1588,7 +1869,10 @@ window.Hakimi.App = (function () {
   }
 
   function closeAllModals() {
-    ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final'].forEach((id) => $(id).classList.add('hidden'));
+    ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final', 'modal-event'].forEach((id) => {
+      const el = $(id);
+      if (el) el.classList.add('hidden');
+    });
   }
 
   function init() {
@@ -1629,14 +1913,29 @@ window.Hakimi.App = (function () {
     $('btn-equip').addEventListener('click', openEquipModal);
     $('btn-auto-equip').addEventListener('click', autoEquipBest);
     $('btn-sell-low').addEventListener('click', sellLowRarityBag);
-    $('btn-shop').addEventListener('click', openShopModal);
+    $('btn-shop').addEventListener('click', () => openShopModal('forge'));
+    $('tab-shop-forge').addEventListener('click', () => {
+      Audio.click();
+      shopTab = 'forge';
+      renderShopContent();
+    });
+    $('tab-shop-enhance').addEventListener('click', () => {
+      Audio.click();
+      shopTab = 'enhance';
+      renderShopContent();
+    });
+    $('tab-shop-reforge').addEventListener('click', () => {
+      Audio.click();
+      shopTab = 'reforge';
+      renderShopContent();
+    });
     $('btn-result-equip').addEventListener('click', () => {
       $('modal-result').classList.add('hidden');
       openEquipModal();
     });
     $('btn-result-shop').addEventListener('click', () => {
       $('modal-result').classList.add('hidden');
-      openShopModal();
+      openShopModal('forge');
     });
     $('btn-map').addEventListener('click', openMapModal);
     $('btn-new-run').addEventListener('click', () => {
@@ -1697,9 +1996,10 @@ window.Hakimi.App = (function () {
         !$('modal-equip').classList.contains('hidden') ||
         !$('modal-ascend').classList.contains('hidden') ||
         !$('modal-map').classList.contains('hidden') ||
-        !$('modal-codex').classList.contains('hidden')
+        !$('modal-codex').classList.contains('hidden') ||
+        !$('modal-event').classList.contains('hidden')
       ) {
-        if (e.key === 'Escape' && $('modal-ascend').classList.contains('hidden')) closeAllModals();
+        if (e.key === 'Escape' && $('modal-ascend').classList.contains('hidden') && $('modal-event').classList.contains('hidden')) closeAllModals();
         return;
       }
       if (!currentBattle || currentBattle.state.phase !== 'player') return;

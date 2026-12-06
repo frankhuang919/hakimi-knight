@@ -735,7 +735,13 @@ window.Hakimi.ItemIcons = (function () {
 
   function renderImgHtml(item, clsName, size) {
     const url = renderIconCanvas(item, size || 68);
-    return `<img class="${clsName || 'item-art-icon'}" src="${url}" alt="${(item && item.name) || ''}" draggable="false" />`;
+    const img = `<img class="${clsName || 'item-art-icon'}" src="${url}" alt="${(item && item.name) || ''}" draggable="false" />`;
+    const enh = (item && item.enhance) || 0;
+    if (enh > 0) {
+      const tierCls = enh >= 10 ? 'enh-max' : enh >= 5 ? 'enh-hi' : '';
+      return `<span class="item-art-wrap">${img}<span class="item-enh-tag ${tierCls}">+${enh}</span></span>`;
+    }
+    return img;
   }
 
   return {
