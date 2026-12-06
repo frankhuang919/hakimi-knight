@@ -1370,6 +1370,52 @@ html, body {
   font-size: 12px; color: #ffe082; display: flex; flex-direction: column; gap: 4px;
 }
 
+/* ===== v14.0 60帧电影级三幕动态开场动画大片 & 触控技能详情开关 ===== */
+.intro-cinema-overlay {
+  position: fixed; inset: 0; z-index: 150; background: #040208;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.intro-top-bar {
+  position: relative; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 24px; background: linear-gradient(180deg, rgba(4, 2, 8, 0.94), rgba(4, 2, 8, 0));
+}
+.intro-kicker {
+  font-size: 12px; font-weight: 900; letter-spacing: 3.5px; color: var(--gold);
+  text-shadow: 0 2px 8px #000;
+}
+.intro-bottom-bar {
+  position: relative; z-index: 10;
+  padding: 22px 28px 20px; text-align: center;
+  background: linear-gradient(0deg, rgba(4, 2, 8, 0.96) 55%, rgba(4, 2, 8, 0));
+}
+.intro-sub {
+  font-size: clamp(14px, 2vw, 18px); font-weight: 800; color: #fff6d6;
+  max-width: 780px; margin: 0 auto 12px; line-height: 1.6;
+  text-shadow: 0 2px 10px #000, 0 0 18px rgba(255, 209, 102, 0.25);
+}
+.intro-progress-track {
+  width: min(420px, 82vw); height: 3px; margin: 0 auto;
+  background: rgba(255, 255, 255, 0.14); border-radius: 99px; overflow: hidden;
+}
+.intro-progress-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #ff4d6d, #ffd166, #fff3cc);
+  transition: width 0.08s linear;
+}
+.touch-inspect-btn {
+  padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800;
+  background: rgba(28, 22, 42, 0.88); color: #d8cee8;
+  border: 1px solid #594b73; cursor: pointer; font-family: inherit;
+  transition: all 0.15s;
+}
+.touch-inspect-btn:hover { border-color: var(--cyan); color: #fff; }
+.touch-inspect-btn.active {
+  background: linear-gradient(180deg, #1b5c6e, #0e323d);
+  border-color: #72efdd; color: #72efdd;
+  box-shadow: 0 0 12px rgba(114, 239, 221, 0.45);
+}
+
 /* ==================== v12.0 全端自适应（平板 ≤ 1024px & 手机竖屏 ≤ 640px） ==================== */
 @media (max-width: 1024px) {
   .hud-top-right .game-icon-btn { width: 38px; height: 38px; font-size: 15px; }
@@ -1489,14 +1535,35 @@ html, body {
   .flask-btn { width: 38px; height: 38px; font-size: 16px; }
   .hotbar-hint { font-size: 9px; padding: 2px 8px; text-align: center; max-width: 100%; }
 
-  /* 4. 全弹窗手机单列适配 */
-  .modal { padding: 8px; }
-  .modal-card { padding: 12px; max-height: 92vh; }
-  .modal-head { flex-wrap: wrap; gap: 6px; }
-  .modal-head h2 { font-size: 14.5px; }
-  .modal-head-right { flex-wrap: wrap; }
+  /* 4. 全弹窗手机单列与深度精排（军械库纸娃娃 / 神炉 / 地图 / 战报零截断！） */
+  .modal { padding: 6px; }
+  .modal-card { padding: 10px 11px; max-height: 92vh; }
+  .modal-head { flex-wrap: wrap; gap: 6px; margin-bottom: 8px; padding-bottom: 8px; }
+  .modal-head h2 { font-size: 13.5px; }
+  .modal-head-right { flex-wrap: wrap; gap: 4px; }
+  .shop-tabs { flex-wrap: wrap; gap: 5px; }
+  .shop-tabs .btn-sm { font-size: 11px; padding: 4px 8px; }
   .equip-aaa-layout, .shop-aaa-layout, .victory-aaa-grid, .reforge-layout,
   .skills-upgrade-grid, .ascend-grid, .tree-branch-grid, .artifact-hall-grid, .enhance-grid {
     grid-template-columns: 1fr !important;
   }
+  .paperdoll-stage { padding: 6px 2px; gap: 6px; }
+  .pd-mid-row { gap: 6px; width: 100%; justify-content: center; }
+  .pd-slot { width: 84px !important; min-height: 74px !important; padding: 4px !important; }
+  .pd-slot .item-art-icon { width: 40px !important; height: 40px !important; }
+  .pds-name { font-size: 10px !important; }
+  .pds-lbl { font-size: 9px !important; }
+  #equip-hero-canvas { width: 102px !important; height: 102px !important; }
+  .bag-icon-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; }
+  .trophy-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 6px !important; }
+  .map-realm-tabs { flex-wrap: wrap; gap: 4px; }
+  .map-stage-row { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+  .map-stage-row::before { display: none !important; }
+  .camp-node { width: 100% !important; min-width: 0 !important; }
+  .victory-header { flex-wrap: wrap; gap: 8px; }
+  .victory-telemetry { flex-wrap: wrap; gap: 5px; }
+  .intro-top-bar { padding: 10px 12px; }
+  .intro-kicker { font-size: 10px; letter-spacing: 1.5px; }
+  .intro-bottom-bar { padding: 14px 14px 16px; }
+  .intro-sub { font-size: 13px; }
 }

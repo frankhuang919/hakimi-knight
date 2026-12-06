@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>哈基米骑士 · 暗黑奇幻回合制远征</title>
-  <link rel="stylesheet" href="style.css?v=13" />
+  <link rel="stylesheet" href="style.css?v=14" />
 </head>
 <body>
   <!-- ==================== 场景零：3A 史诗开场标题封面页（Title Screen） ==================== -->
@@ -35,9 +35,9 @@
         <button id="btn-title-continue" class="title-menu-btn is-continue hidden">▶ 继续上次远征</button>
         <button id="btn-title-new" class="title-menu-btn is-primary">⚔️ 踏入圣殿 · 开启新征途</button>
         <button id="btn-title-codex" class="title-menu-btn">📖 骑士典籍 · 编年史与神器</button>
-        <button id="btn-title-prologue" class="title-prologue-link">🎬 观看开场序幕 · 三百年日蚀之谜</button>
+        <button id="btn-title-prologue" class="title-prologue-link">🎬 播放 60帧电影开场动画 · 三百年日蚀之谜</button>
       </div>
-      <div class="title-hint-line">🔊 点击任意处唤醒《哈基米圣殿交响序曲》 ｜ 版本 v13.0 灵魂叙事版</div>
+      <div class="title-hint-line">🔊 点击任意处唤醒《哈基米圣殿交响序曲》 ｜ 版本 v14.0 3A终极版</div>
     </div>
   </section>
 
@@ -183,7 +183,8 @@
         <div id="soul-pips" class="soul-pips">
           <span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span>
         </div>
-        <button id="btn-overcharge" class="overcharge-btn" disabled title="攒满 5 格战魂可开启超载（伤害×1.65必爆 · +2破韧 · 25%吸血 · 全CD-1）">🔥 战魂超载 [V]</button>
+        <button id="btn-overcharge" class="overcharge-btn" disabled title="攒满 5 格战魂可开启超载（伤害×1.45必爆 · +2破韧 · 12%吸血）">🔥 战魂超载 [V]</button>
+        <button id="btn-touch-inspect" class="touch-inspect-btn" title="触控查看模式：开启后点技能/药水仅看说明不误触释放">ⓘ 详情</button>
       </div>
 
       <div class="hotbar-shell" id="hotbar-shell">
@@ -451,7 +452,20 @@
     </div>
   </div>
 
-  <!-- ==================== 电影级开场序幕影院（可随时点击/Space 推进或跳过） ==================== -->
+  <!-- ==================== 60帧电影级三幕动态开场动画大片（随时可一键跳过） ==================== -->
+  <div id="intro-cinema-overlay" class="intro-cinema-overlay hidden">
+    <canvas id="intro-anim-canvas" class="full-canvas"></canvas>
+    <div class="intro-top-bar">
+      <span id="intro-kicker" class="intro-kicker">ACT I · 绯红日蚀</span>
+      <button id="btn-intro-skip" class="btn btn-outline btn-sm">跳过动画 ✕ (Space)</button>
+    </div>
+    <div class="intro-bottom-bar">
+      <div id="intro-sub" class="intro-sub"></div>
+      <div class="intro-progress-track"><div id="intro-progress-fill" class="intro-progress-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- ==================== 电影级文字前传影院（保留兼容） ==================== -->
   <div id="prologue-overlay" class="prologue-overlay hidden">
     <div class="cinema-bar top-bar"></div>
     <div class="prologue-stage">
@@ -471,17 +485,18 @@
     <div class="cinema-bar bottom-bar"></div>
   </div>
 
-  <script src="js/assets_manifest.js?v=13"></script>
-  <script src="js/audio.js?v=13"></script>
-  <script src="js/data_classes.js?v=13"></script>
-  <script src="js/data_equipment.js?v=13"></script>
-  <script src="js/data_stages.js?v=13"></script>
-  <script src="js/data_story.js?v=13"></script>
-  <script src="js/data_events.js?v=13"></script>
-  <script src="js/item_icons.js?v=13"></script>
-  <script src="js/renderer_bg.js?v=13"></script>
-  <script src="js/renderer_units.js?v=13"></script>
-  <script src="js/battle.js?v=13"></script>
-  <script src="js/main.js?v=13"></script>
+  <script src="js/assets_manifest.js?v=14"></script>
+  <script src="js/audio.js?v=14"></script>
+  <script src="js/data_classes.js?v=14"></script>
+  <script src="js/data_equipment.js?v=14"></script>
+  <script src="js/data_stages.js?v=14"></script>
+  <script src="js/data_story.js?v=14"></script>
+  <script src="js/data_events.js?v=14"></script>
+  <script src="js/item_icons.js?v=14"></script>
+  <script src="js/renderer_bg.js?v=14"></script>
+  <script src="js/renderer_units.js?v=14"></script>
+  <script src="js/intro_cinema.js?v=14"></script>
+  <script src="js/battle.js?v=14"></script>
+  <script src="js/main.js?v=14"></script>
 </body>
 </html>

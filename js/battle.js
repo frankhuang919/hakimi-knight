@@ -1655,10 +1655,30 @@ window.Hakimi.Battle = (function () {
       }
 
       // 第四/五章魔族核心机制：技能/攻击附带随机异常（冰冻/燃烧/诅咒/中毒）！
+      // 😈 章节化学反制 #5：【魔咒弹反】开铁壁架势(G)受击时，100% 免疫并将该随机魔咒原样弹回魔族脸上！
       if ((e.traits && e.traits.demon) || kind === 'demon_hex') {
         const pool = ['freeze', 'burn', 'curse', 'poison'];
         const pick = pool[Math.floor(Math.random() * pool.length)];
-        if (pick === 'freeze') {
+        if (didGuard && e.hp > 0) {
+          const hexNames = { freeze: '❄️冰冻', burn: '🔥魔焰燃烧', curse: '💔诅咒破甲', poison: '☠️魔毒侵体' };
+          if (pick === 'freeze') {
+            e.statuses.stun = 1;
+            e.statuses.stunType = 'freeze';
+          } else if (pick === 'burn') {
+            e.statuses.burn = Math.max(e.statuses.burn || 0, 3);
+            e.statuses.burnDmg = Math.max(e.statuses.burnDmg || 0, Math.round(p.atk * 0.55));
+          } else if (pick === 'curse') {
+            e.statuses.vuln = Math.max(e.statuses.vuln || 0, 2);
+          } else {
+            e.statuses.poison = Math.max(e.statuses.poison || 0, 3);
+            e.statuses.poisonDmg = Math.max(e.statuses.poisonDmg || 0, Math.round(p.atk * 0.55));
+          }
+          spawnBeam(p.x, p.y, e.x, e.y, '#ff9e00', 5);
+          spawnBurst(e.x, e.y, '#ff9e00', 16, 'ring');
+          spawnFloat(e.x, e.y - 68, `🛡️弹反魔咒·${hexNames[pick]}!`, '#ffd166', 20);
+          showBanner(`😈 魔咒弹反！铁壁架势将【${hexNames[pick]}】原样弹回 ${e.name}！`, '#ffd166', false, false);
+          addLog(`🛡️ 【魔咒弹反】你的铁壁架势免疫了 ${e.name} 的魔咒，并将【${hexNames[pick]}】原样反弹到它自己身上！`);
+        } else if (pick === 'freeze') {
           p.statuses.stun = 1;
           p.statuses.stunType = 'freeze';
           spawnFloat(p.x, p.y - 68, '❄️魔族冰冻!', '#72efdd', 17);

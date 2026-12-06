@@ -87,8 +87,8 @@ window.Hakimi.CHAPTERS = [
     id: 4,
     key: 'blood',
     name: '第四章 · 魔族与血族',
-    subtitle: '魔族随机异常 · 血族每2回合召眷族代受伤害并狂叠吸血！',
-    mechanicHint: '🩸 魔血双灾：魔族附带随机异常；血族每 2 回合召唤永驻【血族眷族】——主人所受伤害优先由眷族吸收，且每多 1 名眷族主人吸血 +20%！',
+    subtitle: '炼狱魔族随机魔咒（G弹反可反弹）· 血族眷族代伤吸血（毒油反噬）！',
+    mechanicHint: '😈🩸 魔血双灾：黑橙炼狱魔族附带随机魔咒，开【🛡️铁壁弹反 G】可将魔咒原样弹回魔族脸上！猩红血族每 2 回合召永驻眷族代伤并狂叠吸血，用【☠️蚀血毒油/灼烧】可触发 110% 蚀血反噬！',
     groups: [
       {
         name: '第 7 组 · 猩红要塞',
@@ -96,7 +96,7 @@ window.Hakimi.CHAPTERS = [
           { name: '狱火魔族球', enemies: ['demon_fiend'] },
           { name: '血族男爵球', enemies: ['vamp_baron'] },
           { name: '诅咒大魔球', enemies: ['demon_warlock'] },
-          { name: '【组BOSS】猩红血族大公', isBoss: true, bossType: 'group', enemies: ['boss_blood_duke', 'vamp_baron'] },
+          { name: '【组BOSS】魔血双子·大公与炎魔', isBoss: true, bossType: 'group', enemies: ['boss_blood_duke', 'boss_inferno_lord'] },
         ],
       },
       {
@@ -318,10 +318,10 @@ window.Hakimi.ENEMIES = {
     intents: ['abyss', 'shield', 'heavy', 'abyss'],
   },
 
-  // ===== 第四章：魔族（随机异常）与血族（高比例吸血，Boss 转化更高！）=====
+  // ===== 第四章：黑橙炼狱魔族（随机魔咒，弹反可反弹！）与猩红血族（眷族代伤+狂叠吸血！）=====
   demon_fiend: {
     name: '狱火魔族球', hp: 1080, atk: 136, def: 38, gold: 195,
-    color: '#9d0208', eyeColor: '#ffbe0b', style: 'demon', helmet: 'demonhorns', weapon: 'greataxe', size: 1.1,
+    color: '#2b1006', eyeColor: '#ff8800', style: 'demon', helmet: 'demonhorns', weapon: 'greataxe', size: 1.1,
     traits: { demon: true },
     intents: ['demon_hex', 'heavy', 'demon_hex'],
   },
@@ -333,13 +333,13 @@ window.Hakimi.ENEMIES = {
   },
   demon_warlock: {
     name: '诅咒大魔球', hp: 1120, atk: 152, def: 34, gold: 215,
-    color: '#6a040f', eyeColor: '#c77dff', style: 'demon', helmet: 'demonhorns', weapon: 'staff', size: 1.08,
+    color: '#240b18', eyeColor: '#ff9e00', style: 'demon', helmet: 'demonhorns', weapon: 'staff', size: 1.08,
     traits: { demon: true },
     intents: ['demon_hex', 'vuln', 'heavy'],
   },
   demon_general: {
     name: '深渊魔将军', hp: 1340, atk: 162, def: 46, gold: 235,
-    color: '#7f1d1d', eyeColor: '#ff9e00', style: 'demon', helmet: 'demonhorns', weapon: 'greataxe', size: 1.16,
+    color: '#260d06', eyeColor: '#ff7b00', style: 'demon', helmet: 'demonhorns', weapon: 'greataxe', size: 1.16,
     traits: { demon: true },
     intents: ['shield', 'demon_hex', 'heavy'],
   },
@@ -355,10 +355,16 @@ window.Hakimi.ENEMIES = {
     traits: { demon: true, vampire: true, vampRatio: 0.88 },
     intents: ['demon_hex', 'vamp_bite', 'heavy'],
   },
+  boss_inferno_lord: {
+    name: '炼狱炎魔君主', hp: 2050, atk: 182, def: 46, gold: 520, isBoss: true,
+    color: '#1e0904', eyeColor: '#ff7b00', style: 'demon', helmet: 'demonhorns', weapon: 'greataxe', size: 1.42,
+    traits: { demon: true },
+    intents: ['demon_hex', 'heavy', 'demon_hex'],
+  },
   boss_blood_duke: {
-    name: '猩红血族大公', hp: 2800, atk: 192, def: 52, gold: 680, isBoss: true,
+    name: '猩红血族大公', hp: 2350, atk: 188, def: 50, gold: 680, isBoss: true,
     color: '#590d22', eyeColor: '#ff0054', style: 'vampire', helmet: 'bloodcrown', weapon: 'bloodblade', size: 1.48,
-    traits: { vampire: true, vampRatio: 1.1 },
+    traits: { vampire: true, vampRatio: 1.05 },
     intents: ['vamp_bite', 'heavy', 'shield', 'vamp_bite'],
   },
   boss_blood_emperor: {

@@ -2,6 +2,82 @@
 window.Hakimi = window.Hakimi || {};
 
 window.Hakimi.Renderer = (function () {
+  // ---- 预加载 6 大职业 Gemini 3A 暗黑奇幻球体骑士立绘 ----
+  const heroPortraitImgs = {};
+  (function preloadHeroPortraits() {
+    const manifest = window.Hakimi.HERO_PORTRAITS || {};
+    Object.entries(manifest).forEach(([cid, src]) => {
+      if (!src) return;
+      const img = new Image();
+      img.onload = () => { heroPortraitImgs[cid] = img; };
+      img.src = src;
+    });
+  })();
+
+  function getHeroPortrait(classId) {
+    return heroPortraitImgs[classId] || null;
+  }
+
+  // 在圆形/盾牌画布内渲染 Gemini 3A 骑士立绘（带呼吸微缩放 + 鎏金光环边 + 暗角融合，未加载前无缝回退程序化预览）
+  function renderHeroPortrait(canvas, classId, opts) {
+    if (!canvas) return false;
+    const img = heroPortraitImgs[classId];
+    if (!img) {
+      if (opts && opts.fallback) renderPreview(canvas, opts.fallback);
+      return false;
+    }
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const t = (opts && opts.t) || 0;
+    const rimCol = (opts && opts.rimColor) || '#ffd166';
+    const isCircle = opts && opts.circle !== false;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    if (isCircle) {
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, Math.min(w, h) / 2 - 2, 0, Math.PI * 2);
+      ctx.clip();
+    } else {
+      ctx.beginPath();
+      ctx.roundRect(2, 2, w - 4, h - 4, 14);
+      ctx.clip();
+    }
+    // 呼吸微缩放 + 轻柔上下悬浮，让静态 3A 立绘活起来！
+    const zoom = 1.04 + Math.sin(t * 2.1) * 0.022;
+    const floatY = Math.sin(t * 2.4) * (h * 0.014);
+    const dw = w * zoom;
+    const dh = h * zoom;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2 + floatY, dw, dh);
+
+    // 底部轻暗角 + 内发光金属边缘
+    const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.36, w / 2, h / 2, Math.min(w, h) * 0.52);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(6,4,12,0.55)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+
+    // 外圈鎏金/职业色光环
+    ctx.save();
+    ctx.strokeStyle = rimCol;
+    ctx.shadowColor = rimCol;
+    ctx.shadowBlur = opts && opts.large ? 18 : 8;
+    ctx.lineWidth = opts && opts.large ? 3.5 : 2;
+    if (isCircle) {
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, Math.min(w, h) / 2 - 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.roundRect(2.5, 2.5, w - 5, h - 5, 14);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return true;
+  }
+
   function clamp(v, a, b) {
     return Math.max(a, Math.min(b, v));
   }
@@ -1663,12 +1739,12 @@ window.Hakimi.Renderer = (function () {
     });
   }
 
-  // ---- 主战场全屏高清帧渲染（自适应 100vw × 100vh 满画幅电影视口！） ----
+    // ---- 主战场全屏高清帧渲染（自适应 100vw × 100vh 满画幅电影视口 + 手机竖屏防压扁智能特写！） ----
   function renderBattleFrame(canvas, state, t) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = canvas.getBoundingClientRect();
-    const cw = Math.max(800, Math.round(rect.width || window.innerWidth));
-    const ch = Math.max(460, Math.round(rect.height || window.innerHeight));
+    const cw = Math.max(320, Math.round(rect.width || window.innerWidth));
+    const ch = Math.max(420, Math.round(rect.height || window.innerHeight));
     if (canvas.width !== cw * dpr || canvas.height !== ch * dpr) {
       canvas.width = cw * dpr;
       canvas.height = ch * dpr;
@@ -1684,14 +1760,17 @@ window.Hakimi.Renderer = (function () {
     // 1. 满屏铺满 3A 暗黑奇幻灾难场景（无黑边！）
     window.Hakimi.BgRenderer.render(ctx, cw, ch, state.chapterKey, t, state.erosionStacks || 0);
 
-    // 将逻辑战斗坐标 (920 × 390) 丝滑映射至全屏中下黄金战斗区域 + 支持 BOSS 登场电影特写缩放镜头！
-    const baseScale = Math.min(cw / 940, (ch * 0.68) / 390);
+    // 手机竖屏检测：避免球体压扁，同时智能拉近放大 1.24 倍居中构图，让骑士与 BOSS 在手机上依然大而霸气！
+    const isPortrait = ch > cw * 1.08;
+    const baseScale = isPortrait
+      ? Math.max(cw / 780, Math.min(cw / 650, (ch * 0.5) / 390))
+      : Math.min(cw / 940, (ch * 0.68) / 390);
     const camZ = state.cameraZoom || 1;
     const scale = baseScale * camZ;
-    const focusX = state.cameraFocusX !== undefined ? state.cameraFocusX : 460;
+    const focusX = state.cameraFocusX !== undefined ? state.cameraFocusX : (isPortrait ? 450 : 460);
     const focusY = state.cameraFocusY !== undefined ? state.cameraFocusY : 240;
     const offsetX = cw / 2 - focusX * scale;
-    const offsetY = ch * 0.625 - focusY * scale;
+    const offsetY = ch * (isPortrait ? 0.54 : 0.625) - focusY * scale;
     state._view = { scale, offsetX, offsetY, cw, ch };
 
     // 1.5 释放技能/神器大招时的全屏电影聚光压暗层
@@ -1823,7 +1902,7 @@ window.Hakimi.Renderer = (function () {
         style: e.style || 'demon',
         eggStack: e.eggStack || 1,
         isBoss: !!e.isBoss || !!e.isNemesis,
-        setAura: e.isNemesis ? '#ff0054' : null,
+        setAura: e.isNemesis ? '#ff0054' : (e.style === 'demon' ? '#ff6d00' : null),
         shield: e.shield || 0,
         chapterKey: state.chapterKey,
         isSelected: idx === state.selectedEnemy && e.hp > 0,
@@ -2218,5 +2297,5 @@ window.Hakimi.Renderer = (function () {
     ctx.restore();
   }
 
-  return { drawKnightOrb, renderPreview, renderBattleFrame, buildGearVisual };
+  return { drawKnightOrb, renderPreview, renderHeroPortrait, getHeroPortrait, renderBattleFrame, buildGearVisual };
 })();

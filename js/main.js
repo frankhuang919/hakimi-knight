@@ -208,6 +208,7 @@ window.Hakimi.App = (function () {
   let titleAnimId = null;
   let selectAnimId = null;
   let selectedClassId = 'heavy';
+  let touchInspectMode = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -345,8 +346,8 @@ window.Hakimi.App = (function () {
     function animTitle() {
       tt += 0.02;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const bw = Math.max(800, window.innerWidth);
-      const bh = Math.max(460, window.innerHeight);
+      const bw = Math.max(320, window.innerWidth);
+      const bh = Math.max(420, window.innerHeight);
       if (bgCanvas.width !== bw * dpr || bgCanvas.height !== bh * dpr) {
         bgCanvas.width = bw * dpr;
         bgCanvas.height = bh * dpr;
@@ -355,15 +356,19 @@ window.Hakimi.App = (function () {
       window.Hakimi.BgRenderer.render(bgCtx, bw, bh, 'title', tt, 0);
 
       if (emblemCanvas) {
-        Renderer.renderPreview(emblemCanvas, {
-          color: emblemCls.color,
-          accent: '#ffd166',
-          eyeColor: '#ffbe0b',
-          helmet: emblemCls.helmet,
-          weapon: emblemCls.weapon,
+        Renderer.renderHeroPortrait(emblemCanvas, 'heavy', {
           t: tt * 1.1,
-          tier: 4,
-          visual: { crown: true, cape: '#7209b7' },
+          rimColor: '#ffd166',
+          fallback: {
+            color: emblemCls.color,
+            accent: '#ffd166',
+            eyeColor: '#ffbe0b',
+            helmet: emblemCls.helmet,
+            weapon: emblemCls.weapon,
+            t: tt * 1.1,
+            tier: 4,
+            visual: { crown: true, cape: '#7209b7' },
+          },
         });
       }
       titleAnimId = requestAnimationFrame(animTitle);
@@ -418,10 +423,10 @@ window.Hakimi.App = (function () {
 
     function anim() {
       st += 0.025;
-      // 满屏血月古堡背景
+      // 满屏血月古堡背景（手机竖屏按真实宽度渲染，零横向压扁！）
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const bw = Math.max(800, window.innerWidth);
-      const bh = Math.max(460, window.innerHeight);
+      const bw = Math.max(320, window.innerWidth);
+      const bh = Math.max(420, window.innerHeight);
       if (bgCanvas.width !== bw * dpr || bgCanvas.height !== bh * dpr) {
         bgCanvas.width = bw * dpr;
         bgCanvas.height = bh * dpr;
@@ -429,18 +434,27 @@ window.Hakimi.App = (function () {
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       window.Hakimi.BgRenderer.render(bgCtx, bw, bh, 'altar', st, 0);
 
-      // 中央大骑士展示
+      // 中央大骑士 3A Gemini 肖像展示（含呼吸悬浮与发光镀金环！）
       const curCls = CLASSES[selectedClassId];
-      Renderer.renderPreview(heroCanvas, {
-        color: curCls.color, accent: curCls.accent, eyeColor: curCls.eyeColor,
-        helmet: curCls.helmet, weapon: curCls.weapon, t: st, tier: 1,
+      Renderer.renderHeroPortrait(heroCanvas, selectedClassId, {
+        t: st,
+        rimColor: curCls.eyeColor,
+        large: true,
+        fallback: {
+          color: curCls.color, accent: curCls.accent, eyeColor: curCls.eyeColor,
+          helmet: curCls.helmet, weapon: curCls.weapon, t: st, tier: 1,
+        },
       });
 
-      // 底部徽章微动画
+      // 底部 6 职业 Gemini 3A 锻铁徽章微动画
       dockCanvases.forEach((d, idx) => {
-        Renderer.renderPreview(d.canvas, {
-          color: d.cls.color, accent: d.cls.accent, eyeColor: d.cls.eyeColor,
-          helmet: d.cls.helmet, weapon: d.cls.weapon, t: st + idx * 0.6, tier: 1,
+        Renderer.renderHeroPortrait(d.canvas, d.cls.id, {
+          t: st + idx * 0.6,
+          rimColor: d.cls.id === selectedClassId ? '#ffd166' : d.cls.eyeColor,
+          fallback: {
+            color: d.cls.color, accent: d.cls.accent, eyeColor: d.cls.eyeColor,
+            helmet: d.cls.helmet, weapon: d.cls.weapon, t: st + idx * 0.6, tier: 1,
+          },
         });
       });
 
@@ -508,8 +522,8 @@ window.Hakimi.App = (function () {
     saveCodex();
     saveRun();
     showScreen('battle');
-    if (shouldShowPrologue && window.Hakimi.Story) {
-      openPrologueCinema(() => startStage(0));
+    if (shouldShowPrologue && window.Hakimi.IntroCinema) {
+      window.Hakimi.IntroCinema.play(classId, () => startStage(0));
     } else {
       startStage(0);
     }
@@ -655,7 +669,7 @@ window.Hakimi.App = (function () {
         swarm: '🥚 每2回合产卵 · 拍碎虫卵引爆【碎卵酸爆】',
         ghost: '👻 亡灵可复活3次 · 破防/超载斩杀直接【超度】',
         abyss: '👁️ 15层侵蚀必死 · ≥8层超载可逆转净化-2层',
-        blood: '🩸 眷族代伤叠吸血 · 毒/烧/流血触发【蚀血反噬】',
+        blood: '😈 铁壁弹反弹回魔族魔咒 · 🩸 毒油破血族吸血',
         finale: '🌌 五境灾厄融合 · 破防/毒油/超载全反制生效',
       };
       mechPill.textContent = shortRules[chapter.key] || chapter.subtitle;
@@ -725,12 +739,16 @@ window.Hakimi.App = (function () {
 
     const av = $('hud-avatar-canvas');
     if (av && cls) {
-      Renderer.renderPreview(av, {
-        color: cls.color, accent: cls.accent,
-        eyeColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
-        helmet: cls.helmet, weapon: cls.weapon,
-        visual: runState.visual || {}, gearVisual: Renderer.buildGearVisual(runState),
-        tier: runState.tier || 1, setAura: comp.activeSetAura || null, t: 0.5,
+      Renderer.renderHeroPortrait(av, runState.classId, {
+        t: 0.5,
+        rimColor: '#ffd166',
+        fallback: {
+          color: cls.color, accent: cls.accent,
+          eyeColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
+          helmet: cls.helmet, weapon: cls.weapon,
+          visual: runState.visual || {}, gearVisual: Renderer.buildGearVisual(runState),
+          tier: runState.tier || 1, setAura: comp.activeSetAura || null, t: 0.5,
+        },
       });
     }
   }
@@ -813,6 +831,10 @@ window.Hakimi.App = (function () {
     basicBtn.addEventListener('mouseenter', () => showTooltip(`${p.basic.icon} ${p.basic.name}`, '基础攻击 · 无冷却 [快捷键 1]', p.basic.desc));
     basicBtn.addEventListener('mouseleave', hideTooltip);
     basicBtn.addEventListener('click', () => {
+      if (touchInspectMode) {
+        showTooltip(`${p.basic.icon} ${p.basic.name}`, '基础攻击 · 无冷却 [快捷键 1]', p.basic.desc);
+        return;
+      }
       hideTooltip();
       currentBattle.executePlayerAction('basic');
     });
@@ -843,6 +865,10 @@ window.Hakimi.App = (function () {
       btn.addEventListener('mouseenter', () => showTooltip(`${sk.icon} ${sk.name}`, metaTxt, sk.desc));
       btn.addEventListener('mouseleave', hideTooltip);
       btn.addEventListener('click', () => {
+        if (touchInspectMode) {
+          showTooltip(`${sk.icon} ${sk.name}`, metaTxt, sk.desc);
+          return;
+        }
         hideTooltip();
         currentBattle.executePlayerAction('skill', idx);
       });
@@ -904,6 +930,10 @@ window.Hakimi.App = (function () {
       btn.addEventListener('mouseenter', () => showTooltip(`${pot.icon} ${pot.name}（持有 ${cnt}）`, `炼金药水 · 不消耗回合 [快捷键 ${keys[idx]}]`, pot.desc));
       btn.addEventListener('mouseleave', hideTooltip);
       btn.addEventListener('click', () => {
+        if (touchInspectMode) {
+          showTooltip(`${pot.icon} ${pot.name}（持有 ${cnt}）`, `炼金药水 · 不消耗回合 [快捷键 ${keys[idx]}]`, pot.desc);
+          return;
+        }
         hideTooltip();
         if (currentBattle.usePotion(pot.id)) saveRun();
       });
@@ -2016,7 +2046,11 @@ window.Hakimi.App = (function () {
       if (repBtn) {
         repBtn.onclick = () => {
           $('modal-codex').classList.add('hidden');
-          openPrologueCinema();
+          if (window.Hakimi.IntroCinema) {
+            window.Hakimi.IntroCinema.play((runState && runState.classId) || selectedClassId);
+          } else {
+            openPrologueCinema();
+          }
         };
       }
       return;
@@ -2217,7 +2251,28 @@ window.Hakimi.App = (function () {
     if (btnTitlePrologue) {
       btnTitlePrologue.addEventListener('click', () => {
         if (Audio.unlock) Audio.unlock();
-        openPrologueCinema();
+        if (window.Hakimi.IntroCinema) {
+          window.Hakimi.IntroCinema.play((runState && runState.classId) || selectedClassId);
+        } else {
+          openPrologueCinema();
+        }
+      });
+    }
+    const btnIntroSkip = $('btn-intro-skip');
+    if (btnIntroSkip) {
+      btnIntroSkip.addEventListener('click', () => {
+        Audio.click();
+        if (window.Hakimi.IntroCinema) window.Hakimi.IntroCinema.stop();
+      });
+    }
+    const btnTouchInspect = $('btn-touch-inspect');
+    if (btnTouchInspect) {
+      btnTouchInspect.addEventListener('click', () => {
+        touchInspectMode = !touchInspectMode;
+        Audio.click();
+        btnTouchInspect.classList.toggle('active', touchInspectMode);
+        btnTouchInspect.textContent = touchInspectMode ? 'ⓘ 查技能中' : 'ⓘ 详情';
+        if (!touchInspectMode) hideTooltip();
       });
     }
     const btnProNext = $('btn-pro-next');
@@ -2257,6 +2312,14 @@ window.Hakimi.App = (function () {
     );
     guardBtn.addEventListener('mouseleave', hideTooltip);
     guardBtn.addEventListener('click', () => {
+      if (touchInspectMode) {
+        showTooltip(
+          '🛡️ 骑士铁壁架势（精准格挡反击）',
+          '反制技 · 冷却 1 回合 [快捷键 G]',
+          '本回合减伤 55%（克制血族吸血）+ 100% 免疫并将魔族随机魔咒原样弹回魔族脸上！受击触发精准弹反削 2 韧性并 +2 战魂！'
+        );
+        return;
+      }
       hideTooltip();
       if (currentBattle) currentBattle.executePlayerAction('guard');
     });
@@ -2380,6 +2443,13 @@ window.Hakimi.App = (function () {
     });
 
     window.addEventListener('keydown', (e) => {
+      if (window.Hakimi.IntroCinema && window.Hakimi.IntroCinema.isRunning()) {
+        if (e.code === 'Space' || e.code === 'Enter' || e.key === 'Escape') {
+          e.preventDefault();
+          window.Hakimi.IntroCinema.stop();
+        }
+        return;
+      }
       const proOv = $('prologue-overlay');
       if (proOv && !proOv.classList.contains('hidden')) {
         if (e.code === 'Space' || e.code === 'Enter') {
