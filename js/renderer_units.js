@@ -97,6 +97,111 @@ window.Hakimi.Renderer = (function () {
 
     const amb = chapterKey ? CHAPTER_AMBIENT[chapterKey] : null;
     const gv = style === 'knight' && !isMinion ? gearVisual : null;
+
+    // 🥚 专属脉动发光虫卵 / BOSS 虫卵造型（1回合后破壳孵化！）
+    if (style === 'egg' || style === 'boss_egg') {
+      const isBossEgg = style === 'boss_egg';
+      const r = radius;
+      const throb = Math.sin(t * (isBossEgg ? 7.5 : 5.5)) * 0.065;
+      ctx.save();
+      ctx.translate(x, y + r * 0.14);
+      if (isSelected) {
+        ctx.save();
+        ctx.strokeStyle = '#ffd166';
+        ctx.shadowColor = '#ffd166';
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 4]);
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.85, r * 1.25, r * 0.3, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      // 接地阴影
+      ctx.fillStyle = 'rgba(0,0,0,0.68)';
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.86, r * 1.05, r * 0.24, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.scale(1 + throb, 1 - throb * 0.7);
+      // 外部毒光脉冲
+      const glowCol = isBossEgg ? '#c77dff' : '#9ef01a';
+      const eg = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.45);
+      eg.addColorStop(0, isBossEgg ? 'rgba(199,125,255,0.45)' : 'rgba(158,240,26,0.38)');
+      eg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = eg;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // BOSS 虫卵棘刺甲壳
+      if (isBossEgg) {
+        ctx.fillStyle = '#3c096c';
+        ctx.strokeStyle = '#12061e';
+        ctx.lineWidth = 1.6;
+        [[-0.78, -0.35, -1.2, -0.78], [0.78, -0.35, 1.2, -0.78], [0, -0.95, 0, -1.42]].forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath();
+          ctx.moveTo(r * (x1 - 0.14), r * y1);
+          ctx.lineTo(r * x2, r * y2);
+          ctx.lineTo(r * (x1 + 0.14), r * y1);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+      }
+
+      // 卵壳本体（上尖下圆有机卵形）
+      const shellG = ctx.createRadialGradient(-r * 0.25, -r * 0.28, r * 0.1, 0, 0, r * 1.15);
+      if (hitFlash > 0) {
+        shellG.addColorStop(0, '#ffffff');
+        shellG.addColorStop(1, '#ff758f');
+      } else if (isBossEgg) {
+        shellG.addColorStop(0, '#e0aaff');
+        shellG.addColorStop(0.45, '#5a189a');
+        shellG.addColorStop(1, '#1b0633');
+      } else {
+        shellG.addColorStop(0, '#d9ed92');
+        shellG.addColorStop(0.48, '#4f772d');
+        shellG.addColorStop(1, '#132a13');
+      }
+      ctx.fillStyle = shellG;
+      ctx.strokeStyle = isBossEgg ? '#c77dff' : '#1b4332';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.05);
+      ctx.bezierCurveTo(r * 0.92, -r * 0.85, r * 1.0, r * 0.72, 0, r * 0.88);
+      ctx.bezierCurveTo(-r * 1.0, r * 0.72, -r * 0.92, -r * 0.85, 0, -r * 1.05);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 发光孵化脉络与即将破壳裂纹
+      ctx.strokeStyle = glowCol;
+      ctx.shadowColor = glowCol;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.32, -r * 0.45);
+      ctx.lineTo(0, -r * 0.08);
+      ctx.lineTo(r * 0.35, -r * 0.22);
+      ctx.moveTo(0, -r * 0.08);
+      ctx.lineTo(-r * 0.15, r * 0.38);
+      ctx.stroke();
+
+      // 堆叠卵群数字角标（防爆屏溢出叠层）
+      if (opts.eggStack && opts.eggStack > 1) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffd166';
+        ctx.strokeStyle = '#120816';
+        ctx.lineWidth = 2.5;
+        ctx.font = '900 13px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.strokeText(`×${opts.eggStack}`, r * 0.75, -r * 0.55);
+        ctx.fillText(`×${opts.eggStack}`, r * 0.75, -r * 0.55);
+      }
+      ctx.restore();
+      return;
+    }
     const bodyColor = gv && gv.armor ? gv.armor.palette.mid : color;
     const bodyAccent = gv && gv.armor ? gv.armor.palette.trim : (gv && gv.helmet ? gv.helmet.palette.trim : accent);
     const r = radius;
@@ -1459,10 +1564,15 @@ window.Hakimi.Renderer = (function () {
     // 特性/异常徽章
     const badges = [];
     if (!isPlayer && unit.traits) {
+      if (unit.isEgg) badges.push({ text: `🥚${unit.hatchTurns || 1}回合${unit.eggStack > 1 ? `×${unit.eggStack}` : ''}`, bg: unit.isBossEgg ? '#7209b7' : '#386641' });
+      if (unit.isThrall) badges.push({ text: '🛡️代伤', bg: '#9d0208' });
       if (unit.traits.ghost) badges.push({ text: `👻${unit.revivesUsed || 0}/3`, bg: '#1d4e89' });
-      if (unit.traits.vampire) badges.push({ text: `🩸吸${Math.round(unit.traits.vampRatio * 100)}%`, bg: '#800f2f' });
+      if (unit.traits.vampire && !unit.isThrall) {
+        const vr = unit._liveVampRatio || unit.traits.vampRatio || 0.6;
+        badges.push({ text: `🩸吸${Math.round(vr * 100)}%`, bg: '#800f2f' });
+      }
       if (unit.traits.abyss) badges.push({ text: '👁️侵蚀', bg: '#5a189a' });
-      if (unit.traits.swarm) badges.push({ text: '🕷️虫巢', bg: '#386641' });
+      if (unit.traits.swarm && !unit.isEgg) badges.push({ text: `🥚产${unit.traits.eggPerTurn || 1}卵`, bg: '#2d6a4f' });
     }
     if (unit.statuses) {
       if (unit.statuses.vuln > 0) badges.push({ text: `破甲${unit.statuses.vuln}`, bg: '#e63946' });
@@ -1657,8 +1767,41 @@ window.Hakimi.Renderer = (function () {
       drawUnitHUD(ctx, p, p.x, p.y, 43, true);
     }
 
-    // 5. 敌方纯球体单位
-    state.enemies.forEach((e, idx) => {
+    // 4.8 血族主仆猩红代伤血脉连线（清晰指示：打血族主人的伤害会优先由眷族吸收！）
+    const aliveThralls = state.enemies.filter((u) => u.hp > 0 && u.isThrall);
+    if (aliveThralls.length > 0) {
+      const masters = state.enemies.filter((u) => u.hp > 0 && u.traits && u.traits.vampire && !u.isThrall);
+      ctx.save();
+      masters.forEach((m) => {
+        aliveThralls.forEach((th, ti) => {
+          ctx.strokeStyle = 'rgba(255, 0, 84, 0.72)';
+          ctx.shadowColor = '#ff0054';
+          ctx.shadowBlur = 12;
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([8, 6]);
+          ctx.lineDashOffset = -t * 48;
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.quadraticCurveTo((m.x + th.x) / 2, Math.min(m.y, th.y) - 34, th.x, th.y);
+          ctx.stroke();
+          // 沿血链流动的猩红血珠
+          const pFlow = (t * 0.9 + ti * 0.35) % 1;
+          const fx = (1 - pFlow) * (1 - pFlow) * m.x + 2 * (1 - pFlow) * pFlow * ((m.x + th.x) / 2) + pFlow * pFlow * th.x;
+          const fy = (1 - pFlow) * (1 - pFlow) * m.y + 2 * (1 - pFlow) * pFlow * (Math.min(m.y, th.y) - 34) + pFlow * pFlow * th.y;
+          ctx.fillStyle = '#ff758f';
+          ctx.beginPath();
+          ctx.arc(fx, fy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+      ctx.restore();
+    }
+
+    // 5. 敌方纯球体单位（按 y 排序实现前后排自然景深！）
+    const sortedEnemies = state.enemies
+      .map((e, idx) => ({ e, idx }))
+      .sort((a, b) => a.e.y - b.e.y);
+    sortedEnemies.forEach(({ e, idx }) => {
       if (e.deadAlpha <= 0) return;
       ctx.save();
       ctx.globalAlpha = clamp(e.deadAlpha, 0, 1);
@@ -1677,6 +1820,7 @@ window.Hakimi.Renderer = (function () {
         t: t + idx * 1.1,
         hitFlash: e.hitFlash || 0,
         style: e.style || 'demon',
+        eggStack: e.eggStack || 1,
         isBoss: !!e.isBoss,
         shield: e.shield || 0,
         chapterKey: state.chapterKey,

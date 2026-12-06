@@ -83,6 +83,7 @@ window.Hakimi.Battle = (function () {
         castCharge: 0,
         hitFlash: 0,
         guarding: false,
+        guardCd: 0,
         soul: initSoul,
         maxSoul: 5,
         overcharged: false,
@@ -101,12 +102,16 @@ window.Hakimi.Battle = (function () {
 
     function createEnemyUnit(eid, x, y) {
       const tpl = ENEMIES[eid];
+      const thrallScale = tpl.isThrall ? (chapterIdx >= 4 ? 1.55 : 1) : 1;
+      const eggScale = tpl.isEgg ? (1 + chapterIdx * 0.25) : 1;
+      const baseHp = Math.round(tpl.hp * thrallScale * eggScale);
+      const baseAtk = Math.round(tpl.atk * thrallScale * (state.enemyAtkMult || 1));
       const u = {
         id: eid,
         name: tpl.name,
-        maxHp: tpl.hp,
-        hp: tpl.hp,
-        atk: Math.round(tpl.atk * (state.enemyAtkMult || 1)),
+        maxHp: baseHp,
+        hp: baseHp,
+        atk: baseAtk,
         def: tpl.def,
         gold: tpl.gold,
         color: tpl.color,
@@ -117,11 +122,17 @@ window.Hakimi.Battle = (function () {
         size: tpl.size || 1,
         isBoss: !!tpl.isBoss,
         isFinal: !!tpl.isFinal,
+        isEgg: !!tpl.isEgg,
+        isBossEgg: !!tpl.isBossEgg,
+        hatchInto: tpl.hatchInto || null,
+        hatchTurns: tpl.hatchTurns || 1,
+        eggStack: 1,
+        isThrall: !!tpl.isThrall,
         traits: Object.assign({}, tpl.traits || {}),
         revivesUsed: 0,
         turnsAlive: 0,
-        maxStagger: tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6)),
-        stagger: tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6)),
+        maxStagger: tpl.isEgg ? 0 : tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6)),
+        stagger: tpl.isEgg ? 0 : tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6)),
         brokenTurns: 0,
         lootDropped: false,
         intents: tpl.intents,
@@ -138,10 +149,6 @@ window.Hakimi.Battle = (function () {
         weaponSwingTarget: 0,
         castCharge: 0,
         hitFlash: 0,
-        guarding: false,
-        soul: 0,
-        maxSoul: 5,
-        overcharged: false,
         expr: 'normal',
         exprTimer: 0,
         deadAlpha: 1,
@@ -151,24 +158,36 @@ window.Hakimi.Battle = (function () {
       return u;
     }
 
+    // 支持最多 6 个同屏敌方单位的双排立体站位（前排优先放虫卵与血族眷族，后排放母体与 BOSS！）
     function layoutEnemyPositions() {
       const alive = state.enemies.filter((e) => e.hp > 0);
       const n = alive.length;
-      alive.forEach((e, i) => {
-        if (n === 1) {
-          e.x = 670;
-          e.y = 256;
-        } else if (n === 2) {
-          e.x = 620 + i * 162;
-          e.y = 252 + (i % 2) * 14;
-        } else if (n === 3) {
-          e.x = 565 + i * 126;
-          e.y = i === 1 ? 238 : 262;
-        } else {
-          e.x = 540 + i * 108;
-          e.y = i % 2 === 0 ? 242 : 264;
-        }
-      });
+      if (n <= 3) {
+        alive.forEach((e, i) => {
+          if (n === 1) {
+            e.x = 675; e.y = 256;
+          } else if (n === 2) {
+            e.x = 615 + i * 168; e.y = 252 + (i % 2) * 14;
+          } else {
+            e.x = 560 + i * 134; e.y = i === 1 ? 236 : 262;
+          }
+        });
+        return;
+      }
+      // 4~6 怪：智能分前后双排（虫卵/眷族自动站前排，母体/Boss 站后排，零重叠且绝不压战魂条！）
+      const front = alive.filter((u) => u.isEgg || u.isThrall);
+      const back = alive.filter((u) => !u.isEgg && !u.isThrall);
+      while (front.length > 3) back.unshift(front.pop());
+      while (back.length > 3) front.push(back.pop());
+      const placeRow = (arr, yBase, xStart, xEnd) => {
+        const len = arr.length;
+        arr.forEach((u, idx) => {
+          u.x = len === 1 ? (xStart + xEnd) / 2 : xStart + (idx / (len - 1)) * (xEnd - xStart);
+          u.y = yBase + (idx % 2 === 1 ? -6 : 6);
+        });
+      };
+      placeRow(back, 198, 625, 865);
+      placeRow(front, 266, 610, 855);
     }
 
     stage.enemies.forEach((eid, idx) => {
@@ -178,6 +197,7 @@ window.Hakimi.Battle = (function () {
       state.enemies.push(u);
     });
     layoutEnemyPositions();
+    syncVampireLiveVamp();
 
     // 指挥官开局侍从
     if (cls.id === 'commander') {
@@ -330,6 +350,17 @@ window.Hakimi.Battle = (function () {
     }
 
     function rollIntent(enemy) {
+      if (enemy.isEgg) {
+        const turns = Math.max(1, enemy.hatchTurns || 1);
+        enemy.nextIntent = {
+          kind: 'egg_wait',
+          val: 0,
+          label: `🥚 ${turns}回合后孵化${enemy.eggStack > 1 ? ` ×${enemy.eggStack}` : ''}`,
+          bg: enemy.isBossEgg ? 'rgba(60,9,108,0.95)' : 'rgba(22,52,22,0.94)',
+          border: enemy.isBossEgg ? '#c77dff' : '#9ef01a',
+        };
+        return;
+      }
       const rage = enemy.isFinal && state.finalPhase2 ? 1.24 : 1;
       const atk = Math.round(enemy.atk * rage);
       const pool = enemy.skillPool || [];
@@ -380,6 +411,110 @@ window.Hakimi.Battle = (function () {
 
     function aliveEnemies() {
       return state.enemies.filter((e) => e.hp > 0);
+    }
+
+    // 同步全部血族主人的实时吸血倍率（基础吸血 + 每名存活眷族 +20%！）
+    function syncVampireLiveVamp() {
+      const thrallCnt = aliveEnemies().filter((u) => u.isThrall).length;
+      state.enemies.forEach((u) => {
+        if (u.hp > 0 && u.traits && u.traits.vampire && !u.isThrall) {
+          const base = u.traits.vampRatio || 0.6;
+          const bonus = (u.traits.thrallBonusVamp || 0.2) * thrallCnt;
+          u._liveVampRatio = base + bonus;
+        }
+      });
+      return thrallCnt;
+    }
+
+    // 🥚 虫族产卵核心（普虫/幼虫产 1 卵，高级幼虫产 2 卵，BOSS 产 3 枚 BOSS 卵；满 6 位自动叠层防爆屏！）
+    function laySwarmEggs(parent, count, eggId) {
+      const actualId = eggId || 'swarm_egg';
+      let spawned = 0;
+      let stacked = 0;
+      for (let i = 0; i < count; i++) {
+        if (aliveEnemies().length < 6) {
+          const egg = createEnemyUnit(actualId, parent.x - 45 - i * 24, parent.y + 18);
+          egg.hatchTurns = 1;
+          rollIntent(egg);
+          state.enemies.push(egg);
+          spawned++;
+        } else {
+          // 场满 6 格：自动叠加进现有虫卵的卵群层数（血量与孵化后狂暴倍率提升）
+          const hostEgg = aliveEnemies().find((u) => u.isEgg && u.id === actualId) || aliveEnemies().find((u) => u.isEgg);
+          if (hostEgg) {
+            hostEgg.eggStack = (hostEgg.eggStack || 1) + 1;
+            const bonusHp = Math.round(ENEMIES[actualId].hp * 0.45);
+            hostEgg.maxHp += bonusHp;
+            hostEgg.hp += bonusHp;
+            rollIntent(hostEgg);
+            stacked++;
+          }
+        }
+      }
+      if (spawned > 0 || stacked > 0) {
+        layoutEnemyPositions();
+    syncVampireLiveVamp();
+        Audio.hatch();
+        spawnBurst(parent.x, parent.y, actualId === 'swarm_boss_egg' ? '#c77dff' : '#9ef01a', 18, 'ring');
+        const label = actualId === 'swarm_boss_egg' ? 'BOSS虫卵' : '虫卵';
+        spawnFloat(parent.x, parent.y - 54, `🥚 产下 ${count} 枚${label}!`, actualId === 'swarm_boss_egg' ? '#e0aaff' : '#ccff33', 18);
+        addLog(`🥚 ${parent.name} 产下了 ${count} 枚【${label}】（1 回合后孵化，请速拍碎！）${stacked > 0 ? `（含 ${stacked} 枚叠层强化）` : ''}`);
+      }
+    }
+
+    // 🐣 虫卵 1 回合到期破壳孵化（普通卵 → 普通幼虫[每回合产1卵]；BOSS卵 → 高级幼虫[每回合产2卵]！）
+    function hatchSwarmEgg(egg) {
+      if (!egg || egg.hp <= 0) return;
+      const hatchId = egg.hatchInto || 'swarm_larva';
+      const stacks = egg.eggStack || 1;
+      // 虫卵破壳消失（不触发击杀掉宝）
+      egg.hp = 0;
+      egg.deadAlpha = 0;
+      egg.lootDropped = true;
+
+      const baby = createEnemyUnit(hatchId, egg.x, egg.y);
+      baby._justHatched = true;
+      let extraSpawns = 0;
+      let rageStacks = 0;
+      for (let s = 1; s < stacks; s++) {
+        if (aliveEnemies().length + 1 + extraSpawns < 6) {
+          const extra = createEnemyUnit(hatchId, egg.x - 25, egg.y + 10);
+          extra._justHatched = true;
+          state.enemies.push(extra);
+          extraSpawns++;
+        } else {
+          rageStacks++;
+        }
+      }
+      if (rageStacks > 0) {
+        const mult = 1 + rageStacks * 0.25;
+        baby.maxHp = Math.round(baby.maxHp * mult);
+        baby.hp = baby.maxHp;
+        baby.atk = Math.round(baby.atk * mult);
+        baby.name = `${baby.name}·狂潮×${rageStacks + 1}`;
+      }
+      state.enemies.push(baby);
+      layoutEnemyPositions();
+    syncVampireLiveVamp();
+      Audio.hatch();
+      spawnBurst(baby.x, baby.y, egg.isBossEgg ? '#c77dff' : '#9ef01a', 24, 'ring');
+      spawnFloat(baby.x, baby.y - 46, `🐣 孵出 ${baby.name}!`, egg.isBossEgg ? '#ffbe0b' : '#ccff33', 20);
+      addLog(`🐣 【${egg.name}】破壳孵化出 ${1 + extraSpawns} 只【${baby.name}】（每回合可再产 ${baby.traits.eggPerTurn || 1} 枚虫卵）！`);
+    }
+
+    // 🦇 血族每 2 回合召唤永驻【血族眷族】
+    function summonVampThrall(master) {
+      if (aliveEnemies().length >= 6) return;
+      const thrall = createEnemyUnit('vamp_thrall', master.x - 65, master.y + 20);
+      state.enemies.push(thrall);
+      layoutEnemyPositions();
+    syncVampireLiveVamp();
+      const cnt = syncVampireLiveVamp();
+      Audio.blood();
+      spawnBeam(master.x, master.y, thrall.x, thrall.y, '#ff0054', 5);
+      spawnBurst(thrall.x, thrall.y, '#ff0054', 20, 'ring');
+      spawnFloat(thrall.x, thrall.y - 48, '🦇 血族眷族降临!', '#ff4d6d', 20);
+      addLog(`🦇 ${master.name} 召唤永驻【血族眷族】（场上共 ${cnt} 名）：主人伤害优先由眷族吸收，主人吸血升至 ${Math.round((master._liveVampRatio || 0.7) * 100)}%！`);
     }
 
     function gainSoul(amount) {
@@ -485,11 +620,19 @@ window.Hakimi.Battle = (function () {
       enemy.lootDropped = true;
       state.hitstop = Math.max(state.hitstop, enemy.isBoss ? 0.11 : 0.068);
       spawnDeathDisintegration(enemy);
+      syncVampireLiveVamp();
       const goldMult = 1 + (state.player.passive.goldBonus || 0);
       const gGain = Math.round(enemy.gold * goldMult);
-      const xpGain = Math.round(enemy.gold * 1.45 + (enemy.isBoss ? 75 : 22));
+      const xpGain = enemy.isEgg ? 8 : Math.round(enemy.gold * 1.45 + (enemy.isBoss ? 75 : 22));
       state.totalGoldEarned += gGain;
       state.totalXpEarned += xpGain;
+
+      // 虫卵/眷族被击碎不刷满屏装备，只给金币与经验（防刷无限装备漏洞！）
+      if (enemy.isEgg || enemy.isThrall) {
+        spawnFloat(enemy.x, enemy.y - 42, enemy.isEgg ? '💥 虫卵已拍碎!' : '🦇 眷族伏诛!', '#ffd166', 18);
+        addLog(enemy.isEgg ? `💥 你成功拍碎了【${enemy.name}】，阻止了虫群孵化！` : `🦇 击杀【血族眷族】！血族主人的护卫与吸血增幅已削弱！`);
+        return;
+      }
 
       const drops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss, state.dropBuff);
       if (state.dropBuff) state.dropBuff.extraGoldItem = false;
@@ -569,6 +712,33 @@ window.Hakimi.Battle = (function () {
       finalDmg = Math.max(4, Math.round(finalDmg * (0.95 + Math.random() * 0.1)));
 
       let dmgToHp = finalDmg;
+      // 🦇 血族眷族核心机制：打向血族主人的伤害优先由存活的【血族眷族】全额吸收转移！
+      if (enemy.traits && enemy.traits.vampire && !enemy.isThrall && dmgToHp > 0) {
+        const thralls = aliveEnemies().filter((u) => u.isThrall);
+        if (thralls.length > 0) {
+          for (const th of thralls) {
+            if (dmgToHp <= 0) break;
+            const absorbed = Math.min(th.hp, dmgToHp);
+            th.hp = Math.max(0, th.hp - absorbed);
+            th.hitFlash = 0.26;
+            dmgToHp -= absorbed;
+            spawnBeam(enemy.x, enemy.y, th.x, th.y, '#ff0054', 5.5);
+            spawnBurst(th.x, th.y, '#ff4d6d', 12, 'ring');
+            spawnFloat(th.x, th.y - 44, `🩸代受 -${absorbed}`, '#ff4d6d', 21);
+            addLog(`🦇 【血族眷族】挺身吸收了本该命中 ${enemy.name} 的 ${absorbed} 点伤害！`);
+            if (th.hp <= 0) handleEnemyDeathCheck(th);
+          }
+          if (dmgToHp <= 0) {
+            state.stats.dmgDealt += finalDmg;
+            if (finalDmg > state.stats.maxHit) state.stats.maxHit = finalDmg;
+            spawnFloat(enemy.x, enemy.y - 38, '🩸眷族代伤!', '#ff758f', 18);
+            const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0);
+            if (ls > 0 && finalDmg > 0) healPlayer(Math.max(2, Math.round(finalDmg * ls)));
+            return finalDmg;
+          }
+        }
+      }
+
       if (enemy.shield > 0 && !opts.ignoreShield && !ps.ignoreShield) {
         const abs = Math.min(enemy.shield, dmgToHp);
         enemy.shield -= abs;
@@ -663,6 +833,9 @@ window.Hakimi.Battle = (function () {
       const p = state.player;
       const ps = p.passive;
 
+      if (actionType === 'guard') {
+        if ((p.guardCd || 0) > 0) return;
+      }
       if (actionType === 'skill') {
         if (!p.skills[skillIdx] || p.skills[skillIdx].level <= 0) return;
         if (isSkillLockedByErosion(skillIdx)) return;
@@ -679,18 +852,19 @@ window.Hakimi.Battle = (function () {
       if (callbacks.onUpdate) callbacks.onUpdate(state);
 
       if (actionType === 'guard') {
-        // 🛡️ 骑士架势：本回合减伤 60% + 获 18% 护盾 + 全技能冷却-1 + 受击触发弹反重斩削 2 点韧性！
+        // 🛡️ 骑士铁壁架势（1回合冷却）：本回合减伤 55% + 获 14% 护盾 + 全技能冷却-1 + 受击触发弹反重斩削 2 韧性并 +2 战魂！
         p.guarding = true;
-        const sh = Math.round(p.maxHp * 0.18);
+        p.guardCd = 2; // 本回合末 -1 后，下个玩家回合剩余 1 回合冷却
+        const sh = Math.round(p.maxHp * 0.14);
         p.shield += sh;
         p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
         p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 1));
         setExpr(p, 'cast', 0.8);
         Audio.shield();
-        showBanner('🛡️ 骑士铁壁架势！减伤 60% · 准备精准弹反！', '#ffd166', false, false);
+        showBanner('🛡️ 骑士铁壁架势！减伤 55% · 准备精准弹反！', '#ffd166', false, false);
         spawnBurst(p.x, p.y, '#ffd166', 18, 'ring');
         spawnFloat(p.x, p.y - 54, `🛡️格挡架势 +${sh}盾 · CD-1`, '#ffd166', 19);
-        addLog(`🛡️ 你摆出【骑士铁壁架势】：本回合减伤 60%、获 ${sh} 护盾、全冷却 -1，受击将触发弹反破韧！`);
+        addLog(`🛡️ 你摆出【骑士铁壁架势】（冷却1回合）：本回合减伤 55%、获 ${sh} 护盾、全冷却 -1，受击将触发弹反破韧！`);
         await wait(440);
         await executeEnemyTurn();
         return;
@@ -722,21 +896,15 @@ window.Hakimi.Battle = (function () {
           state.shake = Math.max(state.shake, 1.5);
         }
         const dmg = dealPlayerDamage(primaryTarget, {
-          mult: b.mult * (useOC ? 1.65 : 1),
-          armorPen: (b.armorPen || 0) + (useOC ? 0.25 : 0),
+          mult: b.mult * (useOC ? 1.45 : 1),
+          armorPen: (b.armorPen || 0) + (useOC ? 0.2 : 0),
           defToDmg: b.defToDmg || 0,
           bonusCrit: b.bonusCrit || 0,
           forceCrit: useOC,
-          lifesteal: useOC ? 0.25 : 0,
+          lifesteal: useOC ? 0.12 : 0,
           poiseDmg: useOC ? 3 : 1,
         });
-        if (useOC) {
-          p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
-          p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 1));
-          spawnFloat(p.x, p.y - 74, '⚡超载回流 全CD-1!', '#ffd166', 17);
-        } else {
-          gainSoul(1);
-        }
+        if (!useOC) gainSoul(1);
         if (ps.basicBleed && primaryTarget.hp > 0) {
           primaryTarget.statuses.bleed = Math.max(primaryTarget.statuses.bleed, 2);
           primaryTarget.statuses.bleedDmg = Math.max(primaryTarget.statuses.bleedDmg || 0, Math.round(p.atk * 0.38));
@@ -853,7 +1021,7 @@ window.Hakimi.Battle = (function () {
           let totalDmg = 0;
 
           for (let h = 0; h < hits; h++) {
-            const perHit = ((eff.dmgMult + (eff.minionScaleAll ? state.minions.length * eff.minionScaleAll : 0)) / hits) * (useOC ? 1.65 : 1);
+            const perHit = ((eff.dmgMult + (eff.minionScaleAll ? state.minions.length * eff.minionScaleAll : 0)) / hits) * (useOC ? 1.45 : 1);
             for (const tEnemy of targets) {
               if (tEnemy.hp <= 0) continue;
               let extra = 0;
@@ -864,12 +1032,12 @@ window.Hakimi.Battle = (function () {
               }
               totalDmg += dealPlayerDamage(tEnemy, {
                 mult: perHit + extra,
-                armorPen: (eff.armorPen || 0) + (useOC ? 0.2 : 0),
+                armorPen: (eff.armorPen || 0) + (useOC ? 0.15 : 0),
                 ignoreShield: !!eff.ignoreShield,
                 forceCrit: !!eff.forceCrit || useOC,
                 executePct: eff.executePct || 0,
                 executeBonus: eff.executeBonus || 0,
-                lifesteal: (eff.lifesteal || 0) + (useOC ? 0.25 : 0),
+                lifesteal: (eff.lifesteal || 0) + (useOC ? 0.12 : 0),
                 shieldToDmg: h === 0 ? eff.shieldToDmg || 0 : 0,
                 defToDmg: h === 0 ? eff.defToDmg || 0 : 0,
                 poiseDmg: h === hits - 1 ? (isGear && sk.isArtifact ? 4 : eff.stunChance ? 3 : 2) + (useOC ? 2 : 0) : 0,
@@ -884,7 +1052,7 @@ window.Hakimi.Battle = (function () {
           await wait(290);
           p.lungeTarget = 0;
           p.weaponSwingTarget = 0;
-          addLog(`${useOC ? '🔥【战魂超载】' : '✨ '}施放【${sk.name}】，总计造成 ${totalDmg} 点伤害${useOC ? '（1.65倍必爆·+2破韧·25%吸血·全CD-1）' : ''}！`);
+          addLog(`${useOC ? '🔥【战魂超载】' : '✨ '}施放【${sk.name}】，总计造成 ${totalDmg} 点伤害${useOC ? '（1.45倍必爆·+2破韧·12%吸血）' : ''}！`);
 
           if (eff.volleyMult && state.minions.length > 0 && aliveEnemies().length > 0) {
             for (const m of state.minions) {
@@ -904,11 +1072,7 @@ window.Hakimi.Battle = (function () {
           p.weaponSwingTarget = 0;
         }
 
-        if (useOC) {
-          p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
-          p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 1));
-          spawnFloat(p.x, p.y - 74, '⚡超载回流 全CD-1!', '#ffd166', 17);
-        } else {
+        if (!useOC) {
           gainSoul(1);
         }
 
@@ -1029,9 +1193,26 @@ window.Hakimi.Battle = (function () {
 
       if (checkVictory()) return;
 
-      // 2. 每个存活敌人按意图行动（快照防止刚孵化的小虫本回合立刻出手）
-      const actors = aliveEnemies().slice();
-      for (const e of actors) {
+      // 2. 先结算已到期的虫卵孵化（存在 1 回合后破壳孵出普通幼虫 / 高级幼虫！刚孵出的幼虫下回合再行动与产卵）
+      const eggsNow = aliveEnemies().filter((u) => u.isEgg);
+      for (const egg of eggsNow) {
+        if (egg.hp <= 0) continue;
+        egg.hatchTurns = (egg.hatchTurns || 1) - 1;
+        if (egg.hatchTurns <= 0) {
+          hatchSwarmEgg(egg);
+          await wait(240);
+        } else {
+          rollIntent(egg);
+        }
+      }
+
+      // 2.5 每个存活非虫卵敌人按意图行动（快照防止刚孵化的小虫本回合立刻出手）
+      const actors = aliveEnemies().filter((u) => !u.isEgg && u.turnsAlive !== undefined);
+      // 剔除本回合刚由虫卵破壳的新幼虫（让它们先在场上亮相，下一回合再进攻与产卵！）
+      const actingUnits = actors.filter((u) => !(u._justHatched));
+      actors.forEach((u) => { u._justHatched = false; });
+
+      for (const e of actingUnits) {
         if (e.hp <= 0) continue;
         e.turnsAlive++;
 
@@ -1054,44 +1235,27 @@ window.Hakimi.Battle = (function () {
         setExpr(e, 'attack', 0.65);
 
         if (intent.kind === 'queen_decree') {
-          // 虫皇狂潮号令：全军攻击提升 + 孵化增援 + 发动攻击！
+          // 虫皇狂潮号令：全军攻击提升 + 发动攻击（虫卵在回合末由 Boss 每回合产 3 枚 BOSS 卵规则统一产出！）
           showBanner(`👑 ${e.name} · ${sk.name}！`, sk.color, false, true);
           spawnVFX('war_horn', e.x, e.y, p.x, p.y, '#ccff33', 0.72);
           Audio.horn();
           await wait(320);
-          if (aliveEnemies().length < 4) {
-            const baby = createEnemyUnit(e.traits.hatchId || 'swarm_larva', e.x - 40, e.y + 15);
-            state.enemies.push(baby);
-            layoutEnemyPositions();
-            Audio.hatch();
-          }
-          aliveEnemies().forEach((al) => {
+          aliveEnemies().filter((al) => !al.isEgg).forEach((al) => {
             al.atk = Math.round(al.atk * 1.12);
             spawnFloat(al.x, al.y - 48, '⚔️虫群狂暴+12%', '#ccff33', 16);
           });
-          addLog(`👑 ${e.name} 施放【${sk.name}】：孵化增援并令全体虫群攻击 +12%！`);
+          addLog(`👑 ${e.name} 施放【${sk.name}】：令全体虫群攻击 +12% 并发动猛攻！`);
           await wait(240);
           await performEnemyAttack(e, intent.val, 'attack', sk);
           if (p.hp <= 0) { triggerDefeat(); return; }
         } else if (intent.kind === 'hatch') {
-          // 第一章/第五章：虫巢孵化！
-          showBanner(`🥚 ${e.name} · ${sk ? sk.name : '虫巢孵化'}！`, '#9ef01a', false, true);
+          // 虫巢产卵强化意图：本回合专注产卵（不直接生幼虫！回合末统一产卵并额外再产 1 枚虫卵或发动轻攻）
+          showBanner(`🥚 ${e.name} · 虫巢蓄卵！`, '#9ef01a', false, true);
           e.castCharge = 1;
           await wait(260);
           e.castCharge = 0;
-          if (aliveEnemies().length < 4) {
-            const hatchId = e.traits.hatchId || 'swarm_larva';
-            const baby = createEnemyUnit(hatchId, e.x - 40, e.y + 15);
-            state.enemies.push(baby);
-            layoutEnemyPositions();
-            Audio.hatch();
-            spawnBurst(baby.x, baby.y, '#9ef01a', 20, 'ring');
-            spawnFloat(baby.x, baby.y - 42, `🥚 孵化出 ${baby.name}!`, '#ccff33', 19);
-            addLog(`🥚 ${e.name} 施放【${sk ? sk.name : '虫巢孵化'}】，孵化出 1 只【${baby.name}】！`);
-          } else {
-            await performEnemyAttack(e, e.atk, 'attack', sk);
-            if (p.hp <= 0) { triggerDefeat(); return; }
-          }
+          await performEnemyAttack(e, Math.round(e.atk * 0.85), 'attack', sk);
+          if (p.hp <= 0) { triggerDefeat(); return; }
         } else if (intent.kind === 'abyss') {
           showBanner(`👁️ ${e.name} · ${sk ? sk.name : '深渊侵蚀'}！`, '#c77dff', false, true);
           spawnVFX('abyss_curse', e.x, e.y, p.x, p.y, '#c77dff', 0.72);
@@ -1152,6 +1316,18 @@ window.Hakimi.Battle = (function () {
           }
         }
 
+        // 🥚 第一章/第五章虫族核心生态：普虫与幼虫每回合产 1 卵、高级幼虫产 2 卵、虫族 BOSS 产 3 枚 BOSS 卵！
+        if (e.hp > 0 && !e.isEgg && e.traits && e.traits.swarm && e.traits.eggPerTurn) {
+          await wait(150);
+          laySwarmEggs(e, e.traits.eggPerTurn, e.traits.eggId || 'swarm_egg');
+        }
+
+        // 🦇 第四章/第五章血族核心生态：每 2 个回合召唤 1 名永驻【血族眷族】代受伤害并狂叠吸血！
+        if (e.hp > 0 && !e.isThrall && e.traits && e.traits.vampire && e.turnsAlive % (e.traits.summonThrallEvery || 2) === 0) {
+          await wait(180);
+          summonVampThrall(e);
+        }
+
         if (e.statuses.vuln > 0) e.statuses.vuln--;
         rollIntent(e);
         if (callbacks.onUpdate) callbacks.onUpdate(state);
@@ -1185,6 +1361,7 @@ window.Hakimi.Battle = (function () {
       if (p.statuses.evade > 0) p.statuses.evade--;
       p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
       p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 1));
+      p.guardCd = Math.max(0, (p.guardCd || 0) - 1);
 
       const turnSh = (p.classId === 'shield' ? 0.14 : 0) + (ps.turnShieldPct || 0);
       if (turnSh > 0) {
@@ -1273,7 +1450,7 @@ window.Hakimi.Battle = (function () {
       }
       const didGuard = !!p.guarding;
       if (didGuard) {
-        dmg *= 0.4; // 🛡️ 精准架势大幅减伤 60%（同时暴降血族吸血量！）
+        dmg *= 0.45; // 🛡️ 精准架势减伤 55%（同时暴降血族吸血量！）
       }
       dmg = Math.max(3, Math.round(dmg - p.def * 0.72));
 
@@ -1309,13 +1486,15 @@ window.Hakimi.Battle = (function () {
         p.weaponSwingTarget = 0;
       }
 
-      // 第四/五章血族核心机制：全部攻击按造成伤害比例吸血，BOSS 比例更高！
-      if (e.traits && e.traits.vampire && dmg > 0) {
-        const vampHeal = Math.max(4, Math.round(dmg * (e.traits.vampRatio || 0.6)));
+      // 第四/五章血族核心机制：全部攻击按造成伤害比例吸血，且每存活 1 名眷族额外 +20% 吸血！
+      if (e.traits && e.traits.vampire && !e.isThrall && dmg > 0) {
+        const thrallCnt = syncVampireLiveVamp();
+        const vampRatio = e._liveVampRatio || e.traits.vampRatio || 0.6;
+        const vampHeal = Math.max(4, Math.round(dmg * vampRatio));
         e.hp = Math.min(e.maxHp, e.hp + vampHeal);
         spawnBeam(p.x, p.y, e.x, e.y, '#ff0054', 4.5);
-        spawnFloat(e.x, e.y - 46, `🩸吸血 +${vampHeal}`, '#ff4d6d', 18);
-        addLog(`🩸 ${e.name} 发动血族吸血，回复 ${vampHeal} 点生命！`);
+        spawnFloat(e.x, e.y - 46, `🩸吸血 +${vampHeal} (${Math.round(vampRatio * 100)}%)`, '#ff4d6d', 18);
+        addLog(`🩸 ${e.name} 发动血族吸血${thrallCnt > 0 ? `（${thrallCnt}名眷族增幅至 ${Math.round(vampRatio * 100)}%）` : ''}，回复 ${vampHeal} 点生命！`);
       }
 
       // 第四/五章魔族核心机制：技能/攻击附带随机异常（冰冻/燃烧/诅咒/中毒）！

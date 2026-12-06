@@ -618,7 +618,7 @@ window.Hakimi.App = (function () {
         showTooltip(
           '🔥 骑士战魂超载 [快捷键 V]',
           `当前战魂：${soul} / ${maxSoul}（普攻/技能 +1 · 铁壁弹反 +2 · BREAK破防 +2）`,
-          '攒满 5 魂开启后，下一次技能觉醒为【战魂超载】：伤害 ×1.65 且必定暴击 + 额外破韧 +2 + 25% 吸血 + 全技能冷却 -1！专打 Boss 破防易伤窗口！'
+          '攒满 5 魂开启后，下一次技能觉醒为【战魂超载】：伤害 ×1.45 且必定暴击 + 额外破韧 +2 + 12% 吸血！专打 Boss 破防易伤窗口！'
         );
       ocBtn.onmouseleave = hideTooltip;
     }
@@ -674,10 +674,17 @@ window.Hakimi.App = (function () {
       actionRow.appendChild(btn);
     });
 
-    // 🛡️ 骑士铁壁架势（精准弹反按钮状态同步）
+    // 🛡️ 骑士铁壁架势（1回合冷却 + 精准弹反按钮状态同步）
     const guardBtn = $('btn-guard-stance');
     if (guardBtn) {
-      guardBtn.disabled = !isPlayerTurn;
+      const gcd = p.guardCd || 0;
+      guardBtn.disabled = !isPlayerTurn || gcd > 0;
+      guardBtn.innerHTML = `
+        <span class="slot-key">G</span>
+        <span class="slot-icon">🛡️</span>
+        <span class="slot-name">铁壁弹反</span>
+        ${gcd > 0 ? `<div class="slot-cd-veil">${gcd}</div>` : ''}
+      `;
     }
 
     const gearSkillRow = $('gear-skill-bar');
@@ -1887,8 +1894,8 @@ window.Hakimi.App = (function () {
     guardBtn.addEventListener('mouseenter', () =>
       showTooltip(
         '🛡️ 骑士铁壁架势（精准格挡反击）',
-        '反制技 · 无冷却 [快捷键 G]',
-        '本回合减伤 60%（大幅克制血族吸血）、获 18% 护盾、全主动技能冷却 -1；受敌攻击时立即触发【精准弹反】，反斩 85% 伤害并狂削 2 点韧性条！'
+        '反制技 · 冷却 1 回合 [快捷键 G]',
+        '本回合减伤 55%（大幅克制血族吸血）、获 14% 护盾、全主动技能冷却 -1；受敌攻击时立即触发【精准弹反】，反斩 85% 伤害、狂削 2 点韧性并获 +2 战魂！'
       )
     );
     guardBtn.addEventListener('mouseleave', hideTooltip);

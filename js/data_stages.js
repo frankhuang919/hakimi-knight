@@ -6,8 +6,8 @@ window.Hakimi.CHAPTERS = [
     id: 1,
     key: 'swarm',
     name: '第一章 · 虫族入侵',
-    subtitle: '虫巢战术 · 敌方入场将持续孵化更多虫群',
-    mechanicHint: '🕷️ 虫巢战术：敌人每 2 回合或通过孵化意图分裂出新虫群，速杀母体或用群攻清场！',
+    subtitle: '虫卵孵化 · 普虫每回合产1卵 · BOSS产3枚BOSS卵 · 1回合破壳！',
+    mechanicHint: '🥚 虫卵链式繁殖：普通虫与幼虫每回合产 1 卵，BOSS 每回合产 3 枚 BOSS 卵（孵出每回合产 2 卵的高级幼虫）！趁 1 回合孵化前速碎虫卵！',
     groups: [
       {
         name: '第 1 组 · 孢子前线',
@@ -87,8 +87,8 @@ window.Hakimi.CHAPTERS = [
     id: 4,
     key: 'blood',
     name: '第四章 · 魔族与血族',
-    subtitle: '魔族随机冰冻/燃烧/诅咒/中毒 · 血族全技能高比例吸血',
-    mechanicHint: '🩸 魔血双灾：魔族攻击必挂随机异常（冰冻/燃烧/诅咒/中毒）；血族全部技能高额吸血，BOSS 吸血转化率更高！',
+    subtitle: '魔族随机异常 · 血族每2回合召眷族代受伤害并狂叠吸血！',
+    mechanicHint: '🩸 魔血双灾：魔族附带随机异常；血族每 2 回合召唤永驻【血族眷族】——主人所受伤害优先由眷族吸收，且每多 1 名眷族主人吸血 +20%！',
     groups: [
       {
         name: '第 7 组 · 猩红要塞',
@@ -143,58 +143,78 @@ window.Hakimi.CHAPTERS = [
 // 全新 5 章纯球体怪物与 Boss 模板（彻底无手脚，靠甲壳/幽火/触须/血翼/王冠做极高辨识度）
 // =====================================================================
 window.Hakimi.ENEMIES = {
-  // ===== 第一章：虫族入侵（高难重调：首回合/高频孵化虫群，逼出群攻与节奏策略！）=====
+  // ===== 第一章：虫族入侵（硬核重做：虫卵 1 回合孵化 + 幼虫/高级幼虫指数产卵 + BOSS 每回合产 3 枚 BOSS 卵！）=====
+  swarm_egg: {
+    name: '虫族虫卵', hp: 72, atk: 0, def: 4, gold: 8, isEgg: true, hatchInto: 'swarm_larva', hatchTurns: 1,
+    color: '#6a994e', eyeColor: '#ccff33', style: 'egg', helmet: 'carapace', weapon: 'mandible', size: 0.72,
+    traits: { egg: true }, intents: ['egg_wait'],
+  },
+  swarm_boss_egg: {
+    name: 'BOSS虫卵', hp: 135, atk: 0, def: 8, gold: 16, isEgg: true, isBossEgg: true, hatchInto: 'swarm_adv_larva', hatchTurns: 1,
+    color: '#5a189a', eyeColor: '#9ef01a', style: 'boss_egg', helmet: 'hivecrown', weapon: 'mandible', size: 0.86,
+    traits: { egg: true, bossEgg: true }, intents: ['egg_wait'],
+  },
   swarm_larva: {
-    name: '孵化幼体虫', hp: 64, atk: 17, def: 3, gold: 10,
-    color: '#70a832', eyeColor: '#d9ff4d', style: 'swarm', helmet: 'carapace', weapon: 'mandible', size: 0.76,
-    traits: {}, intents: ['attack', 'heavy'],
+    name: '孵化幼体虫', hp: 74, atk: 20, def: 4, gold: 12,
+    color: '#70a832', eyeColor: '#d9ff4d', style: 'swarm', helmet: 'carapace', weapon: 'mandible', size: 0.78,
+    traits: { swarm: true, eggPerTurn: 1, eggId: 'swarm_egg' }, intents: ['attack', 'heavy'],
+  },
+  swarm_adv_larva: {
+    name: '高级虫族幼虫', hp: 175, atk: 34, def: 10, gold: 28,
+    color: '#2d6a4f', eyeColor: '#ffea00', style: 'swarm', helmet: 'beetlehorn', weapon: 'scythe', size: 0.96,
+    traits: { swarm: true, eggPerTurn: 2, eggId: 'swarm_egg' }, intents: ['bleed', 'heavy'],
+  },
+  vamp_thrall: {
+    name: '血族眷族', hp: 520, atk: 92, def: 26, gold: 45, isThrall: true,
+    color: '#6b0f2a', eyeColor: '#ff4d6d', style: 'vampire', helmet: 'bloodcrown', weapon: 'bloodblade', size: 0.86,
+    traits: { thrall: true }, intents: ['attack', 'heavy'],
   },
   swarm_drone: {
     name: '虫巢工蜂球', hp: 142, atk: 22, def: 6, gold: 32,
     color: '#4f772d', eyeColor: '#b5e48c', style: 'swarm', helmet: 'carapace', weapon: 'stinger', size: 0.98,
-    traits: { swarm: true, hatchId: 'swarm_larva', hatchEvery: 2 },
-    intents: ['hatch', 'attack', 'heavy'],
+    traits: { swarm: true, eggPerTurn: 1, eggId: 'swarm_egg' },
+    intents: ['attack', 'heavy', 'hatch'],
   },
   swarm_spitter: {
     name: '酸液喷吐虫', hp: 165, atk: 26, def: 6, gold: 36,
     color: '#386641', eyeColor: '#9ef01a', style: 'swarm', helmet: 'carapace', weapon: 'acid', size: 1.0,
-    traits: { swarm: true, hatchId: 'swarm_larva', hatchEvery: 2 },
-    intents: ['poison', 'hatch', 'heavy'],
+    traits: { swarm: true, eggPerTurn: 1, eggId: 'swarm_egg' },
+    intents: ['poison', 'heavy', 'hatch'],
   },
   swarm_beetle: {
     name: '铁壳圣甲虫', hp: 205, atk: 25, def: 12, gold: 42,
     color: '#2d4a22', eyeColor: '#ffd166', style: 'swarm', helmet: 'beetlehorn', weapon: 'mandible', size: 1.08,
-    traits: { swarm: true, hatchId: 'swarm_larva', hatchEvery: 2 },
-    intents: ['shield', 'hatch', 'heavy'],
+    traits: { swarm: true, eggPerTurn: 1, eggId: 'swarm_egg' },
+    intents: ['shield', 'heavy', 'hatch'],
   },
   swarm_mantis: {
     name: '镰刃螳螂球', hp: 215, atk: 32, def: 8, gold: 46,
     color: '#52b788', eyeColor: '#ffea00', style: 'swarm', helmet: 'carapace', weapon: 'scythe', size: 1.04,
-    traits: { swarm: true, hatchId: 'swarm_larva', hatchEvery: 2 },
-    intents: ['bleed', 'hatch', 'heavy'],
+    traits: { swarm: true, eggPerTurn: 1, eggId: 'swarm_egg' },
+    intents: ['bleed', 'heavy', 'hatch'],
   },
   swarm_breeder: {
     name: '毒囊育母球', hp: 245, atk: 30, def: 10, gold: 52,
     color: '#5a3a7a', eyeColor: '#9ef01a', style: 'swarm', helmet: 'hivecrown', weapon: 'acid', size: 1.12,
-    traits: { swarm: true, hatchId: 'swarm_larva', hatchEvery: 2 },
-    intents: ['hatch', 'poison', 'hatch'],
+    traits: { swarm: true, eggPerTurn: 1, eggId: 'swarm_egg' },
+    intents: ['poison', 'hatch', 'heavy'],
   },
   swarm_guard: {
     name: '虫皇禁卫甲虫', hp: 280, atk: 34, def: 14, gold: 58,
     color: '#1b4332', eyeColor: '#ff9e00', style: 'swarm', helmet: 'beetlehorn', weapon: 'scythe', size: 1.14,
-    traits: { swarm: true, hatchId: 'swarm_larva', hatchEvery: 2 },
+    traits: { swarm: true, eggPerTurn: 1, eggId: 'swarm_egg' },
     intents: ['shield', 'heavy', 'hatch'],
   },
   boss_broodmother: {
     name: '腐巢孵化母虫', hp: 460, atk: 37, def: 11, gold: 120, isBoss: true,
     color: '#3c5a14', eyeColor: '#ccff33', style: 'swarm', helmet: 'hivecrown', weapon: 'acid', size: 1.4,
-    traits: { swarm: true, hatchId: 'swarm_larva', hatchEvery: 2 },
+    traits: { swarm: true, eggPerTurn: 3, eggId: 'swarm_boss_egg' },
     intents: ['hatch', 'heavy', 'poison', 'heavy'],
   },
   boss_hive_queen: {
     name: '暴君虫巢女皇', hp: 720, atk: 46, def: 15, gold: 210, isBoss: true,
     color: '#2b4c14', eyeColor: '#ffbe0b', style: 'swarm', helmet: 'hivecrown', weapon: 'scythe', size: 1.5,
-    traits: { swarm: true, hatchId: 'swarm_drone', hatchEvery: 2 },
+    traits: { swarm: true, eggPerTurn: 3, eggId: 'swarm_boss_egg' },
     intents: ['hatch', 'heavy', 'shield', 'poison'],
   },
 
@@ -452,17 +472,55 @@ window.Hakimi.ENEMY_SKILLS = {
   apocalypse_rain: { name: '万灾天陨审判', icon: '🌌', kind: 'demon_hex', mult: 1.75, hits: 3, extraErosion: 1, vfx: 'meteor_rain', color: '#ffd166', desc: '融合侵蚀、吸血与随机异常的终局轰炸！' },
 };
 
-// 自动为全部 5 章怪物与 BOSS 装配专属命名技能循环（零遗漏，每只怪都有招式！）
-(function bindEnemySkillPools() {
+// 自动为全部 5 章怪物与 BOSS 装配专属命名技能 + 血族眷族/终局虫卵特性 + 全局高难平衡校准！
+(function bindEnemySkillPoolsAndBalance() {
   const E = window.Hakimi.ENEMIES;
   Object.entries(E).forEach(([id, tpl]) => {
+    // 1. 统一补充血族眷族召唤与终局虫族产卵规则
+    if (tpl.traits && tpl.traits.vampire && !tpl.isThrall) {
+      tpl.traits.summonThrallEvery = 2;
+      tpl.traits.thrallBonusVamp = 0.2;
+    }
+    if (tpl.traits && tpl.traits.swarm && !tpl.traits.eggPerTurn) {
+      tpl.traits.eggPerTurn = tpl.isBoss ? 3 : 1;
+      tpl.traits.eggId = tpl.isBoss ? 'swarm_boss_egg' : 'swarm_egg';
+    }
+
+    // 2. 全局难度校准：匹配玩家 +10 强化/饰品/战魂超载后的真实战力曲线（虫卵与眷族按基准独立控制）
+    if (!tpl.isEgg && !tpl.isThrall) {
+      const hpScale =
+        tpl.style === 'swarm' ? 1.38 :
+        tpl.style === 'ghost' ? 1.56 :
+        tpl.style === 'abyss' ? 1.68 :
+        tpl.style === 'demon' || tpl.style === 'vampire' ? 1.82 :
+        1.95;
+      const atkScale =
+        tpl.style === 'swarm' ? 1.18 :
+        tpl.style === 'ghost' ? 1.26 :
+        tpl.style === 'abyss' ? 1.32 :
+        tpl.style === 'demon' || tpl.style === 'vampire' ? 1.36 :
+        1.42;
+      tpl.hp = Math.round(tpl.hp * hpScale);
+      tpl.atk = Math.round(tpl.atk * atkScale);
+      tpl.def = Math.round(tpl.def * 1.25);
+    }
+
+    // 3. 绑定技能池（虫卵不攻击，仅倒计时孵化！）
     if (tpl.skillPool) return;
+    if (tpl.isEgg) {
+      tpl.skillPool = [];
+      return;
+    }
+    if (tpl.isThrall) {
+      tpl.skillPool = ['blood_feast', 'blood_aegis'];
+      return;
+    }
     if (id === 'boss_final_emperor') tpl.skillPool = ['apocalypse_rain', 'blood_feast', 'abyss_pulse', 'blood_aegis', 'cataclysm_slash'];
     else if (id === 'boss_finale_marshal') tpl.skillPool = ['abyss_pulse', 'apocalypse_rain', 'blood_feast', 'cataclysm_slash'];
     else if (tpl.style === 'finale') tpl.skillPool = ['swarm_hatch', 'demon_chaos', 'blood_feast', 'void_whisper'];
     else if (id === 'boss_hive_queen' || id === 'boss_broodmother') tpl.skillPool = ['queen_decree', 'acid_barrage', 'chitin_shell', 'mantis_flurry'];
     else if (tpl.style === 'swarm') {
-      if (id === 'swarm_larva') tpl.skillPool = ['acid_barrage', 'mantis_flurry'];
+      if (id === 'swarm_larva' || id === 'swarm_adv_larva') tpl.skillPool = ['acid_barrage', 'mantis_flurry'];
       else if (id === 'swarm_beetle' || id === 'swarm_guard') tpl.skillPool = ['chitin_shell', 'swarm_hatch', 'mantis_flurry'];
       else if (id === 'swarm_mantis') tpl.skillPool = ['mantis_flurry', 'swarm_hatch', 'acid_barrage'];
       else tpl.skillPool = ['swarm_hatch', 'acid_barrage', 'mantis_flurry'];

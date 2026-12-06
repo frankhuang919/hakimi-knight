@@ -662,7 +662,7 @@ window.Hakimi.Loot = (function () {
     if (dropBuff && dropBuff.extraGoldItem) {
       drops.push(rollGuaranteedHighItem(chapterIdx, 4, dropBuff.artMult || 3));
     }
-    const accChance = isBoss ? 0.9 : 0.48;
+    const accChance = isBoss ? 0.75 : 0.3;
     if (Math.random() < accChance) {
       drops.push(rollAccessory(chapterIdx, isBoss));
     }
