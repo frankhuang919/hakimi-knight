@@ -517,16 +517,10 @@ window.Hakimi.App = (function () {
       completed: false,
     };
     if (!codex.unlockedClasses.includes(classId)) codex.unlockedClasses.push(classId);
-    const shouldShowPrologue = !codex.prologueSeen;
-    if (shouldShowPrologue) codex.prologueSeen = true;
     saveCodex();
     saveRun();
     showScreen('battle');
-    if (shouldShowPrologue && window.Hakimi.IntroCinema) {
-      window.Hakimi.IntroCinema.play(classId, () => startStage(0));
-    } else {
-      startStage(0);
-    }
+    startStage(0);
   }
 
   function resumeRun() {
@@ -653,6 +647,26 @@ window.Hakimi.App = (function () {
     if (cb) cb();
   }
 
+  let cutinTimer = null;
+  function playPortraitCutIn(opts) {
+    const ov = $('cutin-overlay');
+    if (!ov || !opts || !opts.img) return;
+    if (cutinTimer) clearTimeout(cutinTimer);
+    $('cutin-img').src = opts.img;
+    $('cutin-kicker').textContent = opts.kicker || 'KNIGHT OVERCHARGE';
+    $('cutin-title').textContent = opts.title || '战魂超载！';
+    const rib = $('cutin-ribbon');
+    if (rib) {
+      rib.style.borderColor = opts.accent || '#ffd166';
+      rib.classList.toggle('is-boss-cutin', opts.kind === 'boss');
+      rib.style.animation = 'none';
+      void rib.offsetWidth;
+      rib.style.animation = '';
+    }
+    ov.classList.remove('hidden');
+    cutinTimer = setTimeout(() => ov.classList.add('hidden'), 980);
+  }
+
   // ---- 进入关卡 ----
   function startStage(stageNum) {
     hideTooltip();
@@ -692,6 +706,7 @@ window.Hakimi.App = (function () {
       onUpdate: (bState) => renderBattleControls(bState),
       onVictory: (gold, drops, xp, report) => handleStageVictory(stageNum, gold, drops, xp, report),
       onDefeat: () => handleStageDefeat(),
+      onCutIn: (opts) => playPortraitCutIn(opts),
     });
     renderBattleControls(currentBattle.state);
 
@@ -1238,6 +1253,22 @@ window.Hakimi.App = (function () {
       }
     };
 
+    const posterBtn = $('btn-result-poster');
+    if (posterBtn) {
+      posterBtn.classList.remove('hidden');
+      posterBtn.textContent = '📸 保存荣耀战绩海报';
+      const { chapterIdx: cI, groupIdx: gI, stageIdx: sI } = stageIndexToCoords(stageNum);
+      const stName = CHAPTERS[cI].groups[gI].stages[sI].name;
+      posterBtn.onclick = async () => {
+        Audio.click();
+        posterBtn.textContent = '⏳ 生成海报中…';
+        if (window.Hakimi.Poster) {
+          await window.Hakimi.Poster.downloadBattlePoster(runState, stName, report, false);
+          posterBtn.textContent = '✅ 海报已保存！';
+        }
+      };
+    }
+
     const primary = $('btn-result-primary');
     const nextSt = Math.min(39, stageNum + 1);
     const shouldEvent = !willAscend && stageNum % 2 === 1 && !(runState.triggeredEvents || []).includes(stageNum) && stageNum < 39;
@@ -1275,6 +1306,8 @@ window.Hakimi.App = (function () {
     $('result-telemetry').innerHTML = '';
     const epEl = $('result-story-epilogue');
     if (epEl) epEl.classList.add('hidden');
+    const posterBtn = $('btn-result-poster');
+    if (posterBtn) posterBtn.classList.add('hidden');
     $('result-aaa-body').classList.add('hidden');
     $('result-loot-list').innerHTML = '';
     $('btn-result-primary').textContent = '重战当前关卡 (Space)';
@@ -2057,7 +2090,7 @@ window.Hakimi.App = (function () {
         repBtn.onclick = () => {
           $('modal-codex').classList.add('hidden');
           if (window.Hakimi.IntroCinema) {
-            window.Hakimi.IntroCinema.play((runState && runState.classId) || selectedClassId);
+            window.Hakimi.IntroCinema.play();
           } else {
             openPrologueCinema();
           }
@@ -2148,6 +2181,18 @@ window.Hakimi.App = (function () {
       helmet: cls.helmet, weapon: cls.weapon, visual: runState.visual, gearVisual: Renderer.buildGearVisual(runState),
       tier: runState.tier, expression: 'victory',
     });
+    const fPoster = $('btn-final-poster');
+    if (fPoster) {
+      fPoster.textContent = '📸 保存终局通关海报';
+      fPoster.onclick = async () => {
+        Audio.click();
+        fPoster.textContent = '⏳ 生成海报中…';
+        if (window.Hakimi.Poster) {
+          await window.Hakimi.Poster.downloadBattlePoster(runState, '终焉王座 · 哈基米暗影皇', { grade: 'S', turns: 0, breaks: 0, parries: 0 }, true);
+          fPoster.textContent = '✅ 终局海报已保存！';
+        }
+      };
+    }
     $('modal-final').classList.remove('hidden');
   }
 
@@ -2246,8 +2291,17 @@ window.Hakimi.App = (function () {
     if (btnTitleNew) {
       btnTitleNew.addEventListener('click', () => {
         if (Audio.unlock) Audio.unlock();
-        Audio.horn();
-        showScreen('select');
+        if (window.Hakimi.IntroCinema) {
+          codex.prologueSeen = true;
+          saveCodex();
+          window.Hakimi.IntroCinema.play(() => {
+            Audio.horn();
+            showScreen('select');
+          });
+        } else {
+          Audio.horn();
+          showScreen('select');
+        }
       });
     }
     const btnTitleCodex = $('btn-title-codex');
@@ -2262,10 +2316,31 @@ window.Hakimi.App = (function () {
       btnTitlePrologue.addEventListener('click', () => {
         if (Audio.unlock) Audio.unlock();
         if (window.Hakimi.IntroCinema) {
-          window.Hakimi.IntroCinema.play((runState && runState.classId) || selectedClassId);
+          window.Hakimi.IntroCinema.play();
         } else {
           openPrologueCinema();
         }
+      });
+    }
+    const btnIntroPrev = $('btn-intro-prev');
+    if (btnIntroPrev) {
+      btnIntroPrev.addEventListener('click', () => {
+        Audio.click();
+        if (window.Hakimi.IntroCinema) window.Hakimi.IntroCinema.prevScene();
+      });
+    }
+    const btnIntroPause = $('btn-intro-pause');
+    if (btnIntroPause) {
+      btnIntroPause.addEventListener('click', () => {
+        Audio.click();
+        if (window.Hakimi.IntroCinema) window.Hakimi.IntroCinema.togglePause();
+      });
+    }
+    const btnIntroNext = $('btn-intro-next');
+    if (btnIntroNext) {
+      btnIntroNext.addEventListener('click', () => {
+        Audio.click();
+        if (window.Hakimi.IntroCinema) window.Hakimi.IntroCinema.nextScene();
       });
     }
     const btnIntroSkip = $('btn-intro-skip');
@@ -2454,9 +2529,18 @@ window.Hakimi.App = (function () {
 
     window.addEventListener('keydown', (e) => {
       if (window.Hakimi.IntroCinema && window.Hakimi.IntroCinema.isRunning()) {
-        if (e.code === 'Space' || e.code === 'Enter' || e.key === 'Escape') {
+        if (e.key === 'Escape') {
           e.preventDefault();
           window.Hakimi.IntroCinema.stop();
+        } else if (e.key === 'ArrowRight' || e.code === 'Enter') {
+          e.preventDefault();
+          window.Hakimi.IntroCinema.nextScene();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          window.Hakimi.IntroCinema.prevScene();
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          window.Hakimi.IntroCinema.togglePause();
         }
         return;
       }

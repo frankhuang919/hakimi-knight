@@ -843,6 +843,15 @@ window.Hakimi.Battle = (function () {
         spawnBurst(enemy.x, enemy.y, '#ff0054', 30, 'ring');
         const p2Line = (window.Hakimi.Story && window.Hakimi.Story.BOSS_DRAMA.boss_final_emperor && window.Hakimi.Story.BOSS_DRAMA.boss_final_emperor.phase2) || '“来吧！终结我这三百年的噩梦！”';
         showBanner(`🔥 暗影皇二阶段：${p2Line}`, '#ff4d6d', true, true);
+        if (callbacks.onCutIn) {
+          callbacks.onCutIn({
+            kind: 'boss',
+            img: 'assets/boss_final_emperor.jpg',
+            kicker: 'FINAL PHASE II · 终焉解放',
+            title: '哈基米暗影皇 · 封印尽碎！',
+            accent: '#ff0054',
+          });
+        }
         addLog(`🔥 【哈基米暗影皇 · 终焉二阶段】${p2Line}`);
         syncMusicIntensity();
       }
@@ -990,6 +999,15 @@ window.Hakimi.Battle = (function () {
           } else {
             showBanner(`🔥 战魂超载 · ${b.name} 觉醒斩！`, '#ff9e00', true, false);
           }
+          if (callbacks.onCutIn) {
+            callbacks.onCutIn({
+              kind: 'hero',
+              img: window.Hakimi.HERO_PORTRAITS && window.Hakimi.HERO_PORTRAITS[p.classId],
+              kicker: abyssBonus > 0 ? 'ABYSS REVERSAL · 深渊禁咒逆转' : 'KNIGHT OVERCHARGE · 战魂超载',
+              title: `${p.name} · ${b.name}！`,
+              accent: abyssBonus > 0 ? '#c77dff' : '#ffd166',
+            });
+          }
           Audio.overchargeCast();
         }
         setExpr(p, 'attack', 0.75);
@@ -1076,7 +1094,18 @@ window.Hakimi.Battle = (function () {
           useOC || (isGear && sk.isArtifact),
           false
         );
-        if (useOC) Audio.overchargeCast();
+        if (useOC) {
+          if (callbacks.onCutIn) {
+            callbacks.onCutIn({
+              kind: 'hero',
+              img: window.Hakimi.HERO_PORTRAITS && window.Hakimi.HERO_PORTRAITS[p.classId],
+              kicker: abyssBonus > 0 ? 'ABYSS REVERSAL · 深渊禁咒逆转' : 'KNIGHT OVERCHARGE · 战魂超载',
+              title: `${p.name} · ${sk.name}！`,
+              accent: abyssBonus > 0 ? '#c77dff' : '#ffd166',
+            });
+          }
+          Audio.overchargeCast();
+        }
         else Audio[eff.sfx || 'magic']();
         await wait(360);
         p.castCharge = 0;

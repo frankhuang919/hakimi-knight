@@ -1376,39 +1376,110 @@ html, body {
   font-size: 12px; color: #ffe082; display: flex; flex-direction: column; gap: 4px;
 }
 
-/* ===== v14.0 60帧电影级三幕动态开场动画大片 & 触控技能详情开关 ===== */
+/* ===== v15.0 五幕 38秒 2.35:1 电影级开场片头 + 3A立绘Cut-in特写 + 触控技能详情 ===== */
 .intro-cinema-overlay {
   position: fixed; inset: 0; z-index: 150; background: #040208;
   display: flex; flex-direction: column; justify-content: space-between;
 }
-.intro-top-bar {
+.intro-letterbox-top {
   position: relative; z-index: 10;
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 14px 24px; background: linear-gradient(180deg, rgba(4, 2, 8, 0.94), rgba(4, 2, 8, 0));
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 26px;
+  background: linear-gradient(180deg, rgba(3, 1, 7, 0.98) 60%, rgba(3, 1, 7, 0));
+  border-bottom: 1px solid rgba(212, 160, 23, 0.22);
 }
+.intro-top-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .intro-kicker {
   font-size: 12px; font-weight: 900; letter-spacing: 3.5px; color: var(--gold);
   text-shadow: 0 2px 8px #000;
 }
-.intro-bottom-bar {
+.intro-scene-dots { display: flex; gap: 6px; align-items: center; }
+.ic-dot { width: 16px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.2); transition: all 0.25s; }
+.ic-dot.done { background: #a87b22; }
+.ic-dot.on { width: 32px; background: var(--gold); box-shadow: 0 0 10px rgba(255, 209, 102, 0.8); }
+
+.intro-letterbox-bottom {
   position: relative; z-index: 10;
-  padding: 22px 28px 20px; text-align: center;
-  background: linear-gradient(0deg, rgba(4, 2, 8, 0.96) 55%, rgba(4, 2, 8, 0));
+  padding: 18px 28px 18px; text-align: center;
+  background: linear-gradient(0deg, rgba(3, 1, 7, 0.98) 72%, rgba(3, 1, 7, 0.72) 90%, rgba(3, 1, 7, 0));
+  border-top: 1px solid rgba(212, 160, 23, 0.16);
 }
-.intro-sub {
-  font-size: clamp(14px, 2vw, 18px); font-weight: 800; color: #fff6d6;
-  max-width: 780px; margin: 0 auto 12px; line-height: 1.6;
-  text-shadow: 0 2px 10px #000, 0 0 18px rgba(255, 209, 102, 0.25);
+.intro-scene-title {
+  font-size: clamp(20px, 2.8vw, 30px); font-weight: 900; letter-spacing: 6px; margin-bottom: 10px;
+  background: linear-gradient(180deg, #fffdf0 0%, #ffd166 60%, #a86c10 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.95));
+}
+@keyframes introLineFade {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.intro-lines {
+  max-width: 780px; margin: 0 auto 10px;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.intro-line {
+  font-size: clamp(13px, 1.55vw, 15.5px); color: #ebe3f4; line-height: 1.68;
+  text-shadow: 0 2px 8px #000;
+  opacity: 0; animation: introLineFade 0.85s ease-out forwards;
+}
+.intro-quote {
+  font-size: clamp(12.5px, 1.45vw, 14.5px); font-style: italic; color: #ffe082;
+  max-width: 720px; margin: 4px auto 12px; padding: 6px 14px;
+  background: linear-gradient(90deg, transparent, rgba(255, 209, 102, 0.1) 20%, rgba(255, 209, 102, 0.1) 80%, transparent);
+  text-shadow: 0 2px 6px #000;
+  opacity: 0; animation: introLineFade 0.95s 1.15s ease-out forwards;
 }
 .intro-progress-track {
-  width: min(420px, 82vw); height: 3px; margin: 0 auto;
-  background: rgba(255, 255, 255, 0.14); border-radius: 99px; overflow: hidden;
+  width: min(520px, 86vw); height: 3px; margin: 0 auto 12px;
+  background: rgba(255, 255, 255, 0.15); border-radius: 99px; overflow: hidden;
 }
 .intro-progress-fill {
   height: 100%; width: 0%;
   background: linear-gradient(90deg, #ff4d6d, #ffd166, #fff3cc);
   transition: width 0.08s linear;
 }
+.intro-controls-bar { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+/* 《女神异闻录5》式 3A 立绘斜切特写 Cut-in（0.95s 高燃闪现，绝不挡操作！） */
+.cutin-overlay {
+  position: fixed; inset: 0; z-index: 88; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+@keyframes cutinSlide {
+  0% { opacity: 0; transform: translateX(-140px) skewX(-12deg) scale(1.06); }
+  18% { opacity: 1; transform: translateX(0) skewX(-12deg) scale(1); }
+  78% { opacity: 1; transform: translateX(12px) skewX(-12deg) scale(1); }
+  100% { opacity: 0; transform: translateX(160px) skewX(-12deg) scale(0.98); }
+}
+.cutin-ribbon {
+  width: 108vw; max-height: 168px;
+  display: flex; align-items: center; justify-content: center; gap: 22px;
+  padding: 12px 40px;
+  background: linear-gradient(90deg, rgba(12, 8, 22, 0) 0%, rgba(40, 22, 8, 0.94) 18%, rgba(20, 12, 34, 0.96) 82%, rgba(12, 8, 22, 0) 100%);
+  border-top: 3px solid var(--gold); border-bottom: 3px solid var(--gold);
+  box-shadow: 0 0 48px rgba(255, 209, 102, 0.55);
+  animation: cutinSlide 0.96s cubic-bezier(0.16, 0.9, 0.25, 1) forwards;
+}
+.cutin-ribbon.is-boss-cutin {
+  background: linear-gradient(90deg, rgba(12, 4, 16, 0) 0%, rgba(78, 8, 28, 0.96) 18%, rgba(26, 4, 34, 0.96) 82%, rgba(12, 4, 16, 0) 100%);
+  border-color: #ff0054;
+  box-shadow: 0 0 54px rgba(255, 0, 84, 0.7);
+}
+.cutin-img {
+  width: 128px; height: 128px; border-radius: 50%; object-fit: cover;
+  transform: skewX(12deg);
+  border: 3px solid #fff3cc;
+  box-shadow: 0 0 28px rgba(255, 209, 102, 0.8);
+}
+.cutin-text { transform: skewX(12deg); text-align: left; }
+.cutin-kicker { font-size: 12px; font-weight: 900; letter-spacing: 4px; color: #ffe082; }
+.cutin-title {
+  font-size: clamp(22px, 3.2vw, 34px); font-weight: 900; letter-spacing: 3px; color: #fff;
+  text-shadow: 0 4px 16px #000, 0 0 22px rgba(255, 180, 60, 0.7);
+}
+
 .touch-inspect-btn {
   padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800;
   background: rgba(28, 22, 42, 0.88); color: #d8cee8;
@@ -1568,8 +1639,14 @@ html, body {
   .camp-node { width: 100% !important; min-width: 0 !important; }
   .victory-header { flex-wrap: wrap; gap: 8px; }
   .victory-telemetry { flex-wrap: wrap; gap: 5px; }
-  .intro-top-bar { padding: 10px 12px; }
+  .intro-letterbox-top { padding: 10px 12px; }
   .intro-kicker { font-size: 10px; letter-spacing: 1.5px; }
-  .intro-bottom-bar { padding: 14px 14px 16px; }
-  .intro-sub { font-size: 13px; }
+  .intro-letterbox-bottom { padding: 12px 14px 14px; }
+  .intro-scene-title { font-size: 18px; letter-spacing: 3px; margin-bottom: 6px; }
+  .intro-line { font-size: 12px; line-height: 1.52; }
+  .intro-quote { font-size: 11.5px; padding: 4px 8px; margin-bottom: 8px; }
+  .intro-controls-bar .btn-sm { font-size: 11px; padding: 4px 8px; }
+  .cutin-ribbon { padding: 8px 14px; gap: 12px; max-height: 112px; }
+  .cutin-img { width: 80px; height: 80px; }
+  .cutin-title { font-size: 18px; }
 }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>哈基米骑士 · 暗黑奇幻回合制远征</title>
-  <link rel="stylesheet" href="style.css?v=14.1" />
+  <link rel="stylesheet" href="style.css?v=15" />
 </head>
 <body>
   <!-- ==================== 场景零：3A 史诗开场标题封面页（Title Screen） ==================== -->
@@ -26,7 +26,7 @@
       <div class="title-ornament-rule"><span>✦</span></div>
       <div class="title-features-strip">
         <span>720 独立血统进化</span><i>·</i>
-        <span>5 大灾厄与化学反制</span><i>·</i>
+        <span>四境灾厄与终焉王座</span><i>·</i>
         <span>复仇宿敌生态</span><i>·</i>
         <span>自适应交响配乐</span>
       </div>
@@ -35,9 +35,9 @@
         <button id="btn-title-continue" class="title-menu-btn is-continue hidden">▶ 继续上次远征</button>
         <button id="btn-title-new" class="title-menu-btn is-primary">⚔️ 踏入圣殿 · 开启新征途</button>
         <button id="btn-title-codex" class="title-menu-btn">📖 骑士典籍 · 编年史与神器</button>
-        <button id="btn-title-prologue" class="title-prologue-link">🎬 播放 60帧电影开场动画 · 三百年日蚀之谜</button>
+        <button id="btn-title-prologue" class="title-prologue-link">🎬 重温五幕电影片头 · 三百年日蚀之谜</button>
       </div>
-      <div class="title-hint-line">🔊 点击任意处唤醒《哈基米圣殿交响序曲》 ｜ 版本 v14.1 3A终极版</div>
+      <div class="title-hint-line">🔊 点击任意处唤醒《哈基米圣殿交响序曲》 ｜ 版本 v15.0 封神版</div>
     </div>
   </section>
 
@@ -213,6 +213,17 @@
       </div>
       <div class="cinema-bar bottom-bar"></div>
     </div>
+
+    <!-- 《女神异闻录5》式 3A 立绘斜切特写 Cut-in（战魂超载 / 暗影皇二阶段专属！） -->
+    <div id="cutin-overlay" class="cutin-overlay hidden">
+      <div class="cutin-ribbon" id="cutin-ribbon">
+        <img id="cutin-img" class="cutin-img" alt="Cut-in" />
+        <div class="cutin-text">
+          <div id="cutin-kicker" class="cutin-kicker">KNIGHT OVERCHARGE</div>
+          <div id="cutin-title" class="cutin-title">战魂超载觉醒！</div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ==================== 弹窗：3A 战斗战报与爆装光柱结算 ==================== -->
@@ -258,6 +269,7 @@
       <div class="modal-actions">
         <button id="btn-result-equip" class="btn btn-outline">🛡️ 打开军械库/套装</button>
         <button id="btn-result-shop" class="btn btn-outline">⚒️ 神炉锻造/买药</button>
+        <button id="btn-result-poster" class="btn btn-outline">📸 保存荣耀战绩海报</button>
         <button id="btn-result-primary" class="btn btn-gold">继续下一关 (Space)</button>
       </div>
     </div>
@@ -447,22 +459,33 @@
       <canvas id="final-knight-canvas" width="160" height="160"></canvas>
       <div id="final-summary" class="final-summary"></div>
       <div class="modal-actions">
+        <button id="btn-final-poster" class="btn btn-outline">📸 保存终局通关海报</button>
         <button id="btn-final-keep" class="btn btn-outline">🗺️ 留在本局刷神器</button>
         <button id="btn-final-new" class="btn btn-gold">⚔️ 开启新职业进化树</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 60帧电影级三幕动态开场动画大片（随时可一键跳过） ==================== -->
+  <!-- ==================== 五幕 38秒 3A 电影级史诗开场片头（2.35:1 宽银幕 · 可暂停/切换/跳过） ==================== -->
   <div id="intro-cinema-overlay" class="intro-cinema-overlay hidden">
     <canvas id="intro-anim-canvas" class="full-canvas"></canvas>
-    <div class="intro-top-bar">
-      <span id="intro-kicker" class="intro-kicker">ACT I · 绯红日蚀</span>
-      <button id="btn-intro-skip" class="btn btn-outline btn-sm">跳过动画 ✕ (Space)</button>
+    <div class="intro-letterbox-top">
+      <div class="intro-top-left">
+        <span id="intro-kicker" class="intro-kicker">ACT I · 纪元之陨</span>
+        <div id="intro-scene-dots" class="intro-scene-dots"></div>
+      </div>
+      <button id="btn-intro-skip" class="btn btn-outline btn-sm">跳过片头 ✕ (Esc)</button>
     </div>
-    <div class="intro-bottom-bar">
-      <div id="intro-sub" class="intro-sub"></div>
+    <div class="intro-letterbox-bottom">
+      <h2 id="intro-scene-title" class="intro-scene-title">星 陨 圣 殿 与 铁 球 战 魂</h2>
+      <div id="intro-lines" class="intro-lines"></div>
+      <blockquote id="intro-quote" class="intro-quote"></blockquote>
       <div class="intro-progress-track"><div id="intro-progress-fill" class="intro-progress-fill"></div></div>
+      <div class="intro-controls-bar">
+        <button id="btn-intro-prev" class="btn btn-outline btn-sm">◀ 上一幕</button>
+        <button id="btn-intro-pause" class="btn btn-outline btn-sm">⏸ 暂停阅读</button>
+        <button id="btn-intro-next" class="btn btn-gold btn-sm">下一幕 ➔</button>
+      </div>
     </div>
   </div>
 
@@ -486,18 +509,19 @@
     <div class="cinema-bar bottom-bar"></div>
   </div>
 
-  <script src="js/assets_manifest.js?v=14.1"></script>
-  <script src="js/audio.js?v=14.1"></script>
-  <script src="js/data_classes.js?v=14.1"></script>
-  <script src="js/data_equipment.js?v=14.1"></script>
-  <script src="js/data_stages.js?v=14.1"></script>
-  <script src="js/data_story.js?v=14.1"></script>
-  <script src="js/data_events.js?v=14.1"></script>
-  <script src="js/item_icons.js?v=14.1"></script>
-  <script src="js/renderer_bg.js?v=14.1"></script>
-  <script src="js/renderer_units.js?v=14.1"></script>
-  <script src="js/intro_cinema.js?v=14.1"></script>
-  <script src="js/battle.js?v=14.1"></script>
-  <script src="js/main.js?v=14.1"></script>
+  <script src="js/assets_manifest.js?v=15"></script>
+  <script src="js/audio.js?v=15"></script>
+  <script src="js/data_classes.js?v=15"></script>
+  <script src="js/data_equipment.js?v=15"></script>
+  <script src="js/data_stages.js?v=15"></script>
+  <script src="js/data_story.js?v=15"></script>
+  <script src="js/data_events.js?v=15"></script>
+  <script src="js/item_icons.js?v=15"></script>
+  <script src="js/renderer_bg.js?v=15"></script>
+  <script src="js/renderer_units.js?v=15"></script>
+  <script src="js/intro_cinema.js?v=15"></script>
+  <script src="js/poster.js?v=15"></script>
+  <script src="js/battle.js?v=15"></script>
+  <script src="js/main.js?v=15"></script>
 </body>
 </html>
