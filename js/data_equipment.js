@@ -503,25 +503,46 @@ window.Hakimi.Loot = (function () {
     return 'iron';
   }
 
+  function buildArtifactItem(tpl) {
+    return {
+      uid: nextUid(),
+      kind: 'gear',
+      rarity: 'artifact',
+      isArtifact: true,
+      slot: tpl.slot,
+      setId: '__wildcard__', // 万能百搭任意套装 +1！
+      setName: '神话突变 · 百搭套装+1',
+      name: tpl.name,
+      stats: Object.assign({}, tpl.stats),
+      skills: tpl.skills.map((s) => Object.assign({}, s)),
+      sell: RARITIES.artifact.sell,
+      enhance: 0,
+    };
+  }
+
+  // 🌟 神器防重：若同局或背包/身上已有同名神话神器，自动替换为未拥有的神器（全拥有则转为星辰套装件）
+  function dedupeArtifact(item, ownedNames, chapterIdx) {
+    if (!item || !item.isArtifact) return item;
+    if (!ownedNames || !ownedNames.has(item.name)) {
+      if (ownedNames) ownedNames.add(item.name);
+      return item;
+    }
+    const unowned = ARTIFACTS.filter((a) => !ownedNames.has(a.name));
+    if (unowned.length > 0) {
+      const picked = unowned[Math.floor(Math.random() * unowned.length)];
+      ownedNames.add(picked.name);
+      return buildArtifactItem(picked);
+    }
+    return buildSetPiece('star', null, null, chapterIdx);
+  }
+
   function rollBaseItem(chapterIdx, isBoss) {
     const rarityId = rollRarity(chapterIdx, isBoss);
 
     // 🌟 神器突变！
     if (rarityId === 'artifact') {
       const tpl = ARTIFACTS[Math.floor(Math.random() * ARTIFACTS.length)];
-      return {
-        uid: nextUid(),
-        kind: 'gear',
-        rarity: 'artifact',
-        isArtifact: true,
-        slot: tpl.slot,
-        setId: '__wildcard__', // 万能百搭任意套装 +1！
-        setName: '神话突变 · 百搭套装+1',
-        name: tpl.name,
-        stats: Object.assign({}, tpl.stats),
-        skills: tpl.skills.map((s) => Object.assign({}, s)),
-        sell: RARITIES.artifact.sell,
-      };
+      return buildArtifactItem(tpl);
     }
 
     // 38% 概率爆出「独特独立散件装备」（单件强力特技），62% 概率爆出「18大同系列同品质套装」！
@@ -763,6 +784,7 @@ window.Hakimi.Loot = (function () {
 
   return {
     rollDropsForEnemy, rollBaseItem, rollAccessory, rollGuaranteedHighItem,
+    buildArtifactItem, dedupeArtifact,
     getDustYield, getEffectiveStats, getEnhanceCost, enhanceItem,
     getReforgeCost, reforgeSetItem, calcGearScore,
   };

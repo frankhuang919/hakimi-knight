@@ -525,12 +525,14 @@ window.Hakimi.Battle = (function () {
 
       const baby = createEnemyUnit(hatchId, egg.x, egg.y);
       baby._justHatched = true;
+      baby.isSummoned = true;
       let extraSpawns = 0;
       let rageStacks = 0;
       for (let s = 1; s < stacks; s++) {
         if (aliveEnemies().length + 1 + extraSpawns < 6) {
           const extra = createEnemyUnit(hatchId, egg.x - 25, egg.y + 10);
           extra._justHatched = true;
+          extra.isSummoned = true;
           state.enemies.push(extra);
           extraSpawns++;
         } else {
@@ -681,15 +683,28 @@ window.Hakimi.Battle = (function () {
       spawnDeathDisintegration(enemy);
       syncVampireLiveVamp();
       const goldMult = 1 + (state.player.passive.goldBonus || 0);
-      const gGain = Math.round(enemy.gold * goldMult);
-      const xpGain = enemy.isEgg ? 8 : Math.round(enemy.gold * 1.45 + (enemy.isBoss ? 75 : 22));
+      const isMinorSummon = !!(enemy.isEgg || enemy.isThrall || enemy.isSummoned);
+      const gGain = Math.round((enemy.isSummoned ? enemy.gold * 0.35 : enemy.gold) * goldMult);
+      const xpGain = enemy.isEgg
+        ? 6
+        : enemy.isSummoned
+          ? 10
+          : enemy.isThrall
+            ? 14
+            : Math.round(enemy.gold * 1.45 + (enemy.isBoss ? 75 : 22));
       state.totalGoldEarned += gGain;
       state.totalXpEarned += xpGain;
 
-      // 虫卵/眷族被击碎不刷满屏装备，只给金币与经验（防刷无限装备漏洞！）
-      if (enemy.isEgg || enemy.isThrall) {
-        spawnFloat(enemy.x, enemy.y - 42, enemy.isEgg ? '💥 虫卵已拍碎!' : '🦇 眷族伏诛!', '#ffd166', 18);
-        addLog(enemy.isEgg ? `💥 你成功拍碎了【${enemy.name}】，阻止了虫群孵化！` : `🦇 击杀【血族眷族】！血族主人的护卫与吸血增幅已削弱！`);
+      // 虫卵/眷族/孵化幼虫被击杀不刷满屏装备与神器，只给少量金币与经验（防刷无限装备与经验漏洞！）
+      if (isMinorSummon) {
+        const killFloat = enemy.isEgg ? '💥 虫卵已拍碎!' : enemy.isThrall ? '🦇 眷族伏诛!' : '🐛 孵化幼虫清除!';
+        const killLog = enemy.isEgg
+          ? `💥 你成功拍碎了【${enemy.name}】，阻止了虫群孵化！`
+          : enemy.isThrall
+            ? `🦇 击杀【血族眷族】！血族主人的护卫与吸血增幅已削弱！`
+            : `🐛 清除了孵化出的【${enemy.name}】（召唤物不掉装备，获少量赏金 +${gGain}金）。`;
+        spawnFloat(enemy.x, enemy.y - 42, killFloat, '#ffd166', 18);
+        addLog(killLog);
         return;
       }
 
@@ -698,7 +713,7 @@ window.Hakimi.Battle = (function () {
         if (bd.death) addLog(`🕯️ 【${enemy.name} 临终遗言】${bd.death}`);
       }
 
-      const drops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss, state.dropBuff);
+      const rawDrops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss, state.dropBuff);
       if (state.dropBuff) state.dropBuff.extraGoldItem = false;
 
       // 🔥 斩杀宿敌终极复仇赏金：清除宿敌印记 + 立即回血 35% + 必爆额外 1 件高阶装备！
@@ -706,10 +721,17 @@ window.Hakimi.Battle = (function () {
         runState.nemesis = null;
         healPlayer(Math.round(state.player.maxHp * 0.35));
         const nemDrop = Loot.rollGuaranteedHighItem(chapterIdx, Math.min(5, chapterIdx + 3), 2.5);
-        if (nemDrop) drops.push(nemDrop);
+        if (nemDrop) rawDrops.push(nemDrop);
         showBanner(`🔥 复仇雪耻！斩杀【${enemy.name}】· 回血35% + 必爆高阶装备！`, '#ffd166', true, false);
         addLog(`🔥 【宿敌复仇达成】你亲手斩杀了【${enemy.name}】！恢复 35% 生命，缴获双倍金币并额外爆出高阶战利品！`);
       }
+
+      // 🌟 神器防重：统计已穿戴/背包/本关已爆出的神话神器名，杜绝同战连出两把同名神器
+      const ownedArtNames = new Set();
+      Object.values(runState.equipped || {}).forEach((it) => { if (it && it.isArtifact) ownedArtNames.add(it.name); });
+      (runState.bag || []).forEach((it) => { if (it && it.isArtifact) ownedArtNames.add(it.name); });
+      (state.stageDrops || []).forEach((it) => { if (it && it.isArtifact) ownedArtNames.add(it.name); });
+      const drops = rawDrops.map((d) => (Loot.dedupeArtifact ? Loot.dedupeArtifact(d, ownedArtNames, chapterIdx) : d));
 
       drops.forEach((d) => {
         state.stageDrops.push(d);

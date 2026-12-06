@@ -1146,17 +1146,23 @@ window.Hakimi.App = (function () {
       lvBanner.classList.add('hidden');
     }
 
-    // 右侧：光柱战利品卡（带2D装备绘像 + 红绿属性差值对比 + 速穿/速卖）
+    // 右侧：光柱战利品卡（按品质从高到低排：神器→星辰→钻石→黄金→白银→青铜→黑铁）
     const lootWrap = $('result-loot-list');
     lootWrap.innerHTML = '';
+    const sortedDrops = drops.slice().sort((a, b) => {
+      const ra = a.isArtifact ? 99 : ((RARITIES[a.rarity] && RARITIES[a.rarity].rank) || 0);
+      const rb = b.isArtifact ? 99 : ((RARITIES[b.rarity] && RARITIES[b.rarity].rank) || 0);
+      if (rb !== ra) return rb - ra;
+      return (b.kind === 'accessory' ? 0 : 1) - (a.kind === 'accessory' ? 0 : 1);
+    });
     const gearDropUids = [];
-    drops.forEach((item, idx) => {
+    sortedDrops.forEach((item, idx) => {
       const r = RARITIES[item.rarity];
       const card = document.createElement('div');
       card.className = 'loot-card-aaa' + (item.isArtifact ? ' is-artifact' : '');
       card.style.borderColor = r.color;
       card.style.setProperty('--rc', r.color);
-      card.style.animationDelay = `${idx * 0.08}s`;
+      card.style.animationDelay = `${Math.min(idx, 8) * 0.06}s`;
 
       const artHtml = ItemIcons.renderImgHtml(item, 'item-art-icon item-art-lg', 68);
       if (item.kind === 'accessory') {

@@ -979,11 +979,13 @@ html, body {
 
 .loot-card-aaa {
   position: relative; overflow: hidden;
+  flex-shrink: 0; box-sizing: border-box;
   display: flex; gap: 12px; align-items: flex-start;
   background: linear-gradient(90deg, rgba(22, 17, 32, 0.94) 0%, rgba(14, 10, 22, 0.92) 100%);
   border: 1.5px solid #4e3f63; border-radius: 11px; padding: 10px 12px;
   animation: lootSlideIn 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
+.loot-card-aaa .item-art-icon { flex-shrink: 0; }
 .loot-card-aaa::before {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
   background: var(--rc, #ffd166); box-shadow: 0 0 14px var(--rc, #ffd166);
