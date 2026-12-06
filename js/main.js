@@ -1972,12 +1972,39 @@ window.Hakimi.App = (function () {
       });
     });
 
+    function restoreResultIfBattleEnded() {
+      if (
+        currentBattle &&
+        (currentBattle.state.phase === 'won' || currentBattle.state.phase === 'lost') &&
+        $('modal-ascend').classList.contains('hidden') &&
+        $('modal-event').classList.contains('hidden') &&
+        $('modal-final').classList.contains('hidden')
+      ) {
+        if (currentBattle.state.phase === 'won') {
+          renderVictoryHeroPreview(false);
+          const goSk = $('btn-victory-go-skills');
+          if (goSk) {
+            const sp = (runState && runState.skillPoints) || 0;
+            if (sp > 0) goSk.textContent = `⚡ 立刻强化技能（SP ${sp}）`;
+            else {
+              goSk.classList.add('hidden');
+              const banner = $('result-level-banner');
+              if (banner && banner.textContent.includes('未分配技能点')) {
+                banner.innerHTML = '<div>✅ 技能强化已完成！战力已实时更新</div>';
+              }
+            }
+          }
+        }
+        $('modal-result').classList.remove('hidden');
+      }
+    }
+
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const target = btn.getAttribute('data-close-modal');
         $(target).classList.add('hidden');
-        if ((target === 'modal-shop' || target === 'modal-equip') && currentBattle && (currentBattle.state.phase === 'won' || currentBattle.state.phase === 'lost')) {
-          $('modal-result').classList.remove('hidden');
+        if (['modal-shop', 'modal-equip', 'modal-skills', 'modal-map', 'modal-codex'].includes(target)) {
+          restoreResultIfBattleEnded();
         }
       });
     });
@@ -1994,15 +2021,25 @@ window.Hakimi.App = (function () {
       if (
         !$('modal-shop').classList.contains('hidden') ||
         !$('modal-equip').classList.contains('hidden') ||
+        !$('modal-skills').classList.contains('hidden') ||
         !$('modal-ascend').classList.contains('hidden') ||
         !$('modal-map').classList.contains('hidden') ||
         !$('modal-codex').classList.contains('hidden') ||
         !$('modal-event').classList.contains('hidden')
       ) {
-        if (e.key === 'Escape' && $('modal-ascend').classList.contains('hidden') && $('modal-event').classList.contains('hidden')) closeAllModals();
+        if (e.key === 'Escape' && $('modal-ascend').classList.contains('hidden') && $('modal-event').classList.contains('hidden')) {
+          closeAllModals();
+          restoreResultIfBattleEnded();
+        }
         return;
       }
-      if (!currentBattle || currentBattle.state.phase !== 'player') return;
+      if (!currentBattle) return;
+      if ((currentBattle.state.phase === 'won' || currentBattle.state.phase === 'lost') && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
+        restoreResultIfBattleEnded();
+        return;
+      }
+      if (currentBattle.state.phase !== 'player') return;
       if (e.key === '1') currentBattle.executePlayerAction('basic');
       else if (e.key === '2') currentBattle.executePlayerAction('skill', 0);
       else if (e.key === '3') currentBattle.executePlayerAction('skill', 1);
