@@ -219,7 +219,7 @@ html, body {
   padding: 15px 18px;
   display: flex; flex-direction: column; gap: 8px;
   max-width: 470px;
-  max-height: calc(100vh - 224px);
+  max-height: calc(100vh - 266px);
   overflow-y: auto;
 }
 .dossier-header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #3c324a; padding-bottom: 8px; }
@@ -259,35 +259,37 @@ html, body {
 }
 .btn-start-game:hover { transform: translateY(-2px); filter: brightness(1.1); }
 
-/* 底部 6 职业锻铁徽章坞 */
+/* 底部 10 职业锻铁徽章坞（5×2 双排精致阵列） */
 .class-dock {
   position: absolute;
-  bottom: 18px; left: 50%; transform: translateX(-50%);
+  bottom: 12px; left: 50%; transform: translateX(-50%);
   z-index: 10;
-  display: flex; gap: 12px;
-  background: rgba(12, 9, 18, 0.84);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px 10px;
+  background: rgba(12, 9, 18, 0.88);
   border: 1.5px solid #4e3f63;
-  padding: 8px 14px; border-radius: 14px;
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.82);
+  padding: 7px 12px; border-radius: 14px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.84);
 }
 .dock-medallion {
   width: 96px;
   background: linear-gradient(180deg, #251e33 0%, #15101e 100%);
   border: 1.5px solid #473b59;
-  border-radius: 10px; padding: 5px 4px 6px;
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  border-radius: 9px; padding: 3px 4px 4px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
   cursor: pointer; color: var(--text-sub); font-family: inherit;
   transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
-.dock-medallion canvas { width: 58px; height: 58px; }
-.dock-medallion span { font-size: 12px; font-weight: 800; }
-.dock-medallion:hover { transform: translateY(-3px); border-color: var(--gold-mid); color: #fff; }
+.dock-medallion canvas { width: 42px; height: 42px; }
+.dock-medallion span { font-size: 11px; font-weight: 800; white-space: nowrap; }
+.dock-medallion:hover { transform: translateY(-2px); border-color: var(--gold-mid); color: #fff; }
 .dock-medallion.selected {
   border-color: var(--gold);
   background: linear-gradient(180deg, #3c2a15 0%, #1c130a 100%);
   color: var(--gold);
-  transform: translateY(-5px);
-  box-shadow: 0 0 20px rgba(255, 209, 102, 0.4);
+  transform: translateY(-3px);
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.42);
 }
 
 /* ==================== 场景二：100% 全屏战斗悬浮 HUD ==================== */
@@ -1009,6 +1011,42 @@ html, body {
 .lca-body { flex: 1; min-width: 0; }
 .lca-actions { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
 
+/* ⚗️ 炼金术士专属 · 结算炼金熔炉面板 */
+.alchemy-furnace-box {
+  margin-top: 10px;
+  background: linear-gradient(180deg, rgba(16, 36, 28, 0.95) 0%, rgba(11, 18, 22, 0.96) 100%);
+  border: 1.5px solid #52b788;
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 0 22px rgba(82, 183, 136, 0.25);
+}
+.alc-furnace-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12.5px; color: #d8f3dc; margin-bottom: 7px; flex-wrap: wrap;
+}
+.alc-mat-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.alc-mat-pill {
+  font-size: 11px; padding: 2px 8px; border-radius: 99px;
+  background: rgba(12, 10, 18, 0.85); border: 1px solid #3b324a; color: #9c92b0;
+}
+.alc-mat-pill.has { color: #f4f7f5; background: rgba(24, 52, 38, 0.85); }
+.alc-mat-pill b { color: #ffd166; }
+.alc-toast {
+  font-size: 12px; color: #b7e4c7; background: rgba(45, 106, 79, 0.35);
+  border: 1px solid #74c69d; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px;
+}
+.alc-recipe-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.alc-recipe-card {
+  background: rgba(14, 12, 22, 0.88); border: 1.5px solid #3e3550;
+  border-radius: 9px; padding: 8px 9px; display: flex; flex-direction: column; gap: 5px;
+}
+.alc-rec-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.alc-rec-name { font-size: 12px; font-weight: 800; }
+.alc-rec-desc { font-size: 11px; color: #d3cbe0; line-height: 1.38; flex: 1; }
+.alc-rec-req { font-size: 10.5px; color: #a79db8; }
+.alc-req-ok { color: #9ef01a; font-weight: 700; }
+.alc-req-lack { color: #ff758f; }
+
 /* ==================== 5 格骑士战魂槽 & 战魂超载开关 ==================== */
 .soul-gauge-bar {
   display: flex; align-items: center; gap: 9px;
@@ -1563,13 +1601,14 @@ html, body {
   .btn-start-game { font-size: 14px; letter-spacing: 1px; padding: 11px 12px; width: 100%; }
   .class-dock {
     position: relative !important; bottom: auto !important; left: auto !important; transform: none !important;
-    display: grid !important; grid-template-columns: repeat(3, 1fr) !important;
-    gap: 6px !important; width: calc(100% - 24px) !important; margin: 2px auto 16px !important;
-    padding: 8px !important;
+    display: grid !important; grid-template-columns: repeat(5, 1fr) !important;
+    gap: 5px !important; width: calc(100% - 20px) !important; margin: 2px auto 16px !important;
+    padding: 6px !important;
   }
-  .dock-medallion { width: 100% !important; padding: 4px 2px 5px; }
-  .dock-medallion canvas { width: 42px; height: 42px; }
-  .dock-medallion span { font-size: 11px; }
+  .dock-medallion { width: 100% !important; padding: 3px 2px 4px; }
+  .dock-medallion canvas { width: 34px; height: 34px; }
+  .dock-medallion span { font-size: 10px; }
+  .alc-recipe-grid { grid-template-columns: 1fr !important; }
 
   /* 3. 战斗界面手机端零重叠 HUD + 双行全收束热键台 */
   .hud-hero-frame {

@@ -1061,6 +1061,89 @@ window.Hakimi.Renderer = (function () {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+    } else if (type === 'alchemisthelm') {
+      // 炼金术士：黄铜蒸气压护目全盔 + 荧光翡翠目镜
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.06, r * 1.04, Math.PI * 0.94, Math.PI * 2.04);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#c89b3c';
+      ctx.fillRect(-r * 0.98, -r * 0.34, r * 1.96, r * 0.16);
+      ctx.strokeRect(-r * 0.98, -r * 0.34, r * 1.96, r * 0.16);
+      // 额头双枚发光炼金圆镜
+      [0.08, 0.48].forEach((gx) => {
+        ctx.fillStyle = '#9ef01a';
+        ctx.beginPath();
+        ctx.arc(r * gx, -r * 0.44, r * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      });
+      ctx.strokeStyle = 'rgba(12,10,16,0.92)';
+      ctx.lineWidth = 2.1;
+    } else if (type === 'priestmitre') {
+      // 牧师：圣殿象牙金边主教冠 + 十字圣印
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.94, -r * 0.14);
+      ctx.quadraticCurveTo(-r * 0.82, -r * 1.24, r * 0.14, -r * 1.38);
+      ctx.quadraticCurveTo(r * 0.98, -r * 1.05, r * 0.96, -r * 0.12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(-r * 0.94, -r * 0.32, r * 1.88, r * 0.15);
+      ctx.fillRect(r * 0.12, -r * 1.12, r * 0.12, r * 0.54);
+      ctx.fillRect(-r * 0.06, -r * 0.94, r * 0.48, r * 0.12);
+    } else if (type === 'wuwanghelm') {
+      // 无妄骑士：玄黑断界鬼面盔 + 青蓝虚空双锐角
+      ctx.fillStyle = '#1b1b2f';
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.02, r * 0.3);
+      ctx.arc(0, -r * 0.06, r * 1.05, Math.PI * 0.9, Math.PI * 1.98);
+      ctx.lineTo(r * 1.14, r * 0.12);
+      ctx.lineTo(r * 0.82, r * 0.26);
+      ctx.lineTo(-r * 0.18, r * 0.3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#00f5d4';
+      [-1, 1].forEach((s) => {
+        ctx.beginPath();
+        ctx.moveTo(s * r * 0.48, -r * 0.66);
+        ctx.lineTo(s * r * 1.18, -r * 1.44);
+        ctx.lineTo(s * r * 0.78, -r * 0.56);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+    } else if (type === 'popecrown') {
+      // 帝国教皇：黄金三重教皇高冕 + 红宝石圣十字
+      ctx.fillStyle = '#fff4cc';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.92, -r * 0.14);
+      ctx.quadraticCurveTo(-r * 0.82, -r * 1.38, r * 0.08, -r * 1.54);
+      ctx.quadraticCurveTo(r * 0.96, -r * 1.32, r * 0.94, -r * 0.14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 三重金环
+      ctx.fillStyle = '#ffd166';
+      [-0.36, -0.72, -1.06].forEach((yy, idx) => {
+        const w = (1.84 - idx * 0.34) * r;
+        ctx.fillRect(-w / 2, r * yy, w, r * 0.14);
+        ctx.strokeRect(-w / 2, r * yy, w, r * 0.14);
+      });
+      // 顶十字
+      ctx.fillStyle = '#d90429';
+      ctx.beginPath();
+      ctx.arc(r * 0.08, -r * 0.66, r * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffd700';
+      ctx.fillRect(r * 0.02, -r * 1.84, r * 0.12, r * 0.34);
+      ctx.fillRect(-r * 0.1, -r * 1.74, r * 0.36, r * 0.11);
     } else {
       // 精简骑士铁盔（侍从 / 小怪）
       ctx.beginPath();
@@ -1530,6 +1613,82 @@ window.Hakimi.Renderer = (function () {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+    } else if (weapon === 'alchemyflask') {
+      // 炼金术士：沸腾翡翠魔药烧瓶 + 气泡微光
+      ctx.rotate(-0.18);
+      ctx.fillStyle = '#d9ed92';
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.38, r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#38b000';
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.34, r * 0.36, 0.15, Math.PI - 0.15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#e0fbfc';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.38, r * 0.42, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#c89b3c';
+      ctx.fillRect(-r * 0.14, -r * 1.05, r * 0.28, r * 0.3);
+      ctx.strokeStyle = '#141018';
+      ctx.strokeRect(-r * 0.14, -r * 1.05, r * 0.28, r * 0.3);
+    } else if (weapon === 'holystaff') {
+      // 牧师：圣泉金翼权杖 + 翠蓝宝石
+      ctx.rotate(-0.2);
+      ctx.fillStyle = '#e9c46a';
+      ctx.fillRect(-r * 0.07, -r * 1.38, r * 0.14, r * 1.78);
+      ctx.strokeRect(-r * 0.07, -r * 1.38, r * 0.14, r * 1.78);
+      ctx.fillStyle = '#72efdd';
+      ctx.beginPath();
+      ctx.arc(0, -r * 1.48, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fffbeb';
+      ctx.fillRect(-r * 0.05, -r * 1.66, r * 0.1, r * 0.36);
+      ctx.fillRect(-r * 0.2, -r * 1.52, r * 0.4, r * 0.1);
+    } else if (weapon === 'voidblade') {
+      // 无妄骑士：玄黑裂界真伤长刃 + 青蓝能量刃锋
+      ctx.rotate(-0.26);
+      ctx.fillStyle = '#161a2e';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.82);
+      ctx.lineTo(r * 0.24, -r * 1.32);
+      ctx.lineTo(r * 0.16, r * 0.08);
+      ctx.lineTo(-r * 0.16, r * 0.08);
+      ctx.lineTo(-r * 0.24, -r * 1.32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#00f5d4';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.68);
+      ctx.lineTo(0, -r * 0.05);
+      ctx.stroke();
+      ctx.strokeStyle = '#141018';
+      ctx.fillStyle = '#00f5d4';
+      ctx.fillRect(-r * 0.38, 0, r * 0.76, r * 0.14);
+      ctx.strokeRect(-r * 0.38, 0, r * 0.76, r * 0.14);
+    } else if (weapon === 'judgestaff') {
+      // 帝国教皇：天穹审判黄金日轮权杖
+      ctx.rotate(-0.18);
+      ctx.fillStyle = '#d4a017';
+      ctx.fillRect(-r * 0.08, -r * 1.45, r * 0.16, r * 1.88);
+      ctx.strokeRect(-r * 0.08, -r * 1.45, r * 0.16, r * 1.88);
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -r * 1.58, r * 0.34, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ff0054';
+      ctx.beginPath();
+      ctx.arc(0, -r * 1.58, r * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff3b0';
+      ctx.fillRect(-r * 0.05, -r * 2.02, r * 0.1, r * 0.88);
+      ctx.fillRect(-r * 0.4, -r * 1.63, r * 0.8, r * 0.1);
     } else if (weapon === 'voidorb' || weapon === 'soulflame' || weapon === 'acid' || weapon === 'staff') {
       ctx.fillStyle = eyeCol;
       ctx.shadowColor = eyeCol;
@@ -1643,7 +1802,8 @@ window.Hakimi.Renderer = (function () {
       if (unit.isNemesis) badges.push({ text: '🔥宿敌', bg: '#d00000' });
       if (unit.isEgg) badges.push({ text: `🥚${unit.hatchTurns || 1}回合${unit.eggStack > 1 ? `×${unit.eggStack}` : ''}`, bg: unit.isBossEgg ? '#7209b7' : '#386641' });
       if (unit.isThrall) badges.push({ text: '🛡️代伤', bg: '#9d0208' });
-      if (unit.traits.ghost) badges.push({ text: `👻${unit.revivesUsed || 0}/3`, bg: '#1d4e89' });
+      if (unit.traits.ghost) badges.push({ text: `👻${unit.revivesUsed || 0}/${unit.traits.maxRevives || 3}`, bg: '#1d4e89' });
+      if (unit.isGhostSoldier) badges.push({ text: '👻鬼兵', bg: '#235789' });
       if (unit.traits.vampire && !unit.isThrall) {
         const vr = unit._liveVampRatio || unit.traits.vampRatio || 0.6;
         badges.push({ text: `🩸吸${Math.round(vr * 100)}%`, bg: '#800f2f' });
@@ -1657,7 +1817,10 @@ window.Hakimi.Renderer = (function () {
       if (unit.statuses.bleed > 0) badges.push({ text: `流血${unit.statuses.bleed}`, bg: '#9d0208' });
       if (unit.statuses.poison > 0) badges.push({ text: `中毒${unit.statuses.poison}`, bg: '#7209b7' });
       if (unit.statuses.curse > 0) badges.push({ text: `诅咒${unit.statuses.curse}`, bg: '#3c096c' });
-      if (unit.statuses.stun > 0) badges.push({ text: unit.statuses.stunType === 'freeze' ? '❄️冻结' : '💫眩晕', bg: '#0096c7' });
+      if (unit.statuses.sleep > 0) badges.push({ text: '💤沉睡', bg: '#7209b7' });
+      if (unit.statuses.grievous > 0) badges.push({ text: `🩸重伤${unit.statuses.grievous}`, bg: '#c1121f' });
+      if (unit.statuses.sin > 0) badges.push({ text: `⚖️罪${unit.statuses.sin}`, bg: '#b5830a' });
+      if (unit.statuses.stun > 0) badges.push({ text: unit.statuses.stunType === 'freeze' ? '❄️冻结' : unit.statuses.stunType === 'sleep' ? '💤沉睡' : '💫眩晕', bg: '#0096c7' });
       if (unit.statuses.thorns > 0) badges.push({ text: `荆棘${unit.statuses.thorns}`, bg: '#2a9d8f' });
       if (unit.statuses.evade > 0) badges.push({ text: `闪避${unit.statuses.evade}`, bg: '#4361ee' });
       if (unit.statuses.fury > 0) badges.push({ text: '🔥狂暴', bg: '#ff5400' });

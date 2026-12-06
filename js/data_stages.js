@@ -33,8 +33,8 @@ window.Hakimi.CHAPTERS = [
     id: 2,
     key: 'ghost',
     name: '第二章 · 鬼魂降临',
-    subtitle: '亡灵复活 · 最多复活3次 · 破防/超载斩杀直接超度封印！',
-    mechanicHint: '👻 亡灵复活与超度：鬼魂战死有概率当场复活（单怪最多 3 次）；处于【BREAK 破防】或【🔥战魂超载】状态下斩杀可直接触发【✨圣光超度】封印复活！',
+    subtitle: '亡灵复活增至5次 · 每次复活召唤【幽冥鬼兵】 · 破防/超载可超度！',
+    mechanicHint: '👻 强化亡灵生态：鬼魂战死有概率当场复活（单怪最多 5 次），且每次复活立即召唤 1 只无复活次数的【幽冥鬼兵】！处于【BREAK 破防】或【🔥战魂超载】状态下斩杀可直接【✨圣光超度】封印复活！',
     groups: [
       {
         name: '第 3 组 · 迷雾坟场',
@@ -87,8 +87,8 @@ window.Hakimi.CHAPTERS = [
     id: 4,
     key: 'blood',
     name: '第四章 · 魔族与血族',
-    subtitle: '炼狱魔族随机魔咒（G弹反可反弹）· 血族眷族代伤吸血（毒油反噬）！',
-    mechanicHint: '😈🩸 魔血双灾：黑橙炼狱魔族附带随机魔咒，开【🛡️铁壁弹反 G】可将魔咒原样弹回魔族脸上！猩红血族每 2 回合召永驻眷族代伤并狂叠吸血，用【☠️蚀血毒油/灼烧】可触发 110% 蚀血反噬！',
+    subtitle: '炼狱魔族随机6大魔咒含【沉睡/重伤】（G弹反可反弹）· 血族眷族代伤吸血！',
+    mechanicHint: '😈🩸 魔血双灾：黑橙炼狱魔族附带【沉睡跳过回合 / 重伤立扣50%最大生命并增伤50%】等随机魔咒，开【🛡️铁壁弹反 G】可将魔咒原样弹回！猩红血族召眷族代伤吸血，用【☠️蚀血毒油/灼烧】触发反噬！',
     groups: [
       {
         name: '第 7 组 · 猩红要塞',
@@ -218,53 +218,59 @@ window.Hakimi.ENEMIES = {
     intents: ['hatch', 'heavy', 'shield', 'poison'],
   },
 
-  // ===== 第二章：鬼魂降临（高复活率最多3次；破防/超载击杀可直接超度封印复活！）=====
+  // ===== 第二章：鬼魂降临（增强：最多复活 5 次，每次复活召唤 1 只无复活次数的【幽冥鬼兵】；破防/超载斩杀可直接超度！）=====
+  ghost_soldier: {
+    name: '幽冥鬼兵', hp: 145, atk: 34, def: 7, gold: 18, isGhostSoldier: true,
+    color: '#235789', eyeColor: '#90e0ef', style: 'ghost', helmet: 'spirithelm', weapon: 'ghostblade', size: 0.84,
+    traits: {},
+    intents: ['attack', 'heavy'],
+  },
   ghost_wisp: {
     name: '游荡冤魂球', hp: 290, atk: 45, def: 11, gold: 64,
     color: '#2a6f97', eyeColor: '#72efdd', style: 'ghost', helmet: 'spirithelm', weapon: 'soulflame', size: 0.96,
-    traits: { ghost: true, reviveChance: 0.52, maxRevives: 3, reviveHpPct: 0.42 },
+    traits: { ghost: true, reviveChance: 0.54, maxRevives: 5, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
     intents: ['vuln', 'heavy', 'attack'],
   },
   ghost_knight: {
     name: '断头骑士魂', hp: 360, atk: 52, def: 18, gold: 74,
     color: '#1d4e89', eyeColor: '#90e0ef', style: 'ghost', helmet: 'spirithelm', weapon: 'ghostblade', size: 1.08,
-    traits: { ghost: true, reviveChance: 0.55, maxRevives: 3, reviveHpPct: 0.44 },
+    traits: { ghost: true, reviveChance: 0.56, maxRevives: 5, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
     intents: ['shield', 'heavy', 'attack'],
   },
   ghost_banshee: {
     name: '哭嚎女妖球', hp: 325, atk: 58, def: 13, gold: 78,
     color: '#4361ee', eyeColor: '#e0fbfc', style: 'ghost', helmet: 'spiritcrown', weapon: 'soulflame', size: 1.0,
-    traits: { ghost: true, reviveChance: 0.56, maxRevives: 3, reviveHpPct: 0.42 },
+    traits: { ghost: true, reviveChance: 0.58, maxRevives: 5, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
     intents: ['vuln', 'heavy', 'heavy'],
   },
   ghost_priest: {
     name: '魂火祭司球', hp: 380, atk: 56, def: 16, gold: 86,
     color: '#3a0ca3', eyeColor: '#72efdd', style: 'ghost', helmet: 'spiritcrown', weapon: 'staff', size: 1.04,
-    traits: { ghost: true, reviveChance: 0.56, maxRevives: 3, reviveHpPct: 0.44 },
+    traits: { ghost: true, reviveChance: 0.58, maxRevives: 5, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
     intents: ['heal', 'vuln', 'heavy'],
   },
   ghost_reaper: {
     name: '噬魂死神球', hp: 410, atk: 65, def: 17, gold: 94,
     color: '#1b263b', eyeColor: '#00f5d4', style: 'ghost', helmet: 'spirithelm', weapon: 'scythe', size: 1.12,
-    traits: { ghost: true, reviveChance: 0.6, maxRevives: 3, reviveHpPct: 0.44 },
+    traits: { ghost: true, reviveChance: 0.62, maxRevives: 5, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
     intents: ['bleed', 'heavy', 'heavy'],
   },
   ghost_general: {
     name: '古墓大将魂', hp: 485, atk: 68, def: 23, gold: 105,
     color: '#0d3b66', eyeColor: '#caf0f8', style: 'ghost', helmet: 'spiritcrown', weapon: 'ghostblade', size: 1.16,
-    traits: { ghost: true, reviveChance: 0.6, maxRevives: 3, reviveHpPct: 0.45 },
+    traits: { ghost: true, reviveChance: 0.62, maxRevives: 5, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
     intents: ['shield', 'heavy', 'vuln'],
   },
   boss_grave_lord: {
     name: '守墓幽冥领主', hp: 840, atk: 72, def: 22, gold: 240, isBoss: true,
     color: '#14213d', eyeColor: '#72efdd', style: 'ghost', helmet: 'spiritcrown', weapon: 'scythe', size: 1.42,
-    traits: { ghost: true, reviveChance: 0.64, maxRevives: 3, reviveHpPct: 0.42 },
+    traits: { ghost: true, reviveChance: 0.66, maxRevives: 5, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
     intents: ['vuln', 'heavy', 'shield', 'heavy'],
   },
   boss_phantom_duke: {
     name: '永夜冥皇·幽灵大公', hp: 1240, atk: 86, def: 28, gold: 360, isBoss: true,
     color: '#0b132b', eyeColor: '#00f5d4', style: 'ghost', helmet: 'spiritcrown', weapon: 'ghostblade', size: 1.54,
-    traits: { ghost: true, reviveChance: 0.68, maxRevives: 3, reviveHpPct: 0.42 },
+    traits: { ghost: true, reviveChance: 0.7, maxRevives: 5, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
     intents: ['shield', 'heavy', 'vuln', 'heavy'],
   },
 

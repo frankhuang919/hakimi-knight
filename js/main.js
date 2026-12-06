@@ -508,7 +508,12 @@ window.Hakimi.App = (function () {
       equipped: { helmet: null, armor: null, pants: null, boots: null, weapon: null },
       bag: [],
       accessories: [], // 无上限独立饰品！
-      potions: { heal: 2, shield: 1, haste: 0, fury: 0, venom: 1 },
+      potions: classId === 'priest'
+        ? { heal: 3, shield: 2, haste: 0, fury: 1, venom: 1 } // 牧师被动：开局自带丰厚药水！
+        : { heal: 2, shield: 1, haste: 0, fury: 0, venom: 1 },
+      alchemyMats: classId === 'alchemist'
+        ? { stardust: 1, dragonblood: 0, voidember: 0, quicksilver: 0, glowherb: 1 } // 炼金术士初始赠送 2 份基础素材，首胜即可体验炼金熔炉！
+        : {},
       currentStage: 0,
       maxUnlockedStage: 0,
       pendingAscensionDepth: null,
@@ -545,6 +550,7 @@ window.Hakimi.App = (function () {
     if (!saved.triggeredEvents) saved.triggeredEvents = [];
     if (!saved.seenEvents) saved.seenEvents = [];
     if (saved.potions && saved.potions.venom === undefined) saved.potions.venom = 1;
+    if (!saved.alchemyMats) saved.alchemyMats = {};
     // 自动精炼旧存档里超过 6 字的装备/饰品名称，保证新旧存档全员 ≤ 6 字！
     const clampName = (it) => {
       if (!it || !it.name || it.name.length <= 6) return;
@@ -1250,7 +1256,7 @@ window.Hakimi.App = (function () {
         sellLowBtn.textContent = `✅ +${earned}金 +${dustEarned}粉尘`;
         sellLowBtn.disabled = true;
         lootWrap.querySelectorAll('.loot-card-aaa').forEach((c, i) => {
-          const d = drops[i];
+          const d = sortedDrops[i];
           if (d && d.kind !== 'accessory' && (d.rarity === 'iron' || d.rarity === 'bronze')) {
             c.style.opacity = '0.45';
             c.querySelectorAll('button').forEach((b) => (b.disabled = true));
@@ -1258,6 +1264,9 @@ window.Hakimi.App = (function () {
         });
       }
     };
+
+    // ⚗️ 炼金术士专属：结算【炼金熔炉】（每次胜利随机刷新 3 份配方，可投入独家素材融出指定强力道具！）
+    renderAlchemyFurnace(stageNum, true);
 
     const posterBtn = $('btn-result-poster');
     if (posterBtn) {
@@ -1297,6 +1306,141 @@ window.Hakimi.App = (function () {
     $('modal-result').classList.remove('hidden');
   }
 
+  let currentFurnaceRecipes = [];
+  function rollFurnaceRecipes() {
+    const all = (window.Hakimi.ALCHEMY_RECIPES || []).slice();
+    for (let i = all.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = all[i]; all[i] = all[j]; all[j] = tmp;
+    }
+    return all.slice(0, 3);
+  }
+
+  function renderAlchemyFurnace(stageNum, refreshPool, toastHtml) {
+    const box = $('result-alchemy-furnace');
+    if (!box) return;
+    if (!runState || runState.classId !== 'alchemist') {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    if (!runState.alchemyMats) runState.alchemyMats = {};
+    if (refreshPool || currentFurnaceRecipes.length === 0) {
+      currentFurnaceRecipes = rollFurnaceRecipes();
+    }
+    const mats = window.Hakimi.ALCHEMY_MATERIALS || [];
+    const matMap = {};
+    mats.forEach((m) => (matMap[m.id] = m));
+    const { chapterIdx } = stageIndexToCoords(stageNum || runState.currentStage || 0);
+
+    const matPillsHtml = mats.map((m) => {
+      const cnt = runState.alchemyMats[m.id] || 0;
+      return `<span class="alc-mat-pill ${cnt > 0 ? 'has' : ''}" style="border-color:${cnt > 0 ? m.color : '#3b324a'}">${m.icon} ${m.name} <b>×${cnt}</b></span>`;
+    }).join('');
+
+    const cardsHtml = currentFurnaceRecipes.map((rec, idx) => {
+      const reqEntries = Object.entries(rec.cost || {});
+      const canCraft = reqEntries.every(([mid, need]) => (runState.alchemyMats[mid] || 0) >= need);
+      const reqStr = reqEntries.map(([mid, need]) => {
+        const m = matMap[mid] || { icon: '⚗️', name: mid };
+        const have = runState.alchemyMats[mid] || 0;
+        return `<span class="${have >= need ? 'alc-req-ok' : 'alc-req-lack'}">${m.icon}${m.name} ${have}/${need}</span>`;
+      }).join(' + ');
+      const rCol = (RARITIES[rec.rarity] && RARITIES[rec.rarity].color) || '#9ef01a';
+      return `
+        <div class="alc-recipe-card" style="border-color:${canCraft ? rCol : '#3e3550'}">
+          <div class="alc-rec-head">
+            <span class="alc-rec-name" style="color:${rCol}">${rec.icon} ${rec.name}</span>
+            <button class="btn btn-sm ${canCraft ? 'btn-gold' : 'btn-muted'} alc-craft-btn" data-ridx="${idx}" ${canCraft ? '' : 'disabled'}>${canCraft ? '⚗️ 熔炼' : '素材不足'}</button>
+          </div>
+          <div class="alc-rec-desc">${rec.desc}</div>
+          <div class="alc-rec-req">配方需求：${reqStr}</div>
+        </div>
+      `;
+    }).join('');
+
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <div class="alc-furnace-head">
+        <span>⚗️ <b>炼金术士专属 · 结算炼金熔炉</b>（本关随机 3 配方）</span>
+        <button id="btn-alc-reroll" class="btn btn-outline btn-sm" ${runState.gold >= 20 ? '' : 'disabled'}>🔄 刷新配方 (💰20)</button>
+      </div>
+      <div class="alc-mat-bar">${matPillsHtml}</div>
+      ${toastHtml ? `<div class="alc-toast">${toastHtml}</div>` : ''}
+      <div class="alc-recipe-grid">${cardsHtml}</div>
+    `;
+
+    const rerollBtn = $('btn-alc-reroll');
+    if (rerollBtn) {
+      rerollBtn.onclick = () => {
+        if (runState.gold < 20) return;
+        runState.gold -= 20;
+        Audio.click();
+        saveRun();
+        updateTopBar();
+        renderAlchemyFurnace(stageNum, true, '🔄 已刷新 3 份全新炼金配方！');
+      };
+    }
+
+    box.querySelectorAll('.alc-craft-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rec = currentFurnaceRecipes[Number(btn.dataset.ridx)];
+        if (!rec) return;
+        const reqEntries = Object.entries(rec.cost || {});
+        if (!reqEntries.every(([mid, need]) => (runState.alchemyMats[mid] || 0) >= need)) return;
+        reqEntries.forEach(([mid, need]) => { runState.alchemyMats[mid] -= need; });
+
+        let msg = '';
+        if (rec.kind === 'permStat') {
+          if (!runState.permBonus) runState.permBonus = { hp: 0, atk: 0, def: 0 };
+          runState.permBonus[rec.stat] = (runState.permBonus[rec.stat] || 0) + rec.val;
+          const lbl = rec.stat === 'atk' ? '永久攻击' : rec.stat === 'hp' ? '永久最大生命' : '永久防御';
+          msg = `✨ 炼成【${rec.name}】！${lbl} +${rec.val}（已实时生效）！`;
+          Audio.ascend();
+          renderVictoryHeroPreview(true);
+        } else if (rec.kind === 'potions') {
+          const maxCap = 6;
+          const parts = [];
+          Object.entries(rec.grants || {}).forEach(([pid, add]) => {
+            runState.potions[pid] = Math.min(maxCap, (runState.potions[pid] || 0) + add);
+            parts.push(`${POTIONS[pid] ? POTIONS[pid].name : pid}+${add}`);
+          });
+          msg = `🧪 炼成【${rec.name}】！获得 ${parts.join('、')}！`;
+          Audio.loot();
+        } else if (rec.kind === 'gear') {
+          const it = Loot.rollGuaranteedHighItem(chapterIdx, rec.minRank || 4, rec.artMult || 2.0, runState);
+          runState.bag.unshift(it);
+          if (it.isArtifact) {
+            Audio.artifact();
+            if (!codex.artifactsFound.includes(it.name)) {
+              codex.artifactsFound.push(it.name);
+              saveCodex();
+            }
+          } else {
+            Audio.loot();
+          }
+          const rInfo = RARITIES[it.rarity];
+          msg = `✨ 熔炼出【${rInfo.name}】<b>${it.name}</b>（${formatStatBrief(it.stats)}）— 已放入军械库行囊！`;
+        } else if (rec.kind === 'accessory') {
+          const acc = Loot.rollAccessory(chapterIdx, true);
+          runState.accessories.push(acc);
+          Audio.ascend();
+          renderVictoryHeroPreview(true);
+          msg = `💍 熔炼出独立饰品【${acc.name}】（${formatStatBrief(acc.stats)}）— 已永久佩戴生效！`;
+        } else if (rec.kind === 'dustGold') {
+          runState.dust = (runState.dust || 0) + (rec.dust || 100);
+          runState.gold += (rec.gold || 60);
+          Audio.coin();
+          msg = `⚡ 提纯成功！获得 ✨ 星魂粉尘 +${rec.dust}、💰 金币 +${rec.gold}！`;
+        }
+        saveRun();
+        updateTopBar();
+        if (currentBattle && currentBattle.syncAppearance) currentBattle.syncAppearance(runState);
+        renderAlchemyFurnace(stageNum, false, msg);
+      });
+    });
+  }
+
   function handleStageDefeat() {
     saveRun();
     const seal = $('result-grade-seal');
@@ -1316,6 +1460,8 @@ window.Hakimi.App = (function () {
     if (posterBtn) posterBtn.classList.add('hidden');
     $('result-aaa-body').classList.add('hidden');
     $('result-loot-list').innerHTML = '';
+    const alcBox = $('result-alchemy-furnace');
+    if (alcBox) alcBox.classList.add('hidden');
     $('btn-result-primary').textContent = '重战当前关卡 (Space)';
     $('btn-result-primary').onclick = () => startStage(runState.currentStage);
     $('modal-result').classList.remove('hidden');
@@ -1688,12 +1834,13 @@ window.Hakimi.App = (function () {
     potEl.innerHTML = '';
     Object.values(POTIONS).forEach((pot) => {
       const cnt = runState.potions[pot.id] || 0;
-      const full = cnt >= pot.maxCarry;
+      const maxCarry = runState.classId === 'priest' ? Math.min(6, pot.maxCarry + 2) : pot.maxCarry;
+      const full = cnt >= maxCarry;
       const afford = runState.gold >= pot.cost && !full;
       const card = document.createElement('div');
       card.className = 'flask-shelf-card';
       card.innerHTML = `
-        <div class="flask-orb-lg">${pot.icon}<span class="flask-cnt">${cnt}/${pot.maxCarry}</span></div>
+        <div class="flask-orb-lg">${pot.icon}<span class="flask-cnt">${cnt}/${maxCarry}</span></div>
         <div class="shop-item-title">${pot.name}</div>
         <div class="forge-sub">${pot.desc}</div>
         <button class="btn btn-sm ${afford ? 'btn-gold' : 'btn-muted'} buy-btn" style="width:100%" ${afford ? '' : 'disabled'}>${full ? '已满' : `💰 ${pot.cost}`}</button>
@@ -2134,7 +2281,7 @@ window.Hakimi.App = (function () {
     if (runState) {
       html += `<div class="codex-path"><b>本局独立血统路径：</b>${runState.evolutionNames.join(' ➔ ')}</div>`;
     }
-    html += `<div class="codex-summary">已解锁职业：${codex.unlockedClasses.length}/6 ｜ 已探索独立节点：${codex.unlockedEvos.length}/720 ｜ 通关次数：${codex.wins || 0}</div>`;
+    html += `<div class="codex-summary">已解锁职业：${codex.unlockedClasses.length}/${CLASS_ORDER.length} ｜ 已探索独立节点：${codex.unlockedEvos.length}/${CLASS_ORDER.length * 120} ｜ 通关次数：${codex.wins || 0}</div>`;
     html += `<div class="codex-tree-tabs">${CLASS_ORDER.map((cid) => `<button class="btn btn-sm ${cid === codexClassId ? 'btn-gold' : 'btn-outline'} codex-cls-tab" data-cid="${cid}">${CLASSES[cid].name}</button>`).join('')}</div>`;
 
     const cls = CLASSES[codexClassId];

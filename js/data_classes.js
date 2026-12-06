@@ -464,9 +464,385 @@ window.Hakimi.CLASSES = {
       },
     ],
   },
+
+  alchemist: {
+    id: 'alchemist',
+    name: '炼金术士',
+    role: '专属素材 / 熔炉炼器',
+    desc: '佩戴黄铜炼金护目全盔的真理探索者，挥舞沸腾魔药烧瓶，独享战场炼金素材掉落与结算炼金熔炉。',
+    color: '#1b7a58',
+    metal: '#b08968',
+    accent: '#9ef01a',
+    eyeColor: '#b5ff4d',
+    helmet: 'alchemisthelm',
+    weapon: 'alchemyflask',
+    stats: { hp: 126, atk: 26, def: 8, crit: 14, dodge: 10 },
+    passive: {
+      name: '炼金萃取',
+      desc: '仅本职业击杀敌人必掉专属炼金素材，并在胜利结算开启【⚗️炼金熔炉】随机刷新配方融出强力道具与秘药！',
+    },
+    basic: { name: '酸蚀投掷', icon: '🧪', desc: '掷出腐蚀魔药瓶造成 104% 伤害，40% 概率附加 2 回合【中毒】。', mult: 1.04, dotChance: 0.4, dot: { type: 'poison', turns: 2, mult: 0.36 }, sfx: 'magic' },
+    skills: [
+      {
+        id: 'alc_s1', name: '腐蚀炼金瓶', icon: '⚗️', cd: 2, target: 'single',
+        desc: '造成 162% 伤害，附加 2 回合【破甲】与 3 回合强【中毒】。',
+        effect: { dmgMult: 1.62, debuff: { type: 'vuln', turns: 2 }, dot: { type: 'poison', turns: 3, mult: 0.48 }, sfx: 'magic' },
+      },
+      {
+        id: 'alc_s2', name: '贤者秘药', icon: '🧴', cd: 3, target: 'self',
+        desc: '饮下特调贤者秘药：回血 25% + 获 20% 护盾 + 净化常规异常 + 下次攻击【狂暴】！',
+        effect: { healPct: 0.25, selfShieldPct: 0.2, cleanse: true, buff: { type: 'fury', turns: 1 }, sfx: 'heal' },
+      },
+      {
+        id: 'alc_s3', name: '贤者之石爆轰', icon: '💥', cd: 4, target: 'all',
+        desc: '引爆炼金反应轰炸全体 180% 伤害（每持有 1 种素材额外 +14% 伤）并附加 2 回合【灼烧】！',
+        effect: { dmgMult: 1.8, aoe: true, alchemyScale: 0.14, dot: { type: 'burn', turns: 2, mult: 0.45 }, sfx: 'heavyHit' },
+      },
+    ],
+    branches: [
+      {
+        key: 'plague', name: '毒爆炼金师', tag: '剧毒酸蚀线',
+        desc: '提炼致命浓缩炼金毒雾，破甲、中毒与引爆伤害成倍放大。',
+        bonuses: { hp: 46, atk: 15, def: 4, crit: 9 },
+        visual: { plume: '#70e000', weaponGlow: '#9ef01a', helmTrim: '#ccff33', eyeColor: '#9ef01a' },
+        skillUpgrade: { index: 0, name: '王水蚀骨瓶', desc: '造成 205% 无视 40% 防御伤害 + 3 回合【破甲】与强【中毒】！', effect: { dmgMult: 2.05, armorPen: 0.4, debuff: { type: 'vuln', turns: 3 }, dot: { type: 'poison', turns: 3, mult: 0.65 }, sfx: 'magic' } },
+        passiveUpgrade: { allDmgBonus: 0.14 },
+        subBranches: [
+          { key: 'venomlord', name: '剧毒真理王', tag: '全屏毒爆', desc: '所有炼金瓶化作全屏剧毒风暴，专融血族与高血 Boss。', bonuses: { hp: 82, atk: 24, def: 6, crit: 12 }, visual: { aura: '#70e000', crown: 'horns' }, skillUpgrade: { index: 2, name: '真理毒焰大爆', desc: '全体 235% + 每类素材+18% 伤 + 强【中毒】与【灼烧】！', effect: { dmgMult: 2.35, aoe: true, alchemyScale: 0.18, dot: { type: 'poison', turns: 3, mult: 0.68 }, sfx: 'heavyHit' } }, passiveUpgrade: { armorPen: 0.35 } },
+          { key: 'acidmelt', name: '蚀界融甲师', tag: '绝对破防', desc: '高浓度炼金酸液直接融穿一切护甲与护盾。', bonuses: { hp: 85, atk: 22, def: 7, crit: 11 }, visual: { aura: '#9ef01a', crown: 'crest' }, skillUpgrade: { index: 0, name: '绝灭王水弹', desc: '235% 无视防御与护盾重击 + 3 回合【破甲】！', effect: { dmgMult: 2.35, armorPen: 0.85, ignoreShield: true, debuff: { type: 'vuln', turns: 3 }, sfx: 'magic' } }, passiveUpgrade: { ignoreShield: true } },
+          { key: 'bioleech', name: '血药虹吸者', tag: '毒血双吸', desc: '把炼金毒素转化为源源不断的生命虹吸。', bonuses: { hp: 100, atk: 20, def: 8, crit: 10 }, visual: { aura: '#38b000', crown: 'spikes' }, skillUpgrade: { index: 1, name: '猩红贤者剂', desc: '回血 40% + 获 28% 护盾 + 净化 + 2 回合【狂暴】！', effect: { healPct: 0.4, selfShieldPct: 0.28, cleanse: true, buff: { type: 'fury', turns: 2 }, sfx: 'heal' } }, passiveUpgrade: { lifesteal: 0.2 } },
+        ],
+      },
+      {
+        key: 'elixir', name: '贤者药剂师', tag: '秘药续航线',
+        desc: '精研不死圣药与护盾合剂，越战越稳，素材产出额外提升。',
+        bonuses: { hp: 64, atk: 11, def: 7, crit: 7 },
+        visual: { plume: '#00b4d8', weaponGlow: '#72efdd', helmTrim: '#ffd166', eyeColor: '#72efdd' },
+        skillUpgrade: { index: 1, name: '永恒长生秘药', desc: '回血 38% + 获 30% 护盾 + 净化异常 + 其他技能 CD-1！', effect: { healPct: 0.38, selfShieldPct: 0.3, cleanse: true, reduceOtherCd: 1, sfx: 'heal' } },
+        passiveUpgrade: { turnRegenPct: 0.08, goldBonus: 0.25 },
+        subBranches: [
+          { key: 'panacea', name: '万灵炼药圣', tag: '不死圣药', desc: '随身携带复活秘药与海量护盾，打持久战无人能敌。', bonuses: { hp: 125, atk: 18, def: 11, crit: 8 }, visual: { aura: '#72efdd', crown: 'royal' }, skillUpgrade: { index: 1, name: '不死凤凰圣液', desc: '回血 52% + 40% 护盾 + 净化 + 冷却 -1！', effect: { healPct: 0.52, selfShieldPct: 0.4, cleanse: true, reduceOtherCd: 1, sfx: 'heal' } }, passiveUpgrade: { cheatDeath: true, turnShieldPct: 0.12 } },
+          { key: 'catalyze', name: '急速催化师', tag: '极速连炸', desc: '大幅压缩冷却，高频引爆贤者之石轰炸全场。', bonuses: { hp: 90, atk: 21, def: 7, crit: 12 }, visual: { aura: '#48cae4', crown: 'crest' }, skillUpgrade: { index: 2, name: '双核贤石连爆', desc: '2 段炼金冲击共 245% 全体伤害 + 每类素材+16%！', effect: { dmgMult: 2.45, hits: 2, aoe: true, alchemyScale: 0.16, sfx: 'magic' } }, passiveUpgrade: { cdReduce: 1 } },
+          { key: 'homunc', name: '翠玉造物使', tag: '血量转伤', desc: '以贤者躯体承载巨额血量，并转化为额外炼金真伤。', bonuses: { hp: 145, atk: 18, def: 10, crit: 8 }, visual: { aura: '#52b788', crown: 'spikes' }, skillUpgrade: { index: 0, name: '翠玉晶体轰击', desc: '220% 伤 + 破甲 + 80% 概率【眩晕】！', effect: { dmgMult: 2.2, debuff: { type: 'vuln', turns: 2 }, stunChance: 0.8, sfx: 'heavyHit' } }, passiveUpgrade: { hpToDmgPct: 0.1 } },
+        ],
+      },
+      {
+        key: 'transmute', name: '黄金造物主', tag: '点石成金线',
+        desc: '以黄金炼成阵轰击敌人并掠夺巨额金币，富可敌国、神装满身。',
+        bonuses: { hp: 52, atk: 15, def: 5, crit: 10 },
+        visual: { plume: '#ffd166', weaponGlow: '#ffb703', helmTrim: '#fff3b0', eyeColor: '#ffd166' },
+        skillUpgrade: { index: 2, name: '黄金真理炼成', desc: '全体 220% 必爆炼金爆轰（每类素材+16% 伤）+ 附加【破甲】！', effect: { dmgMult: 2.2, aoe: true, forceCrit: true, alchemyScale: 0.16, debuff: { type: 'vuln', turns: 2 }, sfx: 'heavyHit' } },
+        passiveUpgrade: { goldBonus: 0.45, critMultBonus: 0.25 },
+        subBranches: [
+          { key: 'midas', name: '点金圣君', tag: '暴击核爆', desc: '金辉满溢，超高暴伤配合丰厚金币滚起无敌雪球。', bonuses: { hp: 90, atk: 24, def: 7, crit: 16 }, visual: { aura: '#ffd166', crown: 'royal' }, skillUpgrade: { index: 2, name: '太阳贤石天爆', desc: '全体 270% 必爆 + 破甲 + 22% 吸血！', effect: { dmgMult: 2.7, aoe: true, forceCrit: true, alchemyScale: 0.18, debuff: { type: 'vuln', turns: 2 }, lifesteal: 0.22, sfx: 'heavyHit' } }, passiveUpgrade: { critMultBonus: 0.42, goldBonus: 0.6 } },
+          { key: 'starforge', name: '星金炼成师', tag: '真伤穿透', desc: '提纯星辰金属化作无坚不摧的炼金穿甲光束。', bonuses: { hp: 88, atk: 25, def: 7, crit: 13 }, visual: { aura: '#ff9e00', crown: 'crest' }, skillUpgrade: { index: 0, name: '星金贯穿炮', desc: '250% 无视 60% 防御 + 破甲 + 灼烧！', effect: { dmgMult: 2.5, armorPen: 0.6, debuff: { type: 'vuln', turns: 3 }, dot: { type: 'burn', turns: 3, mult: 0.55 }, sfx: 'magic' } }, passiveUpgrade: { armorPen: 0.4, allDmgBonus: 0.14 } },
+          { key: 'aegisgold', name: '秘金壁垒师', tag: '护盾爆发', desc: '锻造秘金护盾并在爆轰时将护盾化为巨额伤害。', bonuses: { hp: 112, atk: 20, def: 11, crit: 9 }, visual: { aura: '#f4a261', crown: 'spikes' }, skillUpgrade: { index: 1, name: '黄金圣盾合剂', desc: '获 36% 护盾 + 回血 26% + 全体 140% 护盾震荡！', effect: { selfShieldPct: 0.36, healPct: 0.26, dmgMult: 1.4, aoe: true, shieldToDmg: 1.0, sfx: 'shield' } }, passiveUpgrade: { skillShieldPct: 0.14 } },
+        ],
+      },
+    ],
+  },
+
+  priest: {
+    id: 'priest',
+    name: '牧师',
+    role: '开局多药 / 圣愈驱散',
+    desc: '佩戴圣殿象牙金冠的慈悲祭司，开局自带满满一腰带秘药，擅长大额圣愈、溢出转盾与驱散沉睡/重伤等恶咒。',
+    color: '#e9eef5',
+    metal: '#f8fafc',
+    accent: '#ffd166',
+    eyeColor: '#72efdd',
+    helmet: 'priestmitre',
+    weapon: 'holystaff',
+    stats: { hp: 138, atk: 22, def: 10, crit: 10, dodge: 8 },
+    passive: {
+      name: '圣泉加护',
+      desc: '开局自带丰厚药水（生命×3、铁壁×2、狂怒×1，上限提升至 6 瓶）；每回合自愈 6%，溢出治疗 100% 转为护盾！',
+    },
+    basic: { name: '圣光惩击', icon: '✨', desc: '挥动圣典杖轰出 102% 圣光伤害，并回复自身 6% 最大生命。', mult: 1.02, healPct: 0.06, sfx: 'magic' },
+    skills: [
+      {
+        id: 'pri_s1', name: '圣光治愈', icon: '💚', cd: 2, target: 'self',
+        desc: '回复 38% 最大生命 + 获得 14% 护盾 + 净化全部常规异常（含沉睡/重伤/诅咒）！',
+        effect: { healPct: 0.38, selfShieldPct: 0.14, cleanse: true, sfx: 'heal' },
+      },
+      {
+        id: 'pri_s2', name: '神圣祈祷', icon: '🕊️', cd: 3, target: 'all',
+        desc: '降下圣歌冲击全体 140% 伤害 + 回复自身 20% 生命 + 附加 2 回合【破甲】。',
+        effect: { dmgMult: 1.4, aoe: true, healPct: 0.2, debuff: { type: 'vuln', turns: 2 }, sfx: 'magic' },
+      },
+      {
+        id: 'pri_s3', name: '天使神恩', icon: '👼', cd: 4, target: 'all',
+        desc: '天使庇佑：获 34% 护盾 + 回血 30% + 降下全体 180% 圣光天罚！',
+        effect: { selfShieldPct: 0.34, healPct: 0.3, dmgMult: 1.8, aoe: true, armorPen: 0.35, sfx: 'heal' },
+      },
+    ],
+    branches: [
+      {
+        key: 'archpriest', name: '救赎大祭司', tag: '溢盾不灭线',
+        desc: '把治疗与护盾推至巅峰，满血也能不断叠出铜墙铁壁般的神圣护盾。',
+        bonuses: { hp: 68, atk: 11, def: 8, crit: 6 },
+        visual: { plume: '#e0fbfc', weaponGlow: '#72efdd', helmTrim: '#ffd166', eyeColor: '#72efdd' },
+        skillUpgrade: { index: 0, name: '大天使圣愈', desc: '回血 54% + 26% 护盾 + 净化异常 + 其他技能冷却 -1！', effect: { healPct: 0.54, selfShieldPct: 0.26, cleanse: true, reduceOtherCd: 1, sfx: 'heal' } },
+        passiveUpgrade: { turnRegenPct: 0.08, turnShieldPct: 0.1 },
+        subBranches: [
+          { key: 'seraphim', name: '炽翼大主教', tag: '盾转核爆', desc: '海量溢盾直接化作毁天灭地的圣光冲击波。', bonuses: { hp: 130, atk: 18, def: 12, crit: 8 }, visual: { aura: '#72efdd', crown: 'royal' }, skillUpgrade: { index: 2, name: '炽翼天恩爆', desc: '获 42% 护盾 + 回血 36% + 全体 190%+130% 护盾巨伤！', effect: { selfShieldPct: 0.42, healPct: 0.36, dmgMult: 1.9, shieldToDmg: 1.3, aoe: true, sfx: 'heal' } }, passiveUpgrade: { turnShieldPct: 0.16 } },
+          { key: 'immortal', name: '永生圣愈者', tag: '复活不死', desc: '自带神佑复活与每回合超高再生，稳过深渊与终局。', bonuses: { hp: 150, atk: 16, def: 13, crit: 7 }, visual: { aura: '#ffd166', crown: 'crest' }, skillUpgrade: { index: 0, name: '圣泉永生咒', desc: '回血 65% + 32% 护盾 + 净化 + 2 回合【荆棘】！', effect: { healPct: 0.65, selfShieldPct: 0.32, cleanse: true, buff: { type: 'thorns', turns: 2 }, sfx: 'heal' } }, passiveUpgrade: { cheatDeath: true, turnRegenPct: 0.12 } },
+          { key: 'aegismonk', name: '圣壁守誓官', tag: '高防反伤', desc: '超高防御与常驻反甲，让魔族越打越痛。', bonuses: { hp: 125, atk: 17, def: 15, crit: 6 }, visual: { aura: '#90e0ef', crown: 'spikes' }, skillUpgrade: { index: 1, name: '圣壁反震祷', desc: '全体 165% + 220% 防御伤害 + 回血 24%！', effect: { dmgMult: 1.65, defToDmg: 2.2, aoe: true, healPct: 0.24, sfx: 'shield' } }, passiveUpgrade: { permanentThorns: 0.4, defReflectBonus: 1.8 } },
+        ],
+      },
+      {
+        key: 'discipline', name: '戒律神官', tag: '攻疗一体线',
+        desc: '以戒律圣光惩戒异端，高额输出的同时附带澎湃治疗与吸血。',
+        bonuses: { hp: 50, atk: 15, def: 6, crit: 10 },
+        visual: { plume: '#ffd166', weaponGlow: '#ffbe0b', helmTrim: '#fff3b0', eyeColor: '#ffd166' },
+        skillUpgrade: { index: 1, name: '戒律惩戒歌', desc: '全体 185% 无视 40% 防御伤害 + 回血 26% + 破甲！', effect: { dmgMult: 1.85, aoe: true, armorPen: 0.4, healPct: 0.26, debuff: { type: 'vuln', turns: 2 }, sfx: 'magic' } },
+        passiveUpgrade: { allDmgBonus: 0.14, lifesteal: 0.14 },
+        subBranches: [
+          { key: 'dawnpriest', name: '破晓神谕者', tag: '圣焰爆发', desc: '圣光化作破晓烈焰，高频全体爆发兼顾续航。', bonuses: { hp: 96, atk: 24, def: 8, crit: 14 }, visual: { aura: '#ffbe0b', crown: 'crest' }, skillUpgrade: { index: 2, name: '破晓神恩炮', desc: '全体 255% 必爆圣光 + 回血 32% + 灼烧！', effect: { dmgMult: 2.55, aoe: true, forceCrit: true, healPct: 0.32, dot: { type: 'burn', turns: 3, mult: 0.55 }, sfx: 'magic' } }, passiveUpgrade: { critMultBonus: 0.35 } },
+          { key: 'exorcist', name: '驱魔大牧首', tag: '控制破韧', desc: '神圣祷词自带震慑眩晕，专克鬼魂复活与高危魔族。', bonuses: { hp: 104, atk: 22, def: 9, crit: 11 }, visual: { aura: '#48cae4', crown: 'royal' }, skillUpgrade: { index: 1, name: '镇魂驱魔颂', desc: '全体 205% 伤害 + 80% 概率【眩晕】+ 回血 26%！', effect: { dmgMult: 2.05, aoe: true, stunChance: 0.8, healPct: 0.26, sfx: 'magic' } }, passiveUpgrade: { cdReduce: 1 } },
+          { key: 'lifesiphon', name: '生命虹吸官', tag: '血量转伤', desc: '将庞大生命值转化为额外神圣伤害，越肉打人越疼。', bonuses: { hp: 145, atk: 20, def: 10, crit: 9 }, visual: { aura: '#52b788', crown: 'spikes' }, skillUpgrade: { index: 2, name: '圣泉天罚波', desc: '回血 40% + 获 35% 护盾 + 全体 230% 无视 50% 防御伤！', effect: { healPct: 0.4, selfShieldPct: 0.35, dmgMult: 2.3, aoe: true, armorPen: 0.5, sfx: 'heal' } }, passiveUpgrade: { hpToDmgPct: 0.12 } },
+        ],
+      },
+      {
+        key: 'shadowmend', name: '暗影祷告者', tag: '秘咒爆发线',
+        desc: '行走于圣光与暗影边缘，一边自我疗愈，一边降下无视护盾的暗影惩戒。',
+        bonuses: { hp: 48, atk: 16, def: 5, crit: 12 },
+        visual: { plume: '#9d4edd', weaponGlow: '#c77dff', helmTrim: '#e0aaff', eyeColor: '#e0aaff' },
+        skillUpgrade: { index: 2, name: '暗星赎罪礼', desc: '全体 220% 无视护盾伤害 + 35% 吸血 + 自身获 28% 护盾！', effect: { dmgMult: 2.2, aoe: true, ignoreShield: true, lifesteal: 0.35, selfShieldPct: 0.28, sfx: 'magic' } },
+        passiveUpgrade: { armorPen: 0.35, lifesteal: 0.15 },
+        subBranches: [
+          { key: 'voidsaint', name: '虚光圣徒', tag: '真伤穿透', desc: '暗光交织穿透一切防御与护盾，输出媲美主力法师。', bonuses: { hp: 92, atk: 26, def: 7, crit: 15 }, visual: { aura: '#c77dff', crown: 'horns' }, skillUpgrade: { index: 1, name: '虚空赎罪咏', desc: '2 段全体共 235% 无视 75% 防御伤害 + 回血 24%！', effect: { dmgMult: 2.35, hits: 2, aoe: true, armorPen: 0.75, healPct: 0.24, sfx: 'magic' } }, passiveUpgrade: { armorPen: 0.5, allDmgBonus: 0.16 } },
+          { key: 'eclipse', name: '日蚀祭司长', tag: '暴击刷新', desc: '高频暴击刷新冷却，实现圣愈与轰炸永动循环。', bonuses: { hp: 95, atk: 24, def: 8, crit: 16 }, visual: { aura: '#7209b7', crown: 'royal' }, skillUpgrade: { index: 2, name: '日蚀终末恩典', desc: '全体 260% 必爆 + 35% 吸血 + 净化自身异常！', effect: { dmgMult: 2.6, aoe: true, forceCrit: true, lifesteal: 0.35, cleanse: true, sfx: 'magic' } }, passiveUpgrade: { cdResetChance: 0.35 } },
+          { key: 'bloodprayer', name: '血祷圣疗师', tag: '绝境锁血', desc: '兼具复活神佑与超高吸血，再凶的魔族也按不死。', bonuses: { hp: 120, atk: 22, def: 9, crit: 11 }, visual: { aura: '#ff006e', crown: 'spikes' }, skillUpgrade: { index: 0, name: '猩红救赎祷', desc: '回血 55% + 净化 + 2 回合【狂暴】！', effect: { healPct: 0.55, cleanse: true, buff: { type: 'fury', turns: 2 }, sfx: 'heal' } }, passiveUpgrade: { cheatDeath: true, lifesteal: 0.22 } },
+        ],
+      },
+    ],
+  },
+
+  wuwang: {
+    id: 'wuwang',
+    name: '无妄骑士',
+    role: '真伤转化 / 无视防盾',
+    desc: '身披玄黑断罪重盔的虚无剑客，挥舞无妄裂界刃，能将造成的伤害直接转化为无视护甲与护盾的纯粹真实伤害。',
+    color: '#22223b',
+    metal: '#4a4e69',
+    accent: '#00f5d4',
+    eyeColor: '#00f5d4',
+    helmet: 'wuwanghelm',
+    weapon: 'voidblade',
+    stats: { hp: 132, atk: 28, def: 8, crit: 16, dodge: 10 },
+    passive: {
+      name: '无妄真伤',
+      desc: '常驻将你造成的 35% 伤害直接转化为无视防御与护盾的【真实伤害】（白银/高防怪与厚盾 Boss 天敌）！',
+    },
+    basic: { name: '无妄切斩', icon: '🗡️', desc: '斩出 106% 伤害，其中 35% 化作无视防御与护盾的真实伤害。', mult: 1.06, trueDmgPct: 0.35, sfx: 'pierce' },
+    skills: [
+      {
+        id: 'ww_s1', name: '断妄一闪', icon: '⚡', cd: 2, target: 'single',
+        desc: '疾影重斩造成 174% 伤害，其中 60% 转化为纯粹【真实伤害】直接穿盾扣血！',
+        effect: { dmgMult: 1.74, trueDmgPct: 0.6, sfx: 'pierce' },
+      },
+      {
+        id: 'ww_s2', name: '虚空裂斩', icon: '🌀', cd: 3, target: 'all',
+        desc: '裂空剑波横扫全体 148% 伤害，其中 55% 转化为【真实伤害】并附带 2 回合【破甲】。',
+        effect: { dmgMult: 1.48, aoe: true, trueDmgPct: 0.55, debuff: { type: 'vuln', turns: 2 }, sfx: 'slash' },
+      },
+      {
+        id: 'ww_s3', name: '无妄寂灭斩', icon: '🌌', cd: 4, target: 'single',
+        desc: '无视一切虚妄！造成 238% 伤害，100% 全部转化为【真实伤害】穿透防御与护盾！',
+        effect: { dmgMult: 2.38, trueDmgPct: 1.0, ignoreShield: true, sfx: 'heavyHit' },
+      },
+    ],
+    branches: [
+      {
+        key: 'voidcut', name: '断界剑尊', tag: '极致真伤线',
+        desc: '将真实伤害转化率推至极限，任何高防铁壳与厚盾在剑下皆如薄纸。',
+        bonuses: { hp: 48, atk: 16, def: 4, crit: 11 },
+        visual: { plume: '#00f5d4', weaponGlow: '#00f5d4', helmTrim: '#9bf6ff', eyeColor: '#00f5d4' },
+        skillUpgrade: { index: 0, name: '绝对断妄闪', desc: '造成 215% 伤害，85% 转化为纯粹【真实伤害】且暴击率 +25%！', effect: { dmgMult: 2.15, trueDmgPct: 0.85, bonusCrit: 25, sfx: 'pierce' } },
+        passiveUpgrade: { trueDmgBonus: 0.2, allDmgBonus: 0.12 },
+        subBranches: [
+          { key: 'purevoid', name: '全真寂灭剑', tag: '百分百真伤', desc: '全部攻击近乎 100% 转化为真实伤害，终局一刀定乾坤。', bonuses: { hp: 85, atk: 26, def: 6, crit: 15 }, visual: { aura: '#00f5d4', crown: 'horns' }, skillUpgrade: { index: 2, name: '终极无妄裁断', desc: '310% 必爆伤害，100% 转化为纯粹【真实伤害】直接穿盾！', effect: { dmgMult: 3.1, trueDmgPct: 1.0, forceCrit: true, ignoreShield: true, sfx: 'heavyHit' } }, passiveUpgrade: { trueDmgBonus: 0.45, critMultBonus: 0.35 } },
+          { key: 'riftblade', name: '裂空斩界皇', tag: '全体真伤', desc: '全体剑波附带超高比例真伤，横扫多怪与鬼魂群。', bonuses: { hp: 88, atk: 24, def: 6, crit: 13 }, visual: { aura: '#48cae4', crown: 'crest' }, skillUpgrade: { index: 1, name: '九渊裂界岚', desc: '2 段全体共 225% 伤害，80% 转为【真实伤害】+【破甲】！', effect: { dmgMult: 2.25, hits: 2, aoe: true, trueDmgPct: 0.8, debuff: { type: 'vuln', turns: 3 }, sfx: 'slash' } }, passiveUpgrade: { trueDmgBonus: 0.25 } },
+          { key: 'souledge', name: '噬妄真刃王', tag: '真伤吸血', desc: '真伤同时汲取巨额生命，能打能扛绝不暴毙。', bonuses: { hp: 108, atk: 22, def: 8, crit: 11 }, visual: { aura: '#7209b7', crown: 'spikes' }, skillUpgrade: { index: 2, name: '无妄噬魂断', desc: '275% 100%【真实伤害】+ 38% 生命偷取！', effect: { dmgMult: 2.75, trueDmgPct: 1.0, lifesteal: 0.38, ignoreShield: true, sfx: 'heavyHit' } }, passiveUpgrade: { lifesteal: 0.22 } },
+        ],
+      },
+      {
+        key: 'phantom', name: '幻妄刺客骑', tag: '极速连斩线',
+        desc: '结合高闪避与极速多段真伤斩击，快到让魔族摸不着衣角。',
+        bonuses: { hp: 44, atk: 15, def: 3, crit: 12, dodge: 10 },
+        visual: { plume: '#9d4edd', weaponGlow: '#e0aaff', helmTrim: '#c77dff', eyeColor: '#e0aaff' },
+        skillUpgrade: { index: 1, name: '幻影三裂斩', desc: '3 段全体共 195% 伤害（65% 转为【真实伤害】）+ 2 回合【高闪避】！', effect: { dmgMult: 1.95, hits: 3, aoe: true, trueDmgPct: 0.65, buff: { type: 'evade', turns: 2 }, sfx: 'pierce' } },
+        passiveUpgrade: { dodgeBonus: 12, trueDmgBonus: 0.15 },
+        subBranches: [
+          { key: 'mirage', name: '无相幻影尊', tag: '闪避真反', desc: '极高闪避触发必爆真伤反击，越险越优雅。', bonuses: { hp: 82, atk: 23, def: 5, crit: 14, dodge: 16 }, visual: { aura: '#e0aaff', crown: 'crest' }, skillUpgrade: { index: 0, name: '无相七连闪', desc: '5 段共 250% 伤害（75% 转为【真实伤害】）！', effect: { dmgMult: 2.5, hits: 5, trueDmgPct: 0.75, sfx: 'pierce' } }, passiveUpgrade: { dodgeCounter: 1.45, trueDmgBonus: 0.2 } },
+          { key: 'timeless', name: '断时绝影剑', tag: '无限瞬发', desc: '高频暴击刷新冷却，连招不断、真伤不止。', bonuses: { hp: 86, atk: 25, def: 6, crit: 17, dodge: 8 }, visual: { aura: '#00f5d4', crown: 'horns' }, skillUpgrade: { index: 2, name: '断时瞬灭斩', desc: '285% 必爆 100%【真实伤害】+ 其他技能 CD-1！', effect: { dmgMult: 2.85, trueDmgPct: 1.0, forceCrit: true, reduceOtherCd: 1, sfx: 'heavyHit' } }, passiveUpgrade: { cdReduce: 1, cdResetChance: 0.32 } },
+          { key: 'bloodvoid', name: '血妄鬼剑士', tag: '真伤流血', desc: '真伤叠加致命流血与吸血，凌迟高血量 Boss。', bonuses: { hp: 98, atk: 23, def: 7, crit: 13 }, visual: { aura: '#ff006e', crown: 'spikes' }, skillUpgrade: { index: 0, name: '血妄裂魂闪', desc: '225% 伤（75% 真伤）+ 3 回合重【流血】+ 30% 吸血！', effect: { dmgMult: 2.25, trueDmgPct: 0.75, dot: { type: 'bleed', turns: 3, mult: 0.6 }, lifesteal: 0.3, sfx: 'pierce' } }, passiveUpgrade: { basicBleed: true, lifesteal: 0.16 } },
+        ],
+      },
+      {
+        key: 'karma', name: '业障裁决骑', tag: '霸体真伤线',
+        desc: '厚重玄甲护体，每释放真伤招式自带护盾与震慑，攻守兼备。',
+        bonuses: { hp: 66, atk: 13, def: 8, crit: 8 },
+        visual: { plume: '#ffd166', weaponGlow: '#4cc9f0', helmTrim: '#ffd166', eyeColor: '#ffd166' },
+        skillUpgrade: { index: 2, name: '业火寂灭斩', desc: '先获 30% 护盾，再造成 260% 100%【真实伤害】+ 80% 概率【眩晕】！', effect: { selfShieldPct: 0.3, dmgMult: 2.6, trueDmgPct: 1.0, stunChance: 0.8, sfx: 'heavyHit' } },
+        passiveUpgrade: { skillShieldPct: 0.12, trueDmgBonus: 0.15 },
+        subBranches: [
+          { key: 'zenith', name: '不动明王骑', tag: '不灭真躯', desc: '自带复活与巨额每回合护盾，稳健斩杀一切强敌。', bonuses: { hp: 135, atk: 21, def: 12, crit: 9 }, visual: { aura: '#ffd166', crown: 'royal' }, skillUpgrade: { index: 1, name: '明王真界波', desc: '全体 205%（75% 真伤）+ 30% 护盾 + 70%【眩晕】！', effect: { dmgMult: 2.05, aoe: true, trueDmgPct: 0.75, selfShieldPct: 0.3, stunChance: 0.7, sfx: 'heavyHit' } }, passiveUpgrade: { cheatDeath: true, turnShieldPct: 0.14 } },
+          { key: 'titanvoid', name: '玄岳真伤卫', tag: '血量转真伤', desc: '将海量最大生命直接附加到真伤一击之中。', bonuses: { hp: 155, atk: 19, def: 11, crit: 8 }, visual: { aura: '#48cae4', crown: 'spikes' }, skillUpgrade: { index: 2, name: '崩界寂灭断', desc: '280% 100%【真实伤害】+ 回血 24% + 必晕！', effect: { dmgMult: 2.8, trueDmgPct: 1.0, healPct: 0.24, stunChance: 1.0, sfx: 'heavyHit' } }, passiveUpgrade: { hpToDmgPct: 0.12, trueDmgBonus: 0.2 } },
+          { key: 'karmarefl', name: '业果反斩王', tag: '反伤真斩', desc: '厚甲反伤配合真伤斩击，专克高频攻击的魔族与虫潮。', bonuses: { hp: 122, atk: 22, def: 14, crit: 10 }, visual: { aura: '#f72585', crown: 'crest' }, skillUpgrade: { index: 0, name: '业果反断闪', desc: '220% 伤（80% 真伤）+ 2 回合【荆棘】+ 24% 护盾！', effect: { dmgMult: 2.2, trueDmgPct: 0.8, buff: { type: 'thorns', turns: 2 }, selfShieldPct: 0.24, sfx: 'heavyHit' } }, passiveUpgrade: { permanentThorns: 0.4 } },
+        ],
+      },
+    ],
+  },
+
+  pope: {
+    id: 'pope',
+    name: '帝国教皇',
+    role: '神圣审判 / 罪孽引爆',
+    desc: '头戴黄金三重教皇冕的帝国至高裁决者，执掌圣座权杖，给敌人铭刻【罪孽】印记后降下毁天灭地的金色【审判】！',
+    color: '#8f1d2c',
+    metal: '#f4d35e',
+    accent: '#ffd166',
+    eyeColor: '#fff3b0',
+    helmet: 'popecrown',
+    weapon: 'judgestaff',
+    stats: { hp: 138, atk: 27, def: 10, crit: 14, dodge: 7 },
+    passive: {
+      name: '异端印记',
+      desc: '每次攻击给敌人叠 1 层【罪孽】（最多 5 层）；施放【审判】每层罪孽增伤 +26%，且对鬼魂/魔族/血族额外 +22% 圣裁伤！',
+    },
+    basic: { name: '教皇圣谕', icon: '⚖️', desc: '降下金色圣谕造成 104% 伤害，并为目标铭刻 1 层【罪孽】。', mult: 1.04, applySin: 1, sfx: 'magic' },
+    skills: [
+      {
+        id: 'pope_s1', name: '异端审判', icon: '⚖️', cd: 2, target: 'single',
+        desc: '核心审判技！造成 168% 神圣伤害，目标每层【罪孽】额外 +26% 伤，并追加 1 层【罪孽】！',
+        effect: { dmgMult: 1.68, judgement: true, sinBonusPerStack: 0.26, applySin: 1, armorPen: 0.3, sfx: 'heavyHit' },
+      },
+      {
+        id: 'pope_s2', name: '圣座律令', icon: '👑', cd: 3, target: 'all',
+        desc: '宣读帝国律令轰击全体 142% 伤害，全员叠加 2 层【罪孽】且 60% 概率【眩晕】1 回合！',
+        effect: { dmgMult: 1.42, aoe: true, applySin: 2, stunChance: 0.6, sfx: 'magic' },
+      },
+      {
+        id: 'pope_s3', name: '终末大审判', icon: '☀️', cd: 4, target: 'all',
+        desc: '天降黄金圣枪审判全场 215% 伤害，引爆所有【罪孽】（每层 +35% 伤且 45% 化作真伤）+ 回血 18%！',
+        effect: { dmgMult: 2.15, aoe: true, judgement: true, consumeSin: true, sinBonusPerStack: 0.35, trueDmgPct: 0.45, healPct: 0.18, sfx: 'heavyHit' },
+      },
+    ],
+    branches: [
+      {
+        key: 'inquisitor', name: '红衣大审判官', tag: '罪孽核爆线',
+        desc: '疯狂堆叠异端罪孽并瞬间引爆，单体与群体审判伤害直冲云霄。',
+        bonuses: { hp: 52, atk: 16, def: 5, crit: 11 },
+        visual: { plume: '#d90429', weaponGlow: '#ffd166', helmTrim: '#ffd166', eyeColor: '#ffbe0b' },
+        skillUpgrade: { index: 0, name: '天火异端审判', desc: '210% 审判伤害 + 每层罪孽 +36% 伤 + 无视 55% 防御 + 叠 2 层罪孽！', effect: { dmgMult: 2.1, judgement: true, sinBonusPerStack: 0.36, applySin: 2, armorPen: 0.55, sfx: 'heavyHit' } },
+        passiveUpgrade: { allDmgBonus: 0.14, critMultBonus: 0.25 },
+        subBranches: [
+          { key: 'grandjudge', name: '至高审判帝', tag: '终极神罚', desc: '终末大审判必爆且 75% 转为真实伤害，一击清空恶魔与鬼潮。', bonuses: { hp: 92, atk: 26, def: 8, crit: 15 }, visual: { aura: '#ffd166', crown: 'royal' }, skillUpgrade: { index: 2, name: '神座终焉大审判', desc: '全体 280% 必爆审判 + 引爆罪孽每层 +48% + 75% 转为真伤 + 回血 25%！', effect: { dmgMult: 2.8, aoe: true, forceCrit: true, judgement: true, consumeSin: true, sinBonusPerStack: 0.48, trueDmgPct: 0.75, healPct: 0.25, sfx: 'heavyHit' } }, passiveUpgrade: { critMultBonus: 0.4, allDmgBonus: 0.16 } },
+          { key: 'hereticbane', name: '灭魔大教长', tag: '无视防盾', desc: '审判之枪无视一切防御与护盾，专斩高防 Boss。', bonuses: { hp: 96, atk: 24, def: 8, crit: 13 }, visual: { aura: '#ff5400', crown: 'crest' }, skillUpgrade: { index: 0, name: '绝罪贯天审判', desc: '245% 无视防盾审判 + 每层罪孽 +42% + 叠 2 层罪孽！', effect: { dmgMult: 2.45, judgement: true, sinBonusPerStack: 0.42, applySin: 2, armorPen: 1.0, ignoreShield: true, sfx: 'heavyHit' } }, passiveUpgrade: { armorPen: 0.5, ignoreShield: true } },
+          { key: 'flamejudge', name: '圣火裁决主', tag: '灼烧引爆', desc: '审判同时降下红莲圣火灼烧与高额吸血。', bonuses: { hp: 102, atk: 23, def: 9, crit: 12 }, visual: { aura: '#e63946', crown: 'spikes' }, skillUpgrade: { index: 1, name: '圣火罪律降临', desc: '全体 195% + 叠 2 层罪孽 + 3 回合强【灼烧】+ 75%【眩晕】！', effect: { dmgMult: 1.95, aoe: true, applySin: 2, dot: { type: 'burn', turns: 3, mult: 0.62 }, stunChance: 0.75, sfx: 'magic' } }, passiveUpgrade: { lifesteal: 0.2, basicBurn: true } },
+        ],
+      },
+      {
+        key: 'solaris', name: '太阳神皇', tag: '圣辉续航线',
+        desc: '身沐万丈太阳金辉，在降下审判的同时不断自愈、净化与叠盾。',
+        bonuses: { hp: 66, atk: 13, def: 8, crit: 8 },
+        visual: { plume: '#fff3b0', weaponGlow: '#ffbe0b', helmTrim: '#fffbeb', eyeColor: '#fff3b0' },
+        skillUpgrade: { index: 2, name: '烈阳神恩审判', desc: '全体 245% 审判（引爆罪孽每层 +40%）+ 回血 34% + 获 28% 护盾 + 净化异常！', effect: { dmgMult: 2.45, aoe: true, judgement: true, consumeSin: true, sinBonusPerStack: 0.4, trueDmgPct: 0.5, healPct: 0.34, selfShieldPct: 0.28, cleanse: true, sfx: 'heal' } },
+        passiveUpgrade: { turnRegenPct: 0.08, skillShieldPct: 0.12 },
+        subBranches: [
+          { key: 'sunemperor', name: '永恒太阳皇', tag: '不死圣辉', desc: '自带神佑复活与每回合圣焰灼烧全场，稳如泰山。', bonuses: { hp: 140, atk: 21, def: 12, crit: 10 }, visual: { aura: '#ffbe0b', crown: 'royal' }, skillUpgrade: { index: 2, name: '永昼太阳大审判', desc: '全体 275% 审判（每层 +45%）+ 回血 42% + 36% 护盾 + 净化！', effect: { dmgMult: 2.75, aoe: true, judgement: true, consumeSin: true, sinBonusPerStack: 0.45, trueDmgPct: 0.6, healPct: 0.42, selfShieldPct: 0.36, cleanse: true, sfx: 'heal' } }, passiveUpgrade: { cheatDeath: true, turnAoeBurn: true } },
+          { key: 'holybulwark', name: '圣座铁壁皇', tag: '盾转审判', desc: '厚重圣盾化作裁决巨伤，又能硬抗魔族重伤。', bonuses: { hp: 132, atk: 20, def: 14, crit: 8 }, visual: { aura: '#72efdd', crown: 'crest' }, skillUpgrade: { index: 0, name: '圣盾裁决锤', desc: '获 32% 护盾 + 215% + 护盾 110% 审判伤 + 叠 2 层罪孽！', effect: { selfShieldPct: 0.32, dmgMult: 2.15, shieldToDmg: 1.1, judgement: true, sinBonusPerStack: 0.34, applySin: 2, sfx: 'heavyHit' } }, passiveUpgrade: { turnShieldPct: 0.15 } },
+          { key: 'miracle', name: '神迹恩典皇', tag: '血量转伤', desc: '庞大生命值直接加持每次神圣审判。', bonuses: { hp: 158, atk: 19, def: 11, crit: 9 }, visual: { aura: '#ffd166', crown: 'spikes' }, skillUpgrade: { index: 1, name: '神迹救赎律令', desc: '全体 190% + 叠 2 层罪孽 + 回血 28% + 80%【眩晕】！', effect: { dmgMult: 1.9, aoe: true, applySin: 2, healPct: 0.28, stunChance: 0.8, sfx: 'magic' } }, passiveUpgrade: { hpToDmgPct: 0.12 } },
+        ],
+      },
+      {
+        key: 'dominion', name: '圣座裁决主', tag: '律令强控线',
+        desc: '以无上帝国威严封锁敌阵，高频率全体眩晕与极速冷却连发审判。',
+        bonuses: { hp: 56, atk: 15, def: 6, crit: 10 },
+        visual: { plume: '#7209b7', weaponGlow: '#e0aaff', helmTrim: '#ffd166', eyeColor: '#e0aaff' },
+        skillUpgrade: { index: 1, name: '帝国绝对律令', desc: '全体 180% 伤 + 叠 3 层【罪孽】+ 85% 概率【眩晕】+ 破甲！', effect: { dmgMult: 1.8, aoe: true, applySin: 3, stunChance: 0.85, debuff: { type: 'vuln', turns: 2 }, sfx: 'magic' } },
+        passiveUpgrade: { cdReduce: 1 },
+        subBranches: [
+          { key: 'imperial', name: '万国教皇尊', tag: '无限审判', desc: '暴击高概率刷新全冷却，每回合连续降下审判神罚。', bonuses: { hp: 96, atk: 25, def: 8, crit: 16 }, visual: { aura: '#c77dff', crown: 'royal' }, skillUpgrade: { index: 0, name: '连环圣谕审判', desc: '2 段审判共 245%（每层罪孽 +35%）+ 叠 2 层罪孽！', effect: { dmgMult: 2.45, hits: 2, judgement: true, sinBonusPerStack: 0.35, applySin: 2, sfx: 'heavyHit' } }, passiveUpgrade: { cdResetChance: 0.42 } },
+          { key: 'edict', name: '铁律大法王', tag: '全屏必晕', desc: '圣座律令 100% 全体眩晕并叠满罪孽，完全掌控节奏。', bonuses: { hp: 108, atk: 22, def: 10, crit: 11 }, visual: { aura: '#4cc9f0', crown: 'crest' }, skillUpgrade: { index: 1, name: '天界绝律镇压', desc: '全体 210% + 叠 3 层罪孽 + 100%【眩晕】+ 破甲！', effect: { dmgMult: 2.1, aoe: true, applySin: 3, stunChance: 1.0, debuff: { type: 'vuln', turns: 3 }, sfx: 'magic' } }, passiveUpgrade: { allDmgBonus: 0.16 } },
+          { key: 'eclipsepope', name: '暗日教皇', tag: '反甲惩戒', desc: '敢触怒教皇者必遭双倍神圣反伤与审判斩杀。', bonuses: { hp: 118, atk: 23, def: 12, crit: 12 }, visual: { aura: '#ff006e', crown: 'horns' }, skillUpgrade: { index: 2, name: '暗日天罚大审判', desc: '全体 265% 审判（每层 +42%）+ 60% 真伤 + 2 回合【荆棘】！', effect: { dmgMult: 2.65, aoe: true, judgement: true, consumeSin: true, sinBonusPerStack: 0.42, trueDmgPct: 0.6, buff: { type: 'thorns', turns: 2 }, sfx: 'heavyHit' } }, passiveUpgrade: { permanentThorns: 0.45, lifesteal: 0.16 } },
+        ],
+      },
+    ],
+  },
 };
 
-window.Hakimi.CLASS_ORDER = ['heavy', 'magic', 'commander', 'shield', 'spear', 'paladin'];
+window.Hakimi.CLASS_ORDER = ['heavy', 'magic', 'commander', 'shield', 'spear', 'paladin', 'alchemist', 'priest', 'wuwang', 'pope'];
+
+// =====================================================================
+// 炼金术士专属系统：5 种独家掉落炼金素材 + 9 套随机刷新炼金熔炉配方！
+// =====================================================================
+window.Hakimi.ALCHEMY_MATERIALS = [
+  { id: 'stardust', name: '星尘结晶', icon: '💎', color: '#72efdd' },
+  { id: 'dragonblood', name: '龙血精华', icon: '🩸', color: '#ff4d6d' },
+  { id: 'voidember', name: '虚空余烬', icon: '🔥', color: '#c77dff' },
+  { id: 'quicksilver', name: '圣银汞滴', icon: '💧', color: '#90e0ef' },
+  { id: 'glowherb', name: '幽光灵草', icon: '🌿', color: '#9ef01a' },
+];
+
+window.Hakimi.ALCHEMY_RECIPES = [
+  {
+    id: 'rec_atk_elixir', name: '炽龙强攻秘药', icon: '⚔️', rarity: 'gold',
+    cost: { dragonblood: 1, voidember: 1 },
+    desc: '立即饮用：永久攻击力 +12（整局叠加生效）！',
+    kind: 'permStat', stat: 'atk', val: 12,
+  },
+  {
+    id: 'rec_hp_elixir', name: '泰坦长生秘液', icon: '❤️', rarity: 'gold',
+    cost: { glowherb: 1, dragonblood: 1 },
+    desc: '立即饮用：永久最大生命 +65（整局叠加生效）！',
+    kind: 'permStat', stat: 'hp', val: 65,
+  },
+  {
+    id: 'rec_def_elixir', name: '秘银铁壁圣油', icon: '🛡️', rarity: 'silver',
+    cost: { quicksilver: 1, stardust: 1 },
+    desc: '立即饮用：永久防御力 +7（整局叠加生效）！',
+    kind: 'permStat', stat: 'def', val: 7,
+  },
+  {
+    id: 'rec_potion_pack', name: '炼金双瓶补给', icon: '🧪', rarity: 'silver',
+    cost: { glowherb: 1, quicksilver: 1 },
+    desc: '融出 生命药水 +2 与 蚀血毒油 +1！',
+    kind: 'potions', grants: { heal: 2, venom: 1 },
+  },
+  {
+    id: 'rec_fury_pack', name: '狂战合剂组合', icon: '🔥', rarity: 'silver',
+    cost: { voidember: 1, glowherb: 1 },
+    desc: '融出 狂怒药剂 +2 与 铁壁合剂 +1！',
+    kind: 'potions', grants: { fury: 2, shield: 1 },
+  },
+  {
+    id: 'rec_gold_gear', name: '黄金贤石圣胚', icon: '✨', rarity: 'gold',
+    cost: { stardust: 2, dragonblood: 1 },
+    desc: '定向融出 1 件保底【黄金+】神装（高概率突变神话神器）！',
+    kind: 'gear', minRank: 4, artMult: 2.2,
+  },
+  {
+    id: 'rec_star_gear', name: '星辰贤者秘匣', icon: '🌟', rarity: 'star',
+    cost: { stardust: 2, voidember: 2, dragonblood: 1 },
+    desc: '究极炼成：必出【钻石/星辰】顶级装备，神器突变率 ×3.5！',
+    kind: 'gear', minRank: 5, artMult: 3.5,
+  },
+  {
+    id: 'rec_alc_acc', name: '炼金贤者饰品', icon: '💍', rarity: 'diamond',
+    cost: { quicksilver: 2, stardust: 1 },
+    desc: '融出 1 件无上限【独立珠宝饰品】，永久叠加属性！',
+    kind: 'accessory',
+  },
+  {
+    id: 'rec_dust_crystal', name: '高纯星魂晶块', icon: '⚡', rarity: 'silver',
+    cost: { voidember: 1, quicksilver: 1 },
+    desc: '提炼出 ✨ 星魂粉尘 +130 与 💰 金币 +90！',
+    kind: 'dustGold', dust: 130, gold: 90,
+  },
+];
 
 // =====================================================================
 // 独立分叉进化树生成器：第 3 次升阶（4阶，162个独立节点）与第 4 次升阶（5阶，486个独立节点）
@@ -665,6 +1041,21 @@ window.Hakimi.applySkillMastery = function (skill, level, classId, skillIdx) {
       if (eff.healPct && lv >= 4) eff.selfShieldPct = (eff.selfShieldPct || 0) + 0.15;
       if (eff.dmgMult && lv >= 4) eff.healPct = (eff.healPct || 0) + 0.1;
       out.masteryNotes.push(`圣光审判附带额外圣盾与圣愈`);
+    } else if (classId === 'alchemist') {
+      if (eff.alchemyScale) eff.alchemyScale = Number((eff.alchemyScale + (lv >= 5 ? 0.08 : 0.04)).toFixed(2));
+      if (eff.dmgMult && lv >= 4) eff.armorPen = Math.min(1, (eff.armorPen || 0) + 0.25);
+      out.masteryNotes.push(`炼金配方催化与酸蚀破甲跃升`);
+    } else if (classId === 'priest') {
+      if (eff.healPct) eff.healPct = Number((eff.healPct + (lv >= 5 ? 0.12 : 0.06)).toFixed(2));
+      if (lv >= 4) eff.selfShieldPct = Number(((eff.selfShieldPct || 0) + 0.1).toFixed(2));
+      out.masteryNotes.push(`圣愈倍率与溢盾护佑大幅增强`);
+    } else if (classId === 'wuwang') {
+      if (eff.trueDmgPct) eff.trueDmgPct = Math.min(1, Number((eff.trueDmgPct + (lv >= 5 ? 0.2 : 0.1)).toFixed(2)));
+      out.masteryNotes.push(`真伤转化比例最高直达 ${Math.round((eff.trueDmgPct || 0.5) * 100)}%`);
+    } else if (classId === 'pope') {
+      if (eff.sinBonusPerStack) eff.sinBonusPerStack = Number((eff.sinBonusPerStack + (lv >= 5 ? 0.14 : 0.07)).toFixed(2));
+      if (eff.applySin && lv >= 4) eff.applySin += 1;
+      out.masteryNotes.push(`【审判】罪孽引爆倍率与圣裁威力飙升`);
     }
   }
 

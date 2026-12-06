@@ -92,7 +92,7 @@ window.Hakimi.Battle = (function () {
         exprTimer: 0,
         cooldowns: [0, 0, 0],
         gearCooldowns: computed.gearActiveSkills.map(() => 0),
-        statuses: { vuln: 0, burn: 0, bleed: 0, poison: evBuff.startPoison || 0, curse: 0, stun: 0, stunType: '', thorns: 0, evade: 0, fury: evBuff.startFury || 0 },
+        statuses: { vuln: 0, burn: 0, bleed: 0, poison: evBuff.startPoison || 0, curse: 0, stun: 0, stunType: '', sleep: 0, grievous: 0, thorns: 0, evade: 0, fury: evBuff.startFury || 0 },
         passive: computed.passive,
         skills: computed.skills,
         gearActiveSkills: computed.gearActiveSkills,
@@ -132,6 +132,7 @@ window.Hakimi.Battle = (function () {
         hatchTurns: tpl.hatchTurns || 1,
         eggStack: 1,
         isThrall: !!tpl.isThrall,
+        isGhostSoldier: !!tpl.isGhostSoldier,
         traits: Object.assign({}, tpl.traits || {}),
         revivesUsed: 0,
         turnsAlive: 0,
@@ -156,7 +157,7 @@ window.Hakimi.Battle = (function () {
         expr: 'normal',
         exprTimer: 0,
         deadAlpha: 1,
-        statuses: { vuln: 0, burn: 0, burnDmg: 0, bleed: 0, bleedDmg: 0, poison: 0, stun: 0, stunType: '' },
+        statuses: { vuln: 0, burn: 0, burnDmg: 0, bleed: 0, bleedDmg: 0, poison: 0, stun: 0, stunType: '', sin: 0 },
       };
       rollIntent(u);
       return u;
@@ -642,7 +643,7 @@ window.Hakimi.Battle = (function () {
       p.hp = Math.min(p.maxHp, p.hp + actual);
       spawnFloat(p.x, p.y - 44, `+${Math.round(amount)}`, '#52b788', 20);
       spawnBurst(p.x, p.y, '#52b788', 9);
-      if (p.classId === 'paladin' && amount > missing) {
+      if ((p.classId === 'paladin' || p.classId === 'priest') && amount > missing) {
         const overflow = Math.round(amount - missing);
         if (overflow > 0) {
           p.shield += overflow;
@@ -651,12 +652,12 @@ window.Hakimi.Battle = (function () {
       }
     }
 
-    // 处理敌人阵亡（检测第二/五章鬼魂概率复活最多 3 次；破防/超载击杀直接【✨圣光超度】封印复活！）
+    // 处理敌人阵亡（第二章鬼魂强化：最多复活 5 次且每次复活召唤 1 只无复活【幽冥鬼兵】；破防/超载斩杀直接【✨圣光超度】！）
     function handleEnemyDeathCheck(enemy, killMeta) {
       if (!enemy || enemy.hp > 0 || enemy.lootDropped) return;
 
-      // 第二章/第五章特性：鬼魂死亡概率复活，单怪最多复活 3 次；处于 BREAK 破防或战魂超载击杀直接超度！
-      if (enemy.traits && enemy.traits.ghost && enemy.revivesUsed < (enemy.traits.maxRevives || 3)) {
+      const maxRev = (enemy.traits && enemy.traits.maxRevives) || 3;
+      if (enemy.traits && enemy.traits.ghost && enemy.revivesUsed < maxRev) {
         const exorcised = (enemy.brokenTurns > 0) || (killMeta && killMeta.usedOvercharge);
         if (exorcised) {
           spawnBurst(enemy.x, enemy.y, '#ffd166', 24, 'ring');
@@ -671,8 +672,25 @@ window.Hakimi.Battle = (function () {
           Audio.revive();
           spawnBurst(enemy.x, enemy.y, '#72efdd', 22, 'ring');
           spawnLootBeam(enemy.x, enemy.y, 'diamond');
-          spawnFloat(enemy.x, enemy.y - 62, `👻 亡灵复活 (${enemy.revivesUsed}/3)!`, '#72efdd', 21);
-          addLog(`👻 ${enemy.name} 触发亡灵复活（第 ${enemy.revivesUsed}/3 次），重燃 ${enemy.hp} 生命！（提示：破防或超载斩杀可直接超度！）`);
+          spawnFloat(enemy.x, enemy.y - 62, `👻 亡灵复活 (${enemy.revivesUsed}/${maxRev})!`, '#72efdd', 21);
+
+          // 强化特性：第二章鬼魂每次复活额外召唤 1 只没有复活次数的【幽冥鬼兵】！
+          let summonNote = '';
+          if (enemy.traits.reviveSummon && ENEMIES[enemy.traits.reviveSummon]) {
+            if (aliveEnemies().length < 6) {
+              const sol = createEnemyUnit(enemy.traits.reviveSummon, enemy.x - 56, enemy.y + 18);
+              sol.isSummoned = true;
+              state.enemies.push(sol);
+              layoutEnemyPositions();
+              spawnBurst(sol.x, sol.y, '#90e0ef', 18, 'ring');
+              spawnFloat(sol.x, sol.y - 44, '👻 召唤幽冥鬼兵!', '#90e0ef', 18);
+              summonNote = ' 并召唤了 1 只无复活次数的【幽冥鬼兵】！';
+            } else {
+              enemy.shield += Math.round(enemy.maxHp * 0.15);
+              summonNote = '（敌阵已满，转化为鬼盾护体！）';
+            }
+          }
+          addLog(`👻 ${enemy.name} 触发亡灵复活（第 ${enemy.revivesUsed}/${maxRev} 次），重燃 ${enemy.hp} 生命！${summonNote}（提示：破防或超载斩杀可直接超度！）`);
           return;
         }
       }
@@ -695,17 +713,34 @@ window.Hakimi.Battle = (function () {
       state.totalGoldEarned += gGain;
       state.totalXpEarned += xpGain;
 
-      // 虫卵/眷族/孵化幼虫被击杀不刷满屏装备与神器，只给少量金币与经验（防刷无限装备与经验漏洞！）
+      // 虫卵/眷族/孵化幼虫/鬼兵被击杀不刷满屏装备与神器，只给少量金币与经验（防刷无限装备与经验漏洞！）
       if (isMinorSummon) {
-        const killFloat = enemy.isEgg ? '💥 虫卵已拍碎!' : enemy.isThrall ? '🦇 眷族伏诛!' : '🐛 孵化幼虫清除!';
+        const killFloat = enemy.isEgg ? '💥 虫卵已拍碎!' : enemy.isThrall ? '🦇 眷族伏诛!' : enemy.isGhostSoldier ? '👻 鬼兵消散!' : '🐛 孵化幼虫清除!';
         const killLog = enemy.isEgg
           ? `💥 你成功拍碎了【${enemy.name}】，阻止了虫群孵化！`
           : enemy.isThrall
             ? `🦇 击杀【血族眷族】！血族主人的护卫与吸血增幅已削弱！`
-            : `🐛 清除了孵化出的【${enemy.name}】（召唤物不掉装备，获少量赏金 +${gGain}金）。`;
+            : enemy.isGhostSoldier
+              ? `👻 击溃了召唤出的【幽冥鬼兵】（无复活次数，获赏金 +${gGain}金）。`
+              : `🐛 清除了孵化出的【${enemy.name}】（召唤物不掉装备，获少量赏金 +${gGain}金）。`;
         spawnFloat(enemy.x, enemy.y - 42, killFloat, '#ffd166', 18);
         addLog(killLog);
         return;
+      }
+
+      // ⚗️ 炼金术士独家特性：击杀正式敌人必爆其他职业爆不出的专属【炼金素材】！
+      if (state.player.classId === 'alchemist' && window.Hakimi.ALCHEMY_MATERIALS) {
+        const matPool = window.Hakimi.ALCHEMY_MATERIALS;
+        if (!runState.alchemyMats) runState.alchemyMats = {};
+        const matCount = enemy.isBoss ? 2 : 1;
+        const gainedNames = [];
+        for (let m = 0; m < matCount; m++) {
+          const pickedMat = matPool[Math.floor(Math.random() * matPool.length)];
+          runState.alchemyMats[pickedMat.id] = (runState.alchemyMats[pickedMat.id] || 0) + 1;
+          gainedNames.push(`${pickedMat.icon}${pickedMat.name}`);
+        }
+        spawnFloat(enemy.x, enemy.y - 70, `⚗️ 炼金素材 ${gainedNames.join(' ')}`, '#9ef01a', 17);
+        addLog(`⚗️ 【炼金萃取】从 ${enemy.name} 提炼出专属素材：${gainedNames.join('、')}（可在胜利结算【炼金熔炉】合成秘药/神装）！`);
       }
 
       if (enemy.isBoss && window.Hakimi.Story && window.Hakimi.Story.BOSS_DRAMA[enemy.id]) {
@@ -776,6 +811,20 @@ window.Hakimi.Battle = (function () {
       if (p.classId === 'commander' && ps.minionAuraDmg) {
         dmgMult += state.minions.length * ps.minionAuraDmg;
       }
+      // 👑 帝国教皇：对鬼魂/魔族/血族额外 +22% 圣裁伤，且【审判】引爆敌方【罪孽】层数！
+      let sinTriggered = 0;
+      if (p.classId === 'pope') {
+        if (enemy.traits && (enemy.traits.ghost || enemy.traits.demon || enemy.traits.vampire)) {
+          dmgMult += 0.22;
+        }
+        if (opts.judgement) {
+          sinTriggered = enemy.statuses.sin || 0;
+          if (sinTriggered > 0) {
+            dmgMult += sinTriggered * (opts.sinBonusPerStack || 0.26);
+            if (opts.consumeSin) enemy.statuses.sin = 0;
+          }
+        }
+      }
       if (opts.executePct && enemy.hp / enemy.maxHp <= opts.executePct) {
         dmgMult += opts.executeBonus || 0.45;
       }
@@ -785,14 +834,23 @@ window.Hakimi.Battle = (function () {
 
       raw *= dmgMult;
 
+      // 🗡️ 无妄骑士 & 真伤技能：将一定比例的伤害直接转化为完全无视防御与护盾的【真实伤害】！
+      const baseTruePct = p.classId === 'wuwang' ? Math.min(1, 0.35 + (ps.trueDmgBonus || 0)) : Math.min(1, ps.trueDmgBonus || 0);
+      const truePct = Math.min(1, Math.max(baseTruePct, opts.trueDmgPct || 0));
       const basePen = p.classId === 'spear' ? 0.34 : 0;
       const pen = Math.min(1, Math.max(basePen, opts.armorPen || 0, ps.armorPen || 0));
-      let finalDmg = Math.max(5, raw - enemy.def * (1 - pen) * 0.72);
+
+      const rawNormal = raw * (1 - truePct);
+      const rawTrue = raw * truePct;
+      let normalDmg = rawNormal > 0 ? Math.max(2, rawNormal - enemy.def * (1 - pen) * 0.72) : 0;
+      let trueDmg = rawTrue > 0 ? Math.max(2, rawTrue) : 0;
 
       const critRate = p.crit + (opts.bonusCrit || 0) + (p.classId === 'commander' && ps.minionAuraDmg ? state.minions.length * 15 : 0);
       const isCrit = opts.forceCrit || p.statuses.fury > 0 || Math.random() * 100 < critRate;
       if (isCrit) {
-        finalDmg *= 1.55 + (ps.critMultBonus || 0);
+        const cm = 1.55 + (ps.critMultBonus || 0);
+        normalDmg *= cm;
+        trueDmg *= cm;
         if (p.classId === 'spear' && !state.critReducedThisTurn) {
           state.critReducedThisTurn = true;
           p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
@@ -805,10 +863,14 @@ window.Hakimi.Battle = (function () {
         }
       }
 
-      finalDmg = Math.max(4, Math.round(finalDmg * (0.95 + Math.random() * 0.1)));
+      const rollVar = 0.95 + Math.random() * 0.1;
+      normalDmg = Math.round(normalDmg * rollVar);
+      trueDmg = Math.round(trueDmg * rollVar);
+      const finalDmg = Math.max(4, normalDmg + trueDmg);
 
-      let dmgToHp = finalDmg;
-      // 🦇 血族眷族核心机制：打向血族主人的伤害优先由存活的【血族眷族】全额吸收转移！
+      let dmgToHp = normalDmg;
+      let trueToHp = trueDmg;
+      // 🦇 血族眷族核心机制：普通伤害优先由存活的【血族眷族】吸收转移（真实伤害可穿透部分直接斩向本体！）
       if (enemy.traits && enemy.traits.vampire && !enemy.isThrall && dmgToHp > 0) {
         const thralls = aliveEnemies().filter((u) => u.isThrall);
         if (thralls.length > 0) {
@@ -824,7 +886,7 @@ window.Hakimi.Battle = (function () {
             addLog(`🦇 【血族眷族】挺身吸收了本该命中 ${enemy.name} 的 ${absorbed} 点伤害！`);
             if (th.hp <= 0) handleEnemyDeathCheck(th);
           }
-          if (dmgToHp <= 0) {
+          if (dmgToHp <= 0 && trueToHp <= 0) {
             state.stats.dmgDealt += finalDmg;
             if (finalDmg > state.stats.maxHit) state.stats.maxHit = finalDmg;
             spawnFloat(enemy.x, enemy.y - 38, '🩸眷族代伤!', '#ff758f', 18);
@@ -835,12 +897,12 @@ window.Hakimi.Battle = (function () {
         }
       }
 
-      if (enemy.shield > 0 && !opts.ignoreShield && !ps.ignoreShield) {
+      if (enemy.shield > 0 && !opts.ignoreShield && !ps.ignoreShield && dmgToHp > 0) {
         const abs = Math.min(enemy.shield, dmgToHp);
         enemy.shield -= abs;
         dmgToHp -= abs;
       }
-      enemy.hp = Math.max(0, enemy.hp - dmgToHp);
+      enemy.hp = Math.max(0, enemy.hp - dmgToHp - trueToHp);
       state.stats.dmgDealt += finalDmg;
       if (finalDmg > state.stats.maxHit) state.stats.maxHit = finalDmg;
       enemy.hitFlash = 0.22;
@@ -848,8 +910,23 @@ window.Hakimi.Battle = (function () {
       state.shake = Math.max(state.shake, isCrit ? 0.95 : 0.45);
       if (isCrit) state.hitstop = Math.max(state.hitstop, 0.055);
 
-      spawnFloat(enemy.x, enemy.y - 34, isCrit ? `💥${finalDmg}!` : `${finalDmg}`, isCrit ? '#ffd166' : '#ffffff', isCrit ? 26 : 21);
+      if (trueToHp > 0) {
+        const trueLabel = dmgToHp > 0 ? `${isCrit ? '💥' : ''}${finalDmg} (真伤${trueToHp})` : `💠真伤 ${trueToHp}!`;
+        spawnFloat(enemy.x, enemy.y - 34, trueLabel, '#00f5d4', isCrit ? 24 : 21);
+      } else {
+        spawnFloat(enemy.x, enemy.y - 34, isCrit ? `💥${finalDmg}!` : `${finalDmg}`, isCrit ? '#ffd166' : '#ffffff', isCrit ? 26 : 21);
+      }
+      if (sinTriggered > 0) {
+        spawnFloat(enemy.x, enemy.y - 68, `⚖️审判×${sinTriggered}层!`, '#ffd166', 20);
+        spawnBurst(enemy.x, enemy.y, '#ffd166', 16, 'ring');
+      }
       spawnBurst(enemy.x, enemy.y, isCrit ? '#ffd166' : p.eyeColor, isCrit ? 16 : 9, isCrit ? 'slash' : 'dot');
+
+      // 👑 帝国教皇：命中自动为敌方铭刻【罪孽】印记（上限 5 层）
+      if (enemy.hp > 0 && (p.classId === 'pope' || opts.applySin)) {
+        const addSin = opts.applySin || 1;
+        enemy.statuses.sin = Math.min(5, (enemy.statuses.sin || 0) + addSin);
+      }
 
       const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0);
       if (ls > 0 && finalDmg > 0) {
@@ -1051,12 +1128,21 @@ window.Hakimi.Battle = (function () {
           armorPen: (b.armorPen || 0) + (useOC ? 0.2 : 0),
           defToDmg: b.defToDmg || 0,
           bonusCrit: b.bonusCrit || 0,
+          trueDmgPct: b.trueDmgPct || 0,
+          applySin: b.applySin || 0,
           forceCrit: useOC,
           usedOvercharge: useOC,
           lifesteal: useOC ? 0.12 : 0,
           poiseDmg: useOC ? 3 : 1,
         });
         if (!useOC) gainSoul(1);
+        if (b.dot && primaryTarget.hp > 0 && (!b.dotChance || Math.random() < b.dotChance)) {
+          if (b.dot.type === 'poison') {
+            primaryTarget.statuses.poison = Math.max(primaryTarget.statuses.poison || 0, b.dot.turns);
+            primaryTarget.statuses.poisonDmg = Math.max(primaryTarget.statuses.poisonDmg || 0, Math.round(p.atk * b.dot.mult));
+            spawnFloat(primaryTarget.x, primaryTarget.y - 54, '🧪中毒', '#9ef01a', 15);
+          }
+        }
         if (ps.basicBleed && primaryTarget.hp > 0) {
           primaryTarget.statuses.bleed = Math.max(primaryTarget.statuses.bleed, 2);
           primaryTarget.statuses.bleedDmg = Math.max(primaryTarget.statuses.bleedDmg || 0, Math.round(p.atk * 0.38));
@@ -1154,7 +1240,9 @@ window.Hakimi.Battle = (function () {
           p.statuses.bleed = 0;
           p.statuses.poison = 0;
           p.statuses.curse = 0;
-          spawnFloat(p.x, p.y - 78, '✨净化常规异常!', '#fff3b0', 17);
+          p.statuses.sleep = 0;
+          p.statuses.grievous = 0;
+          spawnFloat(p.x, p.y - 78, '✨净化全部异常(含沉睡/重伤)!', '#fff3b0', 17);
         }
         if (eff.buff) {
           p.statuses[eff.buff.type] = Math.max(p.statuses[eff.buff.type] || 0, eff.buff.turns + (useOC ? 1 : 0));
@@ -1192,8 +1280,11 @@ window.Hakimi.Battle = (function () {
           const hits = eff.hits || 1;
           let totalDmg = 0;
 
+          const alcMatTypes = eff.alchemyScale
+            ? Object.values((runState && runState.alchemyMats) || {}).filter((v) => v > 0).length
+            : 0;
           for (let h = 0; h < hits; h++) {
-            const perHit = ((eff.dmgMult + (eff.minionScaleAll ? state.minions.length * eff.minionScaleAll : 0)) / hits) * ((useOC ? 1.45 : 1) + abyssBonus);
+            const perHit = ((eff.dmgMult + (eff.minionScaleAll ? state.minions.length * eff.minionScaleAll : 0) + (alcMatTypes * (eff.alchemyScale || 0))) / hits) * ((useOC ? 1.45 : 1) + abyssBonus);
             for (const tEnemy of targets) {
               if (tEnemy.hp <= 0) continue;
               let extra = 0;
@@ -1207,6 +1298,12 @@ window.Hakimi.Battle = (function () {
                 armorPen: (eff.armorPen || 0) + (useOC ? 0.15 : 0),
                 ignoreShield: !!eff.ignoreShield,
                 forceCrit: !!eff.forceCrit || useOC,
+                bonusCrit: eff.bonusCrit || 0,
+                trueDmgPct: eff.trueDmgPct || 0,
+                judgement: !!eff.judgement,
+                sinBonusPerStack: eff.sinBonusPerStack || 0.26,
+                consumeSin: !!eff.consumeSin && h === hits - 1,
+                applySin: h === hits - 1 ? (eff.applySin || 0) : 0,
                 usedOvercharge: useOC,
                 hasStun: !!eff.stunChance,
                 executePct: eff.executePct || 0,
@@ -1272,7 +1369,7 @@ window.Hakimi.Battle = (function () {
         }
       }
 
-      const regenPct = (p.classId === 'paladin' ? 0.08 : 0) + (ps.turnRegenPct || 0);
+      const regenPct = (p.classId === 'paladin' ? 0.08 : p.classId === 'priest' ? 0.06 : 0) + (ps.turnRegenPct || 0);
       if (regenPct > 0 && p.hp > 0 && aliveEnemies().length > 0) healPlayer(Math.round(p.maxHp * regenPct));
       if (ps.turnAoeBurn && aliveEnemies().length > 0) {
         for (const e of aliveEnemies()) {
@@ -1547,6 +1644,7 @@ window.Hakimi.Battle = (function () {
 
       if (p.statuses.vuln > 0) p.statuses.vuln--;
       if (p.statuses.curse > 0) p.statuses.curse--;
+      if (p.statuses.grievous > 0) p.statuses.grievous--;
       if (p.statuses.thorns > 0) p.statuses.thorns--;
       if (p.statuses.evade > 0) p.statuses.evade--;
       p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
@@ -1564,11 +1662,20 @@ window.Hakimi.Battle = (function () {
       p.guarding = false;
       ensureValidTarget();
 
-      // 魔族冰冻效果：若玩家被冻结，跳过本回合直接进入敌方下一回合！
+      // 魔族【冰冻】或【沉睡】控制：跳过玩家本回合行动！
       if (p.statuses.stun > 0) {
         p.statuses.stun--;
         spawnFloat(p.x, p.y - 62, '❄️ 被魔族冰冻跳过回合!', '#72efdd', 20);
         addLog('❄️ 你被魔族寒冰冻结，跳过本回合行动！');
+        if (callbacks.onUpdate) callbacks.onUpdate(state);
+        await wait(520);
+        await executeEnemyTurn();
+        return;
+      }
+      if (p.statuses.sleep > 0) {
+        p.statuses.sleep--;
+        spawnFloat(p.x, p.y - 62, '💤 陷入魔族沉睡跳过回合!', '#c77dff', 20);
+        addLog('💤 你中了魔族【沉睡】魔咒，跳过本回合行动！');
         if (callbacks.onUpdate) callbacks.onUpdate(state);
         await wait(520);
         await executeEnemyTurn();
@@ -1637,6 +1744,7 @@ window.Hakimi.Battle = (function () {
       let dmg = baseVal;
       if (p.statuses.vuln > 0) dmg *= 1.25;
       if (p.statuses.curse > 0) dmg *= 1.2;
+      if (p.statuses.grievous > 0) dmg *= 1.5; // 🩸 魔族【重伤】：后续所受伤害 +50%！
       if (p.classId === 'commander' && state.minions.length > 0) {
         dmg *= 1 - Math.min(0.4, state.minions.length * 0.1);
       }
@@ -1704,21 +1812,26 @@ window.Hakimi.Battle = (function () {
         }
       }
 
-      // 第四/五章魔族核心机制：技能/攻击附带随机异常（冰冻/燃烧/诅咒/中毒）！
+      // 第四/五章魔族核心机制：技能/攻击附带随机 6 大异常（冰冻/燃烧/诅咒/中毒/沉睡/重伤）！
       // 😈 章节化学反制 #5：【魔咒弹反】开铁壁架势(G)受击时，100% 免疫并将该随机魔咒原样弹回魔族脸上！
       if ((e.traits && e.traits.demon) || kind === 'demon_hex') {
-        const pool = ['freeze', 'burn', 'curse', 'poison'];
+        const pool = ['freeze', 'burn', 'curse', 'poison', 'sleep', 'grievous'];
         const pick = pool[Math.floor(Math.random() * pool.length)];
         if (didGuard && e.hp > 0) {
-          const hexNames = { freeze: '❄️冰冻', burn: '🔥魔焰燃烧', curse: '💔诅咒破甲', poison: '☠️魔毒侵体' };
-          if (pick === 'freeze') {
+          const hexNames = { freeze: '❄️冰冻', burn: '🔥魔焰燃烧', curse: '💔诅咒破甲', poison: '☠️魔毒侵体', sleep: '💤沉睡', grievous: '🩸重伤反噬' };
+          if (pick === 'freeze' || pick === 'sleep') {
             e.statuses.stun = 1;
-            e.statuses.stunType = 'freeze';
+            e.statuses.stunType = pick === 'sleep' ? 'sleep' : 'freeze';
           } else if (pick === 'burn') {
             e.statuses.burn = Math.max(e.statuses.burn || 0, 3);
             e.statuses.burnDmg = Math.max(e.statuses.burnDmg || 0, Math.round(p.atk * 0.55));
           } else if (pick === 'curse') {
             e.statuses.vuln = Math.max(e.statuses.vuln || 0, 2);
+          } else if (pick === 'grievous') {
+            const recoil = Math.max(25, Math.round(e.maxHp * 0.14));
+            e.hp = Math.max(0, e.hp - recoil);
+            e.statuses.vuln = Math.max(e.statuses.vuln || 0, 2);
+            if (e.hp <= 0) handleEnemyDeathCheck(e);
           } else {
             e.statuses.poison = Math.max(e.statuses.poison || 0, 3);
             e.statuses.poisonDmg = Math.max(e.statuses.poisonDmg || 0, Math.round(p.atk * 0.55));
@@ -1728,6 +1841,29 @@ window.Hakimi.Battle = (function () {
           spawnFloat(e.x, e.y - 68, `🛡️弹反魔咒·${hexNames[pick]}!`, '#ffd166', 20);
           showBanner(`😈 魔咒弹反！铁壁架势将【${hexNames[pick]}】原样弹回 ${e.name}！`, '#ffd166', false, false);
           addLog(`🛡️ 【魔咒弹反】你的铁壁架势免疫了 ${e.name} 的魔咒，并将【${hexNames[pick]}】原样反弹到它自己身上！`);
+        } else if (pick === 'sleep') {
+          if (p.statuses.sleep === 0) {
+            p.statuses.sleep = 1;
+            spawnFloat(p.x, p.y - 68, '💤魔族沉睡!', '#c77dff', 19);
+            addLog(`😈 ${e.name} 附带随机异常：【💤沉睡】（下回合跳过 1 次行动）！`);
+          }
+        } else if (pick === 'grievous') {
+          if (p.statuses.grievous === 0 && p.hp > 0) {
+            p.statuses.grievous = 2;
+            const rawCut = Math.round(p.maxHp * 0.5);
+            let gwRem = rawCut;
+            if (p.shield > 0) {
+              const abs = Math.min(p.shield, gwRem);
+              p.shield -= abs;
+              gwRem -= abs;
+            }
+            const actualLost = Math.min(Math.max(0, p.hp - 1), gwRem);
+            p.hp = Math.max(1, p.hp - actualLost);
+            p.hitFlash = 0.28;
+            spawnBurst(p.x, p.y, '#ff0054', 18, 'ring');
+            spawnFloat(p.x, p.y - 74, `🩸重伤 -${rawCut} (承伤+50%)!`, '#ff0054', 21);
+            addLog(`😈 ${e.name} 附带随机异常：【🩸重伤】！立扣 50% 最大生命（-${rawCut}，保底留 1 血），且 2 回合内后续承受伤害 +50%！`);
+          }
         } else if (pick === 'freeze') {
           p.statuses.stun = 1;
           p.statuses.stunType = 'freeze';
