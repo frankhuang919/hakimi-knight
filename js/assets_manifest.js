@@ -17,3 +17,6 @@ window.Hakimi.HERO_PORTRAITS = {
   spear: 'assets/hero_spear.jpg',
   paladin: 'assets/hero_paladin.jpg',
 };
+window.Hakimi.BOSS_PORTRAITS = {
+  boss_final_emperor: 'assets/boss_final_emperor.jpg',
+};

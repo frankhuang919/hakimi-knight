@@ -13,6 +13,8 @@ window.Hakimi.IntroCinema = (function () {
   const TOTAL_DUR = 12.6;
   const titleImg = new Image();
   titleImg.src = 'assets/bg_title.jpg';
+  const bossImg = new Image();
+  bossImg.src = 'assets/boss_final_emperor.jpg';
 
   function clamp(v, a, b) {
     return Math.max(a, Math.min(b, v));
@@ -182,54 +184,45 @@ window.Hakimi.IntroCinema = (function () {
       ctx.restore();
     });
 
-    // 初代王·暗影皇巨型球体剪影 + 碎裂王冠 + 血红双眸骤亮！
-    const orbG = ctx.createRadialGradient(cx - rad * 0.25, cy - rad * 0.25, rad * 0.1, cx, cy, rad);
-    orbG.addColorStop(0, '#2c1438');
-    orbG.addColorStop(0.65, '#0e0414');
-    orbG.addColorStop(1, '#040107');
-    ctx.fillStyle = orbG;
-    ctx.strokeStyle = '#ff0054';
-    ctx.shadowColor = '#ff0054';
-    ctx.shadowBlur = 28;
-    ctx.lineWidth = 3;
+    // 初代王·哈基米暗影皇 3A 立绘真身破暗显现（伴随血红光晕与震屏冲击！）
+    const bossR = Math.min(w, h) * (0.195 + p * 0.032);
+    const bossHalo = ctx.createRadialGradient(cx, cy, bossR * 0.65, cx, cy, bossR * 1.6);
+    bossHalo.addColorStop(0, 'rgba(255,0,84,0.62)');
+    bossHalo.addColorStop(0.55, 'rgba(138,43,226,0.28)');
+    bossHalo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = bossHalo;
     ctx.beginPath();
-    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.arc(cx, cy, bossR * 1.6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
 
-    // 锯齿暗黑王冠
-    ctx.fillStyle = '#18061c';
-    ctx.strokeStyle = '#ffd166';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(cx - rad * 0.72, cy - rad * 0.65);
-    ctx.lineTo(cx - rad * 0.88, cy - rad * 1.28);
-    ctx.lineTo(cx - rad * 0.34, cy - rad * 0.94);
-    ctx.lineTo(cx, cy - rad * 1.48);
-    ctx.lineTo(cx + rad * 0.34, cy - rad * 0.94);
-    ctx.lineTo(cx + rad * 0.88, cy - rad * 1.28);
-    ctx.lineTo(cx + rad * 0.72, cy - rad * 0.65);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // 血红面甲双眸
-    const eyeGlow = clamp(lt / 1.1, 0.15, 1);
-    ctx.fillStyle = `rgba(255, 16, 84, ${eyeGlow.toFixed(2)})`;
-    ctx.shadowColor = '#ff0054';
-    ctx.shadowBlur = 24;
-    ctx.beginPath();
-    ctx.moveTo(cx - rad * 0.45, cy - rad * 0.08);
-    ctx.lineTo(cx - rad * 0.1, cy + rad * 0.04);
-    ctx.lineTo(cx - rad * 0.36, cy + rad * 0.12);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(cx + rad * 0.45, cy - rad * 0.08);
-    ctx.lineTo(cx + rad * 0.1, cy + rad * 0.04);
-    ctx.lineTo(cx + rad * 0.36, cy + rad * 0.12);
-    ctx.closePath();
-    ctx.fill();
+    if (bossImg.complete && bossImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, bossR, 0, Math.PI * 2);
+      ctx.clip();
+      const bZoom = 1.06 + p * 0.08;
+      ctx.drawImage(bossImg, cx - bossR * bZoom, cy - bossR * bZoom, bossR * 2 * bZoom, bossR * 2 * bZoom);
+      ctx.restore();
+      ctx.strokeStyle = lt > 2.3 ? '#ffd166' : '#ff0054';
+      ctx.shadowColor = '#ff0054';
+      ctx.shadowBlur = 28;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, bossR, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      const orbG = ctx.createRadialGradient(cx - rad * 0.25, cy - rad * 0.25, rad * 0.1, cx, cy, rad);
+      orbG.addColorStop(0, '#2c1438');
+      orbG.addColorStop(0.65, '#0e0414');
+      orbG.addColorStop(1, '#040107');
+      ctx.fillStyle = orbG;
+      ctx.strokeStyle = '#ff0054';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
 
     // 锁链尽断后的全屏紫红冲击波！
     if (lt > 2.3) {

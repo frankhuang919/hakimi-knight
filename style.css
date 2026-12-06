@@ -461,6 +461,12 @@ html, body {
   background: linear-gradient(90deg, transparent, rgba(12,8,20,0.86) 22%, rgba(12,8,20,0.86) 78%, transparent);
 }
 .cin-kicker { font-size: 13px; letter-spacing: 6px; color: var(--gold); font-weight: 800; }
+.cin-boss-portrait {
+  width: 156px; height: 156px; border-radius: 50%; object-fit: cover;
+  margin: 0 auto 12px; display: block;
+  border: 3px solid #ff0054;
+  box-shadow: 0 0 36px rgba(255, 0, 84, 0.72), 0 0 64px rgba(138, 43, 226, 0.45);
+}
 .cin-title {
   font-size: 38px; font-weight: 900; letter-spacing: 10px; margin-top: 6px;
   background: linear-gradient(180deg, #fff8dc 0%, #ffd166 55%, #b87e14 100%);

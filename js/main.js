@@ -570,13 +570,22 @@ window.Hakimi.App = (function () {
   }
 
   let cinTimer = null;
-  function playCinematicBanner(kicker, title, quote, isBoss, chapterKey) {
+  function playCinematicBanner(kicker, title, quote, isBoss, chapterKey, portraitSrc) {
     const ov = $('cinematic-overlay');
     if (!ov) return;
     if (cinTimer) clearTimeout(cinTimer);
     $('cin-kicker').textContent = kicker;
     $('cin-title').textContent = title;
     $('cin-quote').textContent = quote;
+    const pImg = $('cin-boss-portrait');
+    if (pImg) {
+      if (portraitSrc) {
+        pImg.src = portraitSrc;
+        pImg.classList.remove('hidden');
+      } else {
+        pImg.classList.add('hidden');
+      }
+    }
     ov.classList.remove('hidden', 'is-boss-cin');
     if (isBoss) ov.classList.add('is-boss-cin');
     // 强制重播 CSS 动画
@@ -691,7 +700,8 @@ window.Hakimi.App = (function () {
       const bossId = stage.enemies[0];
       const drama = window.Hakimi.Story && window.Hakimi.Story.BOSS_DRAMA[bossId];
       const bossQuote = (drama && drama.intro) || (BOSS_QUOTES && BOSS_QUOTES[bossId]) || '“跪伏于我的威压之下吧！”';
-      playCinematicBanner(stage.bossType === 'final' ? 'FINAL ACT · 终焉王座真相' : (drama && drama.role) || 'BOSS ENCOUNTER · 强敌现身', stage.name.replace(/【.*?】/, ''), bossQuote, true, chapter.key);
+      const bossPort = window.Hakimi.BOSS_PORTRAITS && window.Hakimi.BOSS_PORTRAITS[bossId];
+      playCinematicBanner(stage.bossType === 'final' ? 'FINAL ACT · 终焉王座真相' : (drama && drama.role) || 'BOSS ENCOUNTER · 强敌现身', stage.name.replace(/【.*?】/, ''), bossQuote, true, chapter.key, bossPort);
     } else if (groupIdx === 0 && stageIdx === 0 && CHAPTER_LORE && CHAPTER_LORE[chapter.key]) {
       const lore = CHAPTER_LORE[chapter.key];
       playCinematicBanner(lore.roman, lore.title, lore.quote, false, chapter.key);
