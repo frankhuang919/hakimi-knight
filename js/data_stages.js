@@ -145,27 +145,27 @@ window.Hakimi.CHAPTERS = [
 window.Hakimi.ENEMIES = {
   // ===== 第一章：虫族入侵（硬核重做：虫卵 1 回合孵化 + 幼虫/高级幼虫指数产卵 + BOSS 每回合产 3 枚 BOSS 卵！）=====
   swarm_egg: {
-    name: '虫族虫卵', hp: 72, atk: 0, def: 4, gold: 8, isEgg: true, hatchInto: 'swarm_larva', hatchTurns: 1,
+    name: '虫族虫卵', hp: 48, atk: 0, def: 2, gold: 8, isEgg: true, hatchInto: 'swarm_larva', hatchTurns: 1,
     color: '#6a994e', eyeColor: '#ccff33', style: 'egg', helmet: 'carapace', weapon: 'mandible', size: 0.72,
     traits: { egg: true }, intents: ['egg_wait'],
   },
   swarm_boss_egg: {
-    name: 'BOSS虫卵', hp: 135, atk: 0, def: 8, gold: 16, isEgg: true, isBossEgg: true, hatchInto: 'swarm_adv_larva', hatchTurns: 1,
+    name: 'BOSS虫卵', hp: 102, atk: 0, def: 6, gold: 16, isEgg: true, isBossEgg: true, hatchInto: 'swarm_adv_larva', hatchTurns: 1,
     color: '#5a189a', eyeColor: '#9ef01a', style: 'boss_egg', helmet: 'hivecrown', weapon: 'mandible', size: 0.86,
     traits: { egg: true, bossEgg: true }, intents: ['egg_wait'],
   },
   swarm_larva: {
-    name: '孵化幼体虫', hp: 74, atk: 20, def: 4, gold: 12,
+    name: '孵化幼体虫', hp: 62, atk: 16, def: 3, gold: 12,
     color: '#70a832', eyeColor: '#d9ff4d', style: 'swarm', helmet: 'carapace', weapon: 'mandible', size: 0.78,
     traits: { swarm: true, eggPerTurn: 1, eggId: 'swarm_egg' }, intents: ['attack', 'heavy'],
   },
   swarm_adv_larva: {
-    name: '高级虫族幼虫', hp: 175, atk: 34, def: 10, gold: 28,
+    name: '高级虫族幼虫', hp: 145, atk: 28, def: 8, gold: 28,
     color: '#2d6a4f', eyeColor: '#ffea00', style: 'swarm', helmet: 'beetlehorn', weapon: 'scythe', size: 0.96,
     traits: { swarm: true, eggPerTurn: 2, eggId: 'swarm_egg' }, intents: ['bleed', 'heavy'],
   },
   vamp_thrall: {
-    name: '血族眷族', hp: 520, atk: 92, def: 26, gold: 45, isThrall: true,
+    name: '血族眷族', hp: 1120, atk: 165, def: 46, gold: 55, isThrall: true,
     color: '#6b0f2a', eyeColor: '#ff4d6d', style: 'vampire', helmet: 'bloodcrown', weapon: 'bloodblade', size: 0.86,
     traits: { thrall: true }, intents: ['attack', 'heavy'],
   },
@@ -486,23 +486,35 @@ window.Hakimi.ENEMY_SKILLS = {
       tpl.traits.eggId = tpl.isBoss ? 'swarm_boss_egg' : 'swarm_egg';
     }
 
-    // 2. 全局难度校准：匹配玩家 +10 强化/饰品/战魂超载后的真实战力曲线（虫卵与眷族按基准独立控制）
+    // 2. 全局「由易到难」单调递增曲线：第1章新手友好上手，第2~5章逐章陡增并赋予后期敌方穿甲，根治后期无敌碾压！
     if (!tpl.isEgg && !tpl.isThrall) {
       const hpScale =
-        tpl.style === 'swarm' ? 1.38 :
-        tpl.style === 'ghost' ? 1.56 :
-        tpl.style === 'abyss' ? 1.68 :
-        tpl.style === 'demon' || tpl.style === 'vampire' ? 1.82 :
-        1.95;
+        tpl.style === 'swarm' ? (tpl.isBoss ? 1.05 : 0.9) :
+        tpl.style === 'ghost' ? 1.78 :
+        tpl.style === 'abyss' ? 2.75 :
+        tpl.style === 'demon' || tpl.style === 'vampire' ? 4.1 :
+        6.0;
       const atkScale =
-        tpl.style === 'swarm' ? 1.18 :
-        tpl.style === 'ghost' ? 1.26 :
-        tpl.style === 'abyss' ? 1.32 :
-        tpl.style === 'demon' || tpl.style === 'vampire' ? 1.36 :
-        1.42;
+        tpl.style === 'swarm' ? (tpl.isBoss ? 0.95 : 0.86) :
+        tpl.style === 'ghost' ? 1.48 :
+        tpl.style === 'abyss' ? 1.98 :
+        tpl.style === 'demon' || tpl.style === 'vampire' ? 2.65 :
+        3.55;
+      const defScale =
+        tpl.style === 'swarm' ? 0.9 :
+        tpl.style === 'ghost' ? 1.35 :
+        tpl.style === 'abyss' ? 1.7 :
+        tpl.style === 'demon' || tpl.style === 'vampire' ? 2.15 :
+        2.75;
+      tpl.armorPen =
+        tpl.style === 'swarm' ? 0 :
+        tpl.style === 'ghost' ? 0.1 :
+        tpl.style === 'abyss' ? 0.18 :
+        tpl.style === 'demon' || tpl.style === 'vampire' ? 0.28 :
+        0.36;
       tpl.hp = Math.round(tpl.hp * hpScale);
       tpl.atk = Math.round(tpl.atk * atkScale);
-      tpl.def = Math.round(tpl.def * 1.25);
+      tpl.def = Math.round(tpl.def * defScale);
     }
 
     // 3. 绑定技能池（虫卵不攻击，仅倒计时孵化！）

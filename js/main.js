@@ -201,6 +201,7 @@ window.Hakimi.App = (function () {
   let runState = null;
   let currentBattle = null;
   let codex = loadCodex();
+  let titleAnimId = null;
   let selectAnimId = null;
   let selectedClassId = 'heavy';
 
@@ -223,14 +224,14 @@ window.Hakimi.App = (function () {
   function syncAudioButtons() {
     const m = Audio.isMuted();
     const bgm = Audio.isBgmOn();
-    ['btn-mute', 'btn-mute-home'].forEach((id) => {
+    ['btn-mute', 'btn-mute-home', 'btn-mute-title'].forEach((id) => {
       const el = $(id);
       if (el) {
         el.innerHTML = `${m ? '🔇' : '🔊'}<span>${m ? '静音' : '音效'}</span>`;
         el.classList.toggle('off', m);
       }
     });
-    ['btn-bgm', 'btn-bgm-home'].forEach((id) => {
+    ['btn-bgm', 'btn-bgm-home', 'btn-bgm-title'].forEach((id) => {
       const el = $(id);
       if (el) {
         el.innerHTML = `${bgm ? '🎵' : '🔕'}<span>${bgm ? '音乐' : '关乐'}</span>`;
@@ -280,18 +281,85 @@ window.Hakimi.App = (function () {
   }
 
   function showScreen(name) {
+    const titleEl = $('screen-title');
+    if (titleEl) titleEl.classList.toggle('hidden', name !== 'title');
     $('screen-select').classList.toggle('hidden', name !== 'select');
     $('screen-battle').classList.toggle('hidden', name !== 'battle');
-    if (name === 'select') {
+
+    if (name !== 'title' && titleAnimId) {
+      cancelAnimationFrame(titleAnimId);
+      titleAnimId = null;
+    }
+    if (name !== 'select' && selectAnimId) {
+      cancelAnimationFrame(selectAnimId);
+      selectAnimId = null;
+    }
+    if (name === 'title' || name === 'select') {
       if (currentBattle) {
         currentBattle.destroy();
         currentBattle = null;
       }
-      renderClassSelect();
-    } else if (selectAnimId) {
-      cancelAnimationFrame(selectAnimId);
-      selectAnimId = null;
     }
+
+    if (name === 'title') {
+      renderTitleScreen();
+    } else if (name === 'select') {
+      renderClassSelect();
+    }
+  }
+
+  // ---- 3A 史诗开场标题封面页（Title Screen） ----
+  function renderTitleScreen() {
+    Audio.setScene('menu', 'swarm');
+    syncAudioButtons();
+
+    const saved = loadRun();
+    const contBtn = $('btn-title-continue');
+    if (contBtn) {
+      if (saved && CLASSES[saved.classId]) {
+        const c = stageIndexToCoords(saved.currentStage);
+        contBtn.classList.remove('hidden');
+        contBtn.textContent = `▶ 继续远征 · ${saved.currentTitle}（第${c.chapterIdx + 1}章 ${c.chapterIdx + 1}-${c.groupIdx * 4 + c.stageIdx + 1}）`;
+      } else {
+        contBtn.classList.add('hidden');
+      }
+    }
+
+    if (titleAnimId) cancelAnimationFrame(titleAnimId);
+    let tt = 0;
+    const bgCanvas = $('title-bg-canvas');
+    const emblemCanvas = $('title-emblem-canvas');
+    if (!bgCanvas) return;
+    const bgCtx = bgCanvas.getContext('2d');
+    const emblemCls = CLASSES.heavy;
+
+    function animTitle() {
+      tt += 0.02;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const bw = Math.max(800, window.innerWidth);
+      const bh = Math.max(460, window.innerHeight);
+      if (bgCanvas.width !== bw * dpr || bgCanvas.height !== bh * dpr) {
+        bgCanvas.width = bw * dpr;
+        bgCanvas.height = bh * dpr;
+      }
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      window.Hakimi.BgRenderer.render(bgCtx, bw, bh, 'altar', tt, 0);
+
+      if (emblemCanvas) {
+        Renderer.renderPreview(emblemCanvas, {
+          color: emblemCls.color,
+          accent: '#ffd166',
+          eyeColor: '#ffbe0b',
+          helmet: emblemCls.helmet,
+          weapon: emblemCls.weapon,
+          t: tt * 1.1,
+          tier: 4,
+          visual: { crown: true, cape: '#7209b7' },
+        });
+      }
+      titleAnimId = requestAnimationFrame(animTitle);
+    }
+    animTitle();
   }
 
   // ---- 3A 全屏角色选择祭坛 ----
@@ -1034,11 +1102,17 @@ window.Hakimi.App = (function () {
   }
 
   function handleStageDefeat() {
+    saveRun();
     const seal = $('result-grade-seal');
     seal.textContent = '✕';
     seal.className = 'victory-grade-seal grade-F';
     $('result-title').textContent = currentBattle && currentBattle.state.erosionStacks >= 15 ? '☠️ 深渊 15 层湮灭战败' : '💀 骑士重伤撤退';
-    $('result-desc').textContent = '金币、5 槽装备、全部无上限独立饰品与升阶血统完好保留！可去换更强套装/药水或回前关刷神装再战。';
+    const nemNote =
+      runState && runState.nemesis && runState.nemesis.stageNum === runState.currentStage
+        ? ` 🔥 击败你的敌人已晋升为【${runState.nemesis.title}】（血+25% 攻+15%），再战亲手斩杀必爆双倍金币与额外高阶神装！`
+        : '';
+    $('result-desc').textContent =
+      '金币、5 槽装备、全部无上限独立饰品与升阶血统完好保留！可去换更强套装/药水或回前关刷神装再战。' + nemNote;
     $('result-telemetry').innerHTML = '';
     $('result-aaa-body').classList.add('hidden');
     $('result-loot-list').innerHTML = '';
@@ -1895,6 +1969,45 @@ window.Hakimi.App = (function () {
   }
 
   function init() {
+    // 浏览器首次点击/按键即刻唤醒《哈基米圣殿交响序曲》
+    const unlockOnce = () => {
+      if (Audio.unlock) Audio.unlock();
+      window.removeEventListener('pointerdown', unlockOnce);
+      window.removeEventListener('keydown', unlockOnce);
+    };
+    window.addEventListener('pointerdown', unlockOnce, { passive: true });
+    window.addEventListener('keydown', unlockOnce, { passive: true });
+
+    const btnTitleCont = $('btn-title-continue');
+    if (btnTitleCont) {
+      btnTitleCont.addEventListener('click', () => {
+        if (Audio.unlock) Audio.unlock();
+        resumeRun();
+      });
+    }
+    const btnTitleNew = $('btn-title-new');
+    if (btnTitleNew) {
+      btnTitleNew.addEventListener('click', () => {
+        if (Audio.unlock) Audio.unlock();
+        Audio.horn();
+        showScreen('select');
+      });
+    }
+    const btnTitleCodex = $('btn-title-codex');
+    if (btnTitleCodex) {
+      btnTitleCodex.addEventListener('click', () => {
+        if (Audio.unlock) Audio.unlock();
+        openCodexModal();
+      });
+    }
+    const btnBackTitle = $('btn-back-title');
+    if (btnBackTitle) {
+      btnBackTitle.addEventListener('click', () => {
+        Audio.click();
+        showScreen('title');
+      });
+    }
+
     $('btn-start-expedition').addEventListener('click', () => {
       Audio.horn();
       startNewRun(selectedClassId);
@@ -1978,17 +2091,23 @@ window.Hakimi.App = (function () {
       updateTopBar();
       Audio.click();
     });
-    ['btn-mute', 'btn-mute-home'].forEach((id) => {
-      $(id).addEventListener('click', () => {
-        Audio.toggleMute();
-        syncAudioButtons();
-      });
+    ['btn-mute', 'btn-mute-home', 'btn-mute-title'].forEach((id) => {
+      const el = $(id);
+      if (el) {
+        el.addEventListener('click', () => {
+          Audio.toggleMute();
+          syncAudioButtons();
+        });
+      }
     });
-    ['btn-bgm', 'btn-bgm-home'].forEach((id) => {
-      $(id).addEventListener('click', () => {
-        Audio.toggleBgm();
-        syncAudioButtons();
-      });
+    ['btn-bgm', 'btn-bgm-home', 'btn-bgm-title'].forEach((id) => {
+      const el = $(id);
+      if (el) {
+        el.addEventListener('click', () => {
+          Audio.toggleBgm();
+          syncAudioButtons();
+        });
+      }
     });
 
     function restoreResultIfBattleEnded() {
@@ -2071,7 +2190,7 @@ window.Hakimi.App = (function () {
       else if (e.key.toLowerCase() === 'r') currentBattle.usePotion('fury');
     });
 
-    showScreen('select');
+    showScreen('title');
   }
 
   return { init };

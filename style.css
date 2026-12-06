@@ -1178,3 +1178,87 @@ html, body {
 }
 .event-outcome h3 { font-size: 16px; color: var(--gold); margin-bottom: 4px; }
 .event-outcome p { font-size: 13px; color: #ede7f5; }
+
+/* ==================== 场景零：3A 史诗开场标题封面页（Title Screen） ==================== */
+.title-screen { display: flex; align-items: center; justify-content: center; }
+.title-vignette {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 44%, rgba(10, 6, 18, 0.14) 0%, rgba(7, 4, 14, 0.62) 60%, rgba(4, 2, 10, 0.92) 100%);
+}
+.title-corner-dock {
+  position: absolute; top: 18px; right: 22px; z-index: 12;
+  display: flex; gap: 8px;
+}
+.title-centerpiece {
+  position: relative; z-index: 10;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 28px 42px; max-width: 720px;
+  animation: titleReveal 0.85s cubic-bezier(0.18, 0.9, 0.25, 1) both;
+}
+@keyframes titleReveal {
+  0% { opacity: 0; transform: translateY(18px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.title-emblem-ring {
+  width: 122px; height: 122px; border-radius: 50%; margin-bottom: 12px;
+  background: radial-gradient(circle, rgba(255, 209, 102, 0.24) 0%, rgba(16, 10, 26, 0.86) 72%);
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 38px rgba(255, 209, 102, 0.42), inset 0 0 18px rgba(255, 209, 102, 0.22);
+  display: flex; align-items: center; justify-content: center;
+}
+#title-emblem-canvas { width: 112px; height: 112px; border-radius: 50%; }
+.title-kicker {
+  font-size: 11.5px; font-weight: 800; letter-spacing: 5px; color: #e2c57a;
+  text-shadow: 0 2px 8px #000; margin-bottom: 6px;
+}
+.title-hero-logo {
+  font-size: clamp(40px, 5.6vw, 62px); font-weight: 900; letter-spacing: 14px;
+  text-indent: 14px; line-height: 1.15;
+  background: linear-gradient(180deg, #fffdf0 0%, #ffe082 42%, #d9941e 76%, #7d4e08 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 26px rgba(255, 209, 102, 0.35));
+}
+.title-ornament-rule {
+  display: flex; align-items: center; justify-content: center; width: 320px; margin: 12px 0 10px;
+  color: var(--gold); font-size: 13px; gap: 12px;
+}
+.title-ornament-rule::before, .title-ornament-rule::after {
+  content: ''; flex: 1; height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(255, 209, 102, 0.8), transparent);
+}
+.title-features-strip {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  font-size: 12px; font-weight: 700; color: #dcd2eb; letter-spacing: 1px;
+  text-shadow: 0 2px 6px #000; margin-bottom: 24px;
+}
+.title-features-strip i { color: var(--gold-mid); font-style: normal; }
+
+.title-menu-stack { display: flex; flex-direction: column; gap: 11px; width: 340px; max-width: 86vw; }
+.title-menu-btn {
+  width: 100%; padding: 13px 20px; border-radius: 11px;
+  font-family: inherit; font-size: 15px; font-weight: 900; letter-spacing: 2px;
+  cursor: pointer; color: #ece5f7;
+  background: linear-gradient(180deg, rgba(28, 21, 42, 0.92), rgba(14, 10, 22, 0.94));
+  border: 1.5px solid #594973;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72);
+  transition: transform 0.15s, border-color 0.16s, box-shadow 0.16s, filter 0.16s;
+}
+.title-menu-btn:hover {
+  transform: translateY(-2px); border-color: var(--gold); color: #fff;
+  box-shadow: 0 10px 28px rgba(255, 209, 102, 0.28);
+}
+.title-menu-btn.is-primary {
+  background: linear-gradient(180deg, #fae084 0%, #cf9220 58%, #8a5b0c 100%);
+  color: #1c1002; border: 1.5px solid #fff3cc;
+  box-shadow: 0 8px 30px rgba(255, 195, 65, 0.48);
+}
+.title-menu-btn.is-primary:hover { filter: brightness(1.08); color: #1c1002; }
+.title-menu-btn.is-continue {
+  background: linear-gradient(180deg, rgba(56, 36, 18, 0.95), rgba(26, 16, 10, 0.96));
+  border: 1.5px solid var(--gold); color: #ffe082;
+  box-shadow: 0 6px 24px rgba(255, 209, 102, 0.32);
+}
+.title-hint-line {
+  margin-top: 18px; font-size: 11.5px; color: #b9adc9; letter-spacing: 1px;
+  text-shadow: 0 2px 6px #000;
+}

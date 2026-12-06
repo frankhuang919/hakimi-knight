@@ -562,7 +562,7 @@ window.Hakimi.Loot = (function () {
     const actualR = rarityId === 'artifact' ? 'star' : rarityId;
     const rObj = RARITIES[actualR];
     const tpl = ACCESSORY_TEMPLATES[Math.floor(Math.random() * ACCESSORY_TEMPLATES.length)];
-    const mult = 0.7 + rObj.rank * 0.55 + chapterIdx * 0.25;
+    const mult = 0.52 + rObj.rank * 0.34 + chapterIdx * 0.14;
 
     const stats = {};
     Object.entries(tpl.stat).forEach(([k, v]) => {

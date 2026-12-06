@@ -4,11 +4,44 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>哈基米骑士 · 暗黑奇幻回合制远征</title>
-  <link rel="stylesheet" href="style.css?v=10.1" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
+  <!-- ==================== 场景零：3A 史诗开场标题封面页（Title Screen） ==================== -->
+  <section id="screen-title" class="game-viewport title-screen">
+    <canvas id="title-bg-canvas" class="full-canvas"></canvas>
+    <div class="title-vignette"></div>
+
+    <div class="title-corner-dock">
+      <button id="btn-bgm-title" class="game-icon-btn" title="背景音乐开关">🎵<span>音乐</span></button>
+      <button id="btn-mute-title" class="game-icon-btn" title="总音量开关">🔊<span>音效</span></button>
+    </div>
+
+    <div class="title-centerpiece">
+      <div class="title-emblem-ring">
+        <canvas id="title-emblem-canvas" width="124" height="124"></canvas>
+      </div>
+      <div class="title-kicker">DARK MEDIEVAL TURN-BASED EXPEDITION</div>
+      <h1 class="title-hero-logo">哈 基 米 骑 士</h1>
+      <div class="title-ornament-rule"><span>✦</span></div>
+      <div class="title-features-strip">
+        <span>720 独立血统进化</span><i>·</i>
+        <span>5 大灾厄与化学反制</span><i>·</i>
+        <span>复仇宿敌生态</span><i>·</i>
+        <span>自适应交响配乐</span>
+      </div>
+
+      <div class="title-menu-stack">
+        <button id="btn-title-continue" class="title-menu-btn is-continue hidden">▶ 继续上次远征</button>
+        <button id="btn-title-new" class="title-menu-btn is-primary">⚔️ 踏入圣殿 · 开启新征途</button>
+        <button id="btn-title-codex" class="title-menu-btn">📖 骑士典籍 · 进化树与神器</button>
+      </div>
+      <div class="title-hint-line">🔊 点击任意处唤醒《哈基米圣殿交响序曲》 ｜ 版本 v11.0 暗黑史诗版</div>
+    </div>
+  </section>
+
   <!-- ==================== 场景一：全屏 3A 角色选择祭坛 ==================== -->
-  <section id="screen-select" class="game-viewport">
+  <section id="screen-select" class="game-viewport hidden">
     <canvas id="select-bg-canvas" class="full-canvas"></canvas>
 
     <!-- 顶栏游戏标题与右上菜单 -->
@@ -22,6 +55,7 @@
       </div>
       <div class="hud-icon-dock">
         <button id="btn-resume" class="game-pill-btn gold hidden">▶ 继续上次远征</button>
+        <button id="btn-back-title" class="game-icon-btn" title="返回标题封面">🏛️<span>封面</span></button>
         <button id="btn-codex-home" class="game-icon-btn" title="进化树与神器图鉴">📖<span>图鉴</span></button>
         <button id="btn-bgm-home" class="game-icon-btn" title="背景音乐开关">🎵<span>音乐</span></button>
         <button id="btn-mute-home" class="game-icon-btn" title="总音量开关">🔊<span>音效</span></button>
@@ -413,16 +447,16 @@
     </div>
   </div>
 
-  <script src="js/assets_manifest.js?v=10"></script>
-  <script src="js/audio.js?v=10"></script>
-  <script src="js/data_classes.js?v=10"></script>
-  <script src="js/data_equipment.js?v=10.2"></script>
-  <script src="js/data_stages.js?v=10"></script>
-  <script src="js/data_events.js?v=10"></script>
-  <script src="js/item_icons.js?v=10"></script>
-  <script src="js/renderer_bg.js?v=10"></script>
-  <script src="js/renderer_units.js?v=10"></script>
-  <script src="js/battle.js?v=10"></script>
-  <script src="js/main.js?v=10.2"></script>
+  <script src="js/assets_manifest.js?v=11"></script>
+  <script src="js/audio.js?v=11"></script>
+  <script src="js/data_classes.js?v=11"></script>
+  <script src="js/data_equipment.js?v=11"></script>
+  <script src="js/data_stages.js?v=11"></script>
+  <script src="js/data_events.js?v=11"></script>
+  <script src="js/item_icons.js?v=11"></script>
+  <script src="js/renderer_bg.js?v=11"></script>
+  <script src="js/renderer_units.js?v=11"></script>
+  <script src="js/battle.js?v=11"></script>
+  <script src="js/main.js?v=11"></script>
 </body>
 </html>

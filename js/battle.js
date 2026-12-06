@@ -55,6 +55,7 @@ window.Hakimi.Battle = (function () {
       critReducedThisTurn: false,
       cheatDeathUsed: false,
       finalPhase2: false,
+      lastAttacker: null,
       player: {
         name: runState.currentTitle || cls.name,
         classId: cls.id,
@@ -113,7 +114,10 @@ window.Hakimi.Battle = (function () {
         hp: baseHp,
         atk: baseAtk,
         def: tpl.def,
+        armorPen: tpl.armorPen || 0,
         gold: tpl.gold,
+        baseName: tpl.name,
+        isNemesis: false,
         color: tpl.color,
         eyeColor: tpl.eyeColor || '#ff4d6d',
         style: tpl.style || chapter.key,
@@ -152,7 +156,7 @@ window.Hakimi.Battle = (function () {
         expr: 'normal',
         exprTimer: 0,
         deadAlpha: 1,
-        statuses: { vuln: 0, burn: 0, burnDmg: 0, bleed: 0, bleedDmg: 0, stun: 0, stunType: '' },
+        statuses: { vuln: 0, burn: 0, burnDmg: 0, bleed: 0, bleedDmg: 0, poison: 0, stun: 0, stunType: '' },
       };
       rollIntent(u);
       return u;
@@ -196,6 +200,23 @@ window.Hakimi.Battle = (function () {
       rollIntent(u);
       state.enemies.push(u);
     });
+
+    // 🔥 宿敌复仇系统：若本关存在曾击败你的宿敌，使其以嗜血宿敌姿态登场！
+    let activeNemesis = null;
+    if (runState.nemesis && runState.nemesis.stageNum === runState.currentStage && state.enemies.length > 0) {
+      const targetNem = state.enemies.find((e) => e.id === runState.nemesis.id) || state.enemies[0];
+      if (targetNem && !targetNem.isEgg && !targetNem.isThrall) {
+        targetNem.isNemesis = true;
+        targetNem.name = runState.nemesis.title || `宿敌·${targetNem.baseName.slice(0, 4)}`;
+        targetNem.maxHp = Math.round(targetNem.maxHp * 1.25);
+        targetNem.hp = targetNem.maxHp;
+        targetNem.atk = Math.round(targetNem.atk * 1.15);
+        targetNem.gold = Math.round(targetNem.gold * 2);
+        rollIntent(targetNem);
+        activeNemesis = targetNem;
+      }
+    }
+
     layoutEnemyPositions();
     syncVampireLiveVamp();
 
@@ -209,7 +230,28 @@ window.Hakimi.Battle = (function () {
       state.player.shield += Math.round(state.player.maxHp * initShPct);
     }
 
+    function syncMusicIntensity() {
+      if (!Audio || !Audio.setIntensity) return;
+      const p = state.player;
+      const hpRatio = p.maxHp > 0 ? p.hp / p.maxHp : 1;
+      const bossHalf = state.enemies.some((e) => e.isBoss && e.hp > 0 && e.hp / e.maxHp <= 0.5);
+      const anyBroken = state.enemies.some((e) => e.hp > 0 && e.brokenTurns > 0);
+      let lv = 1;
+      if (state.isBossStage || activeNemesis || state.turn >= 4 || hpRatio < 0.6 || p.soul >= p.maxSoul || state.erosionStacks >= 4) {
+        lv = 2;
+      }
+      if (hpRatio < 0.32 || p.overcharged || state.finalPhase2 || bossHalf || anyBroken || state.erosionStacks >= 8) {
+        lv = 3;
+      }
+      Audio.setIntensity(lv, state.erosionStacks);
+    }
+
     Audio.setScene(state.isBossStage ? 'boss' : 'battle', chapter.key);
+    syncMusicIntensity();
+    if (activeNemesis) {
+      Audio.bossRoar();
+      state.logs.unshift(`🔥 【宿敌再临】${activeNemesis.name} 嘲笑着再度现身（血+25% 攻+15%）！斩杀它必爆双倍金币 + 额外高阶神装 + 回血35%！`);
+    }
     if (state.isBossStage) {
       Audio.bossRoar();
       // BOSS 登场电影镜头特写缩放（聚焦 BOSS 1.8秒后平滑拉回全景！）
@@ -530,6 +572,7 @@ window.Hakimi.Battle = (function () {
       } else {
         spawnFloat(p.x - 18, p.y - 64, `+${amount} 战魂`, '#ffe082', 14);
       }
+      syncMusicIntensity();
       if (callbacks.onUpdate) callbacks.onUpdate(state);
     }
 
@@ -545,6 +588,7 @@ window.Hakimi.Battle = (function () {
       } else {
         Audio.click();
       }
+      syncMusicIntensity();
       if (callbacks.onUpdate) callbacks.onUpdate(state);
       return p.overcharged;
     }
@@ -636,6 +680,17 @@ window.Hakimi.Battle = (function () {
 
       const drops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss, state.dropBuff);
       if (state.dropBuff) state.dropBuff.extraGoldItem = false;
+
+      // 🔥 斩杀宿敌终极复仇赏金：清除宿敌印记 + 立即回血 35% + 必爆额外 1 件高阶装备！
+      if (enemy.isNemesis) {
+        runState.nemesis = null;
+        healPlayer(Math.round(state.player.maxHp * 0.35));
+        const nemDrop = Loot.rollGuaranteedHighItem(chapterIdx, Math.min(5, chapterIdx + 3), 2.5);
+        if (nemDrop) drops.push(nemDrop);
+        showBanner(`🔥 复仇雪耻！斩杀【${enemy.name}】· 回血35% + 必爆高阶装备！`, '#ffd166', true, false);
+        addLog(`🔥 【宿敌复仇达成】你亲手斩杀了【${enemy.name}】！恢复 35% 生命，缴获双倍金币并额外爆出高阶战利品！`);
+      }
+
       drops.forEach((d) => {
         state.stageDrops.push(d);
         spawnLootBeam(enemy.x, enemy.y, d.rarity);
@@ -770,7 +825,26 @@ window.Hakimi.Battle = (function () {
       }
 
       if (enemy.hp <= 0) {
+        // 💥 章节化学反制 #1：暴击或控制技击碎虫卵 → 触发【碎卵酸爆】连锁溅射全场真伤 + 破韧！
+        const eggShatter = enemy.isEgg && (isCrit || opts.hasStun);
         handleEnemyDeathCheck(enemy);
+        if (eggShatter) {
+          const splash = Math.max(18, Math.round(enemy.maxHp * 0.45));
+          const others = aliveEnemies().filter((u) => u !== enemy && u.hp > 0);
+          if (others.length > 0) {
+            spawnBurst(enemy.x, enemy.y, '#9ef01a', 26, 'ring');
+            showBanner(`💥 碎卵酸爆！连锁溅射全敌 ${splash} 真伤 + 破韧！`, '#ccff33', false, false);
+            addLog(`💥 【碎卵酸爆】暴击/控制拍碎【${enemy.name}】引爆酸囊，溅射其余敌人 ${splash} 真伤并削减 1 点韧性！`);
+            others.forEach((other) => {
+              other.hp = Math.max(0, other.hp - splash);
+              other.hitFlash = 0.24;
+              spawnBeam(enemy.x, enemy.y, other.x, other.y, '#9ef01a', 4);
+              spawnFloat(other.x, other.y - 46, `💥酸爆 -${splash}`, '#ccff33', 20);
+              if (other.hp <= 0) handleEnemyDeathCheck(other);
+              else if (other.brokenTurns <= 0 && other.maxStagger > 0) chipEnemyStagger(other, 1);
+            });
+          }
+        }
       } else if (opts.poiseDmg && enemy.brokenTurns <= 0 && enemy.maxStagger > 0) {
         chipEnemyStagger(enemy, opts.poiseDmg);
       }
@@ -799,6 +873,7 @@ window.Hakimi.Battle = (function () {
         spawnFloat(enemy.x, enemy.y - 76, '⚡ BREAK 破防!', '#ffd166', 26);
         addLog(`⚡ 【BREAK 破防】击碎 ${enemy.name} 韧性！成功打断其蓄力技能并陷入 1 回合 50% 易伤！`);
         gainSoul(2);
+        syncMusicIntensity();
       }
     }
 
@@ -873,11 +948,20 @@ window.Hakimi.Battle = (function () {
       if (actionType === 'basic') {
         const b = p.basic;
         const useOC = !!p.overcharged;
+        let abyssBonus = 0;
         if (useOC) {
           p.soul = 0;
           p.overcharged = false;
           state.screenDim = 0.85;
-          showBanner(`🔥 战魂超载 · ${b.name} 觉醒斩！`, '#ff9e00', true, false);
+          if (state.erosionStacks >= 8) {
+            abyssBonus = state.erosionStacks * 0.08;
+            state.erosionStacks = Math.max(0, state.erosionStacks - 2);
+            spawnBurst(p.x, p.y, '#c77dff', 26, 'ring');
+            showBanner(`👁️ 深渊禁咒逆转！超载增伤 +${Math.round(abyssBonus * 100)}% · 侵蚀 -2！`, '#e0aaff', true, false);
+            addLog(`👁️ 【深渊禁咒逆转】高侵蚀下引爆战魂超载：额外增伤 +${Math.round(abyssBonus * 100)}%，并强行净化 2 层深渊侵蚀！`);
+          } else {
+            showBanner(`🔥 战魂超载 · ${b.name} 觉醒斩！`, '#ff9e00', true, false);
+          }
           Audio.overchargeCast();
         }
         setExpr(p, 'attack', 0.75);
@@ -896,7 +980,7 @@ window.Hakimi.Battle = (function () {
           state.shake = Math.max(state.shake, 1.5);
         }
         const dmg = dealPlayerDamage(primaryTarget, {
-          mult: b.mult * (useOC ? 1.45 : 1),
+          mult: b.mult * ((useOC ? 1.45 : 1) + abyssBonus),
           armorPen: (b.armorPen || 0) + (useOC ? 0.2 : 0),
           defToDmg: b.defToDmg || 0,
           bonusCrit: b.bonusCrit || 0,
@@ -934,9 +1018,16 @@ window.Hakimi.Battle = (function () {
         const sk = isGear ? p.gearActiveSkills[skillIdx] : p.skills[skillIdx];
         const eff = sk.effect;
         const useOC = !!p.overcharged;
+        let abyssBonus = 0;
         if (useOC) {
           p.soul = 0;
           p.overcharged = false;
+          if (state.erosionStacks >= 8) {
+            abyssBonus = state.erosionStacks * 0.08;
+            state.erosionStacks = Math.max(0, state.erosionStacks - 2);
+            spawnBurst(p.x, p.y, '#c77dff', 26, 'ring');
+            addLog(`👁️ 【深渊禁咒逆转】高侵蚀引爆超载技能：额外增伤 +${Math.round(abyssBonus * 100)}%，强行净化 2 层深渊侵蚀！`);
+          }
         }
         const baseCd = Math.max(1, sk.cd - (ps.cdReduce || 0));
         if (isGear) p.gearCooldowns[skillIdx] = baseCd;
@@ -949,8 +1040,10 @@ window.Hakimi.Battle = (function () {
         p.lungeTarget = -18;
         p.weaponSwingTarget = -0.75;
         showBanner(
-          useOC ? `🔥 战魂超载 · ${sk.name} 觉醒爆发！` : `${sk.icon || '✨'} ${sk.name}！`,
-          useOC || (isGear && sk.isArtifact) ? '#ff9e00' : p.eyeColor,
+          abyssBonus > 0
+            ? `👁️ 深渊逆转超载 · ${sk.name}（+${Math.round(abyssBonus * 100)}% · 侵蚀-2）！`
+            : useOC ? `🔥 战魂超载 · ${sk.name} 觉醒爆发！` : `${sk.icon || '✨'} ${sk.name}！`,
+          abyssBonus > 0 ? '#e0aaff' : useOC || (isGear && sk.isArtifact) ? '#ff9e00' : p.eyeColor,
           useOC || (isGear && sk.isArtifact),
           false
         );
@@ -1021,7 +1114,7 @@ window.Hakimi.Battle = (function () {
           let totalDmg = 0;
 
           for (let h = 0; h < hits; h++) {
-            const perHit = ((eff.dmgMult + (eff.minionScaleAll ? state.minions.length * eff.minionScaleAll : 0)) / hits) * (useOC ? 1.45 : 1);
+            const perHit = ((eff.dmgMult + (eff.minionScaleAll ? state.minions.length * eff.minionScaleAll : 0)) / hits) * ((useOC ? 1.45 : 1) + abyssBonus);
             for (const tEnemy of targets) {
               if (tEnemy.hp <= 0) continue;
               let extra = 0;
@@ -1035,6 +1128,7 @@ window.Hakimi.Battle = (function () {
                 armorPen: (eff.armorPen || 0) + (useOC ? 0.15 : 0),
                 ignoreShield: !!eff.ignoreShield,
                 forceCrit: !!eff.forceCrit || useOC,
+                hasStun: !!eff.stunChance,
                 executePct: eff.executePct || 0,
                 executeBonus: eff.executeBonus || 0,
                 lifesteal: (eff.lifesteal || 0) + (useOC ? 0.12 : 0),
@@ -1116,12 +1210,14 @@ window.Hakimi.Battle = (function () {
     // ---- 触发深渊侵蚀（第3/5章核心硬核机制：回血 + 成比例递增侵蚀伤 + 封技 + 15层无视复活必死！） ----
     function triggerAbyssErosion(enemy) {
       const p = state.player;
+      state.lastAttacker = enemy;
       const healPct = enemy.traits.abyssHealPct || 0.08;
       const healVal = Math.max(10, Math.round(enemy.maxHp * healPct));
       enemy.hp = Math.min(enemy.maxHp, enemy.hp + healVal);
 
       const addStacks = enemy.traits.abyssStacks || 1;
       state.erosionStacks = Math.min(15, state.erosionStacks + addStacks);
+      syncMusicIntensity();
 
       // 侵蚀伤害严格与敌人回血量成正比，且随侵蚀层数线性累加！
       const ratio = enemy.traits.abyssRatio || 0.44;
@@ -1386,12 +1482,14 @@ window.Hakimi.Battle = (function () {
       }
 
       state.phase = 'player';
+      syncMusicIntensity();
       if (callbacks.onUpdate) callbacks.onUpdate(state);
     }
 
     async function performEnemyAttack(e, baseVal, kind, sk) {
       const p = state.player;
       const ps = p.passive;
+      state.lastAttacker = e;
       // 敌方命名技能均展示醒目招式名横幅 + 蓄力光环 + 专属全屏级技能特效！
       e.castCharge = 1.0;
       e.lungeTarget = 18;
@@ -1452,7 +1550,8 @@ window.Hakimi.Battle = (function () {
       if (didGuard) {
         dmg *= 0.45; // 🛡️ 精准架势减伤 55%（同时暴降血族吸血量！）
       }
-      dmg = Math.max(3, Math.round(dmg - p.def * 0.72));
+      const enemyPen = e.armorPen || 0;
+      dmg = Math.max(3, Math.round(dmg - p.def * (1 - enemyPen) * 0.72));
 
       let remain = dmg;
       if (p.shield > 0) {
@@ -1487,14 +1586,28 @@ window.Hakimi.Battle = (function () {
       }
 
       // 第四/五章血族核心机制：全部攻击按造成伤害比例吸血，且每存活 1 名眷族额外 +20% 吸血！
-      if (e.traits && e.traits.vampire && !e.isThrall && dmg > 0) {
+      // 🧪 章节化学反制 #2：血族身负【灼烧/流血/中毒】时强行吸血 → 触发【蚀血反噬】回血暴降 65% 并反遭 110% 真伤反噬！
+      if (e.traits && e.traits.vampire && !e.isThrall && dmg > 0 && e.hp > 0) {
         const thrallCnt = syncVampireLiveVamp();
         const vampRatio = e._liveVampRatio || e.traits.vampRatio || 0.6;
-        const vampHeal = Math.max(4, Math.round(dmg * vampRatio));
-        e.hp = Math.min(e.maxHp, e.hp + vampHeal);
-        spawnBeam(p.x, p.y, e.x, e.y, '#ff0054', 4.5);
-        spawnFloat(e.x, e.y - 46, `🩸吸血 +${vampHeal} (${Math.round(vampRatio * 100)}%)`, '#ff4d6d', 18);
-        addLog(`🩸 ${e.name} 发动血族吸血${thrallCnt > 0 ? `（${thrallCnt}名眷族增幅至 ${Math.round(vampRatio * 100)}%）` : ''}，回复 ${vampHeal} 点生命！`);
+        const rawVampHeal = Math.max(4, Math.round(dmg * vampRatio));
+        const tainted = (e.statuses.burn > 0) || (e.statuses.poison > 0) || (e.statuses.bleed > 0);
+        if (tainted) {
+          const reducedHeal = Math.max(1, Math.round(rawVampHeal * 0.35));
+          const backlash = Math.max(10, Math.round(rawVampHeal * 1.1));
+          e.hp = Math.max(0, Math.min(e.maxHp, e.hp + reducedHeal) - backlash);
+          e.hitFlash = 0.25;
+          spawnBurst(e.x, e.y, '#9ef01a', 18, 'ring');
+          spawnFloat(e.x, e.y - 52, `🧪蚀血反噬 -${backlash}!`, '#9ef01a', 22);
+          showBanner(`🧪 蚀血反噬！${e.name} 带伤强吸反遭 ${backlash} 点真伤！`, '#9ef01a', false, false);
+          addLog(`🧪 【蚀血反噬】${e.name} 身负灼烧/流血/中毒却强行吸血！回血暴降 65%（仅+${reducedHeal}），反遭 ${backlash} 点暗黑真伤反噬！`);
+          if (e.hp <= 0) handleEnemyDeathCheck(e);
+        } else {
+          e.hp = Math.min(e.maxHp, e.hp + rawVampHeal);
+          spawnBeam(p.x, p.y, e.x, e.y, '#ff0054', 4.5);
+          spawnFloat(e.x, e.y - 46, `🩸吸血 +${rawVampHeal} (${Math.round(vampRatio * 100)}%)`, '#ff4d6d', 18);
+          addLog(`🩸 ${e.name} 发动血族吸血${thrallCnt > 0 ? `（${thrallCnt}名眷族增幅至 ${Math.round(vampRatio * 100)}%）` : ''}，回复 ${rawVampHeal} 点生命！`);
+        }
       }
 
       // 第四/五章魔族核心机制：技能/攻击附带随机异常（冰冻/燃烧/诅咒/中毒）！
@@ -1658,6 +1771,27 @@ window.Hakimi.Battle = (function () {
       state.phase = 'lost';
       setExpr(state.player, 'dead', 10);
       Audio.defeat();
+
+      // 🔥 宿敌晋升：记录击败你的强敌，下次挑战本关它将以【宿敌】姿态嚣张登场！
+      const killer = (state.lastAttacker && !state.lastAttacker.isEgg && !state.lastAttacker.isThrall)
+        ? state.lastAttacker
+        : aliveEnemies().find((u) => !u.isEgg && !u.isThrall) || state.enemies[0];
+      if (killer && !killer.isEgg && !killer.isThrall) {
+        const baseName = killer.baseName || killer.name.replace(/^宿敌·/, '');
+        const shortName = baseName.slice(0, 4);
+        const prevKills = (runState.nemesis && runState.nemesis.stageNum === runState.currentStage && runState.nemesis.id === killer.id)
+          ? (runState.nemesis.kills || 1) + 1
+          : 1;
+        runState.nemesis = {
+          id: killer.id,
+          baseName,
+          title: `宿敌·${shortName}`,
+          stageNum: runState.currentStage,
+          kills: prevKills,
+        };
+        addLog(`🔥 【宿敌晋升】击倒你的【${baseName}】已晋升为【${runState.nemesis.title}】！再战斩杀它可爆双倍金币与高阶神装！`);
+      }
+
       addLog('💀 骑士力竭倒下……金币、装备与全部无上限饰品完整保留，随时重战！');
       if (callbacks.onUpdate) callbacks.onUpdate(state);
       setTimeout(() => {

@@ -1564,6 +1564,7 @@ window.Hakimi.Renderer = (function () {
     // 特性/异常徽章
     const badges = [];
     if (!isPlayer && unit.traits) {
+      if (unit.isNemesis) badges.push({ text: '🔥宿敌', bg: '#d00000' });
       if (unit.isEgg) badges.push({ text: `🥚${unit.hatchTurns || 1}回合${unit.eggStack > 1 ? `×${unit.eggStack}` : ''}`, bg: unit.isBossEgg ? '#7209b7' : '#386641' });
       if (unit.isThrall) badges.push({ text: '🛡️代伤', bg: '#9d0208' });
       if (unit.traits.ghost) badges.push({ text: `👻${unit.revivesUsed || 0}/3`, bg: '#1d4e89' });
@@ -1821,7 +1822,8 @@ window.Hakimi.Renderer = (function () {
         hitFlash: e.hitFlash || 0,
         style: e.style || 'demon',
         eggStack: e.eggStack || 1,
-        isBoss: !!e.isBoss,
+        isBoss: !!e.isBoss || !!e.isNemesis,
+        setAura: e.isNemesis ? '#ff0054' : null,
         shield: e.shield || 0,
         chapterKey: state.chapterKey,
         isSelected: idx === state.selectedEnemy && e.hp > 0,
