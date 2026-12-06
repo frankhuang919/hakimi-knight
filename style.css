@@ -226,10 +226,10 @@ html, body {
 .dossier-name { font-size: 26px; font-weight: 900; color: var(--gold); letter-spacing: 2px; }
 .dossier-role { font-size: 12.5px; color: var(--cyan); font-weight: 700; }
 .dossier-desc { font-size: 13px; color: var(--text-sub); line-height: 1.5; }
-.dossier-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.dossier-stats { display: flex; flex-wrap: nowrap; gap: 5px; overflow-x: auto; }
 .dossier-stats span {
   background: rgba(255, 255, 255, 0.06); border: 1px solid #3c334a;
-  padding: 4px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 800;
+  padding: 4px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 800; white-space: nowrap;
 }
 .dossier-passive {
   background: rgba(201, 151, 56, 0.12); border-left: 3px solid var(--gold);
@@ -239,6 +239,9 @@ html, body {
 .d-skill-row {
   background: rgba(255, 255, 255, 0.04); border: 1px solid #382f47;
   padding: 6px 10px; border-radius: 7px; font-size: 12px; line-height: 1.4;
+}
+.d-skill-row.d-basic-row {
+  background: rgba(114, 239, 221, 0.06); border-color: rgba(114, 239, 221, 0.3);
 }
 .d-skill-row b { color: var(--gold); }
 
@@ -1261,4 +1264,154 @@ html, body {
 .title-hint-line {
   margin-top: 18px; font-size: 11.5px; color: #b9adc9; letter-spacing: 1px;
   text-shadow: 0 2px 6px #000;
+}
+
+/* ===== v12.0 体验细节：常驻章节机制条、技能下级预览、缺材料标红与空槽引导 ===== */
+.stage-rule-pill {
+  margin-top: 5px; padding: 2px 10px; border-radius: 99px;
+  font-size: 10.5px; font-weight: 800; color: #ffe5a3;
+  background: rgba(255, 209, 102, 0.11); border: 1px solid rgba(255, 209, 102, 0.35);
+  pointer-events: auto; cursor: help; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+.stage-rule-pill:hover { border-color: var(--gold); background: rgba(255, 209, 102, 0.22); }
+.sk-next-preview {
+  font-size: 11.5px; line-height: 1.45; color: #95f2d8;
+  background: rgba(72, 202, 228, 0.1); border: 1px dashed rgba(114, 239, 221, 0.4);
+  border-radius: 7px; padding: 6px 8px;
+}
+.sk-next-preview b { color: var(--gold); }
+.cost-lack { color: #ff5d73 !important; font-weight: 900; text-decoration: underline dotted; }
+.enh-empty-hint { font-size: 11px; color: var(--gold); opacity: 0.85; margin-top: 4px; }
+.enh-card.empty:hover { border-color: var(--gold-mid); background: rgba(42, 32, 58, 0.6); }
+.bag-tile .bt-r { top: 4px; left: 5px; }
+
+/* ==================== v12.0 全端自适应（平板 ≤ 1024px & 手机竖屏 ≤ 640px） ==================== */
+@media (max-width: 1024px) {
+  .hud-top-right .game-icon-btn { width: 38px; height: 38px; font-size: 15px; }
+  .hud-top-right .game-icon-btn span { display: none; }
+  .hud-top-center { top: 64px; left: 50%; width: 380px; max-width: 72vw; }
+  .hud-hero-frame { top: 10px; left: 10px; }
+  .hud-top-right { top: 10px; right: 10px; }
+  .floating-log { top: 154px; width: 280px; }
+  .select-topbar { padding: 12px 16px 6px; }
+  .dossier-stats { flex-wrap: wrap; overflow-x: visible; }
+  .game-pill-btn { white-space: nowrap; font-size: 12px; padding: 8px 13px; }
+  .btn-start-game { font-size: 15px; letter-spacing: 2px; white-space: nowrap; }
+}
+
+@media (max-width: 640px) {
+  /* 1. 首页封面手机完美居中零断字 */
+  .title-screen { padding-bottom: 24px; }
+  .title-corner-dock { top: 10px; right: 10px; gap: 6px; }
+  .title-corner-dock .game-icon-btn { width: 38px; height: 38px; font-size: 15px; }
+  .title-corner-dock .game-icon-btn span { display: none; }
+  .title-centerpiece { padding: 12px 16px 6px; width: 100%; }
+  .title-emblem-ring { width: 74px; height: 74px; margin-bottom: 8px; }
+  #title-emblem-canvas { width: 66px; height: 66px; }
+  .title-kicker { font-size: 9.5px; letter-spacing: 2.5px; }
+  .title-hero-logo {
+    font-size: clamp(30px, 9.2vw, 42px); letter-spacing: 6px; text-indent: 6px; white-space: nowrap;
+  }
+  .title-ornament-rule { width: 220px; margin: 8px 0 6px; }
+  .title-features-strip { font-size: 10.5px; gap: 4px 6px; margin-bottom: 16px; padding: 0 8px; }
+  .title-menu-stack { width: min(320px, 90vw); gap: 9px; }
+  .title-menu-btn { padding: 11px 12px; font-size: 13px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title-hint-line { font-size: 10px; margin-top: 12px; }
+
+  /* 2. 选人祭坛手机竖屏流畅单列可滚动排版 */
+  #screen-select { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  .select-topbar { flex-wrap: wrap; gap: 8px; padding: 10px 12px 6px; }
+  .logo-crest { width: 36px; height: 36px; font-size: 18px; }
+  .game-title { font-size: 19px; letter-spacing: 4px; white-space: nowrap; }
+  .game-tagline { display: none; }
+  .select-topbar .game-icon-btn { width: 36px; height: 36px; font-size: 14px; }
+  .select-topbar .game-icon-btn span { display: none; }
+  .select-stage {
+    display: flex !important; flex-direction: column !important; align-items: center !important;
+    gap: 10px !important; padding: 4px 12px 12px !important; height: auto !important;
+  }
+  .hero-pedestal-zone { margin: 0 !important; }
+  #hero-showcase-canvas { width: 152px !important; height: 152px !important; }
+  .pedestal-halo { width: 160px !important; height: 160px !important; }
+  .pedestal-stone { width: 150px; height: 18px; margin-top: -22px; }
+  .showcase-caption { font-size: 11.5px; padding: 3px 12px; margin-top: 8px; }
+  .hero-dossier {
+    width: 100% !important; max-width: 100% !important; max-height: none !important;
+    overflow: visible !important; padding: 12px !important; gap: 7px;
+  }
+  .dossier-name { font-size: 20px; }
+  .dossier-stats { flex-wrap: wrap; gap: 4px; }
+  .dossier-stats span { font-size: 11px; padding: 3px 6px; }
+  .btn-start-game { font-size: 14px; letter-spacing: 1px; padding: 11px 12px; width: 100%; }
+  .class-dock {
+    position: relative !important; bottom: auto !important; left: auto !important; transform: none !important;
+    display: grid !important; grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important; width: calc(100% - 24px) !important; margin: 2px auto 16px !important;
+    padding: 8px !important;
+  }
+  .dock-medallion { width: 100% !important; padding: 4px 2px 5px; }
+  .dock-medallion canvas { width: 42px; height: 42px; }
+  .dock-medallion span { font-size: 11px; }
+
+  /* 3. 战斗界面手机端零重叠 HUD + 双行全收束热键台 */
+  .hud-hero-frame {
+    top: 6px; left: 6px; padding: 4px 8px 4px 4px; gap: 6px; max-width: 56vw;
+    border-radius: 26px 10px 10px 26px;
+  }
+  .hero-portrait-ring { width: 38px; height: 38px; }
+  #hud-avatar-canvas { width: 34px; height: 34px; }
+  .tier-orb { font-size: 8.5px; padding: 0 4px; }
+  .hero-title-txt { font-size: 12px; }
+  .gold-counter { font-size: 10.5px; padding: 1px 6px; }
+  .hero-stats-line { font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+  .hero-xp-track { width: 70px; }
+  .hero-passive-mini { display: none; }
+
+  .hud-top-right {
+    top: 6px; right: 6px; max-width: 41vw;
+    flex-wrap: wrap; justify-content: flex-end; gap: 4px;
+  }
+  .hud-top-right .game-icon-btn { width: 32px; height: 32px; font-size: 13px; border-radius: 7px; }
+  .hud-top-right .game-icon-btn span { display: none; }
+
+  .hud-top-center {
+    top: 82px; left: 50%; transform: translateX(-50%);
+    width: 94vw; max-width: 94vw; gap: 4px;
+  }
+  .stage-crest { padding: 4px 10px; width: 100%; }
+  .crest-chapter { font-size: 10px; }
+  .crest-stage { font-size: 12.5px; }
+  .stage-rule-pill { font-size: 9.5px; padding: 1px 8px; }
+
+  .floating-log { top: 158px; left: 6px; width: 64vw; max-height: 50px; }
+  .log-line { font-size: 9.5px; padding: 2px 6px; }
+
+  .hud-bottom-dock { bottom: 6px; width: 96vw; gap: 4px; }
+  .rpg-tooltip { width: 90vw; max-width: 340px; }
+  .soul-gauge-bar { padding: 3px 8px; gap: 6px; max-width: 100%; }
+  .sg-label { font-size: 10px; }
+  .soul-pip { width: 14px; height: 7px; }
+  .overcharge-btn { font-size: 10.5px; padding: 3px 8px; }
+  .hotbar-shell {
+    width: 100%; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 6px 6px; border-radius: 11px;
+  }
+  .hotbar-skills, .hotbar-gear-skills, .hotbar-potions { gap: 4px; flex-wrap: wrap; justify-content: center; }
+  .hotbar-divider { display: none; }
+  .slot-btn, .slot-btn.guard-slot, .slot-btn.gear-slot { width: 58px; height: 54px; border-radius: 8px; }
+  .slot-icon { font-size: 19px; }
+  .slot-name { font-size: 9px; max-width: 52px; }
+  .slot-key, .slot-lv { font-size: 8px; padding: 0 3px; }
+  .flask-btn { width: 38px; height: 38px; font-size: 16px; }
+  .hotbar-hint { font-size: 9px; padding: 2px 8px; text-align: center; max-width: 100%; }
+
+  /* 4. 全弹窗手机单列适配 */
+  .modal { padding: 8px; }
+  .modal-card { padding: 12px; max-height: 92vh; }
+  .modal-head { flex-wrap: wrap; gap: 6px; }
+  .modal-head h2 { font-size: 14.5px; }
+  .modal-head-right { flex-wrap: wrap; }
+  .equip-aaa-layout, .shop-aaa-layout, .victory-aaa-grid, .reforge-layout,
+  .skills-upgrade-grid, .ascend-grid, .tree-branch-grid, .artifact-hall-grid, .enhance-grid {
+    grid-template-columns: 1fr !important;
+  }
 }

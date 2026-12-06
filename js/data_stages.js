@@ -33,8 +33,8 @@ window.Hakimi.CHAPTERS = [
     id: 2,
     key: 'ghost',
     name: '第二章 · 鬼魂降临',
-    subtitle: '亡灵不死 · 敌人死亡有概率复活（单怪最多复活3次）',
-    mechanicHint: '👻 亡灵复活：鬼魂战死后有概率当场复活重战，每个敌人最多复活 3 次！',
+    subtitle: '亡灵复活 · 最多复活3次 · 破防/超载斩杀直接超度封印！',
+    mechanicHint: '👻 亡灵复活与超度：鬼魂战死有概率当场复活（单怪最多 3 次）；处于【BREAK 破防】或【🔥战魂超载】状态下斩杀可直接触发【✨圣光超度】封印复活！',
     groups: [
       {
         name: '第 3 组 · 迷雾坟场',
@@ -218,53 +218,53 @@ window.Hakimi.ENEMIES = {
     intents: ['hatch', 'heavy', 'shield', 'poison'],
   },
 
-  // ===== 第二章：鬼魂降临（高复活率，最多复活 3 次！）=====
+  // ===== 第二章：鬼魂降临（高复活率最多3次；破防/超载击杀可直接超度封印复活！）=====
   ghost_wisp: {
     name: '游荡冤魂球', hp: 290, atk: 45, def: 11, gold: 64,
     color: '#2a6f97', eyeColor: '#72efdd', style: 'ghost', helmet: 'spirithelm', weapon: 'soulflame', size: 0.96,
-    traits: { ghost: true, reviveChance: 0.62, maxRevives: 3, reviveHpPct: 0.45 },
+    traits: { ghost: true, reviveChance: 0.52, maxRevives: 3, reviveHpPct: 0.42 },
     intents: ['vuln', 'heavy', 'attack'],
   },
   ghost_knight: {
     name: '断头骑士魂', hp: 360, atk: 52, def: 18, gold: 74,
     color: '#1d4e89', eyeColor: '#90e0ef', style: 'ghost', helmet: 'spirithelm', weapon: 'ghostblade', size: 1.08,
-    traits: { ghost: true, reviveChance: 0.65, maxRevives: 3, reviveHpPct: 0.48 },
+    traits: { ghost: true, reviveChance: 0.55, maxRevives: 3, reviveHpPct: 0.44 },
     intents: ['shield', 'heavy', 'attack'],
   },
   ghost_banshee: {
     name: '哭嚎女妖球', hp: 325, atk: 58, def: 13, gold: 78,
     color: '#4361ee', eyeColor: '#e0fbfc', style: 'ghost', helmet: 'spiritcrown', weapon: 'soulflame', size: 1.0,
-    traits: { ghost: true, reviveChance: 0.68, maxRevives: 3, reviveHpPct: 0.45 },
+    traits: { ghost: true, reviveChance: 0.56, maxRevives: 3, reviveHpPct: 0.42 },
     intents: ['vuln', 'heavy', 'heavy'],
   },
   ghost_priest: {
     name: '魂火祭司球', hp: 380, atk: 56, def: 16, gold: 86,
     color: '#3a0ca3', eyeColor: '#72efdd', style: 'ghost', helmet: 'spiritcrown', weapon: 'staff', size: 1.04,
-    traits: { ghost: true, reviveChance: 0.68, maxRevives: 3, reviveHpPct: 0.48 },
+    traits: { ghost: true, reviveChance: 0.56, maxRevives: 3, reviveHpPct: 0.44 },
     intents: ['heal', 'vuln', 'heavy'],
   },
   ghost_reaper: {
     name: '噬魂死神球', hp: 410, atk: 65, def: 17, gold: 94,
     color: '#1b263b', eyeColor: '#00f5d4', style: 'ghost', helmet: 'spirithelm', weapon: 'scythe', size: 1.12,
-    traits: { ghost: true, reviveChance: 0.72, maxRevives: 3, reviveHpPct: 0.48 },
+    traits: { ghost: true, reviveChance: 0.6, maxRevives: 3, reviveHpPct: 0.44 },
     intents: ['bleed', 'heavy', 'heavy'],
   },
   ghost_general: {
     name: '古墓大将魂', hp: 485, atk: 68, def: 23, gold: 105,
     color: '#0d3b66', eyeColor: '#caf0f8', style: 'ghost', helmet: 'spiritcrown', weapon: 'ghostblade', size: 1.16,
-    traits: { ghost: true, reviveChance: 0.72, maxRevives: 3, reviveHpPct: 0.5 },
+    traits: { ghost: true, reviveChance: 0.6, maxRevives: 3, reviveHpPct: 0.45 },
     intents: ['shield', 'heavy', 'vuln'],
   },
   boss_grave_lord: {
     name: '守墓幽冥领主', hp: 840, atk: 72, def: 22, gold: 240, isBoss: true,
     color: '#14213d', eyeColor: '#72efdd', style: 'ghost', helmet: 'spiritcrown', weapon: 'scythe', size: 1.42,
-    traits: { ghost: true, reviveChance: 0.78, maxRevives: 3, reviveHpPct: 0.46 },
+    traits: { ghost: true, reviveChance: 0.64, maxRevives: 3, reviveHpPct: 0.42 },
     intents: ['vuln', 'heavy', 'shield', 'heavy'],
   },
   boss_phantom_duke: {
     name: '永夜冥皇·幽灵大公', hp: 1240, atk: 86, def: 28, gold: 360, isBoss: true,
     color: '#0b132b', eyeColor: '#00f5d4', style: 'ghost', helmet: 'spiritcrown', weapon: 'ghostblade', size: 1.54,
-    traits: { ghost: true, reviveChance: 0.84, maxRevives: 3, reviveHpPct: 0.48 },
+    traits: { ghost: true, reviveChance: 0.68, maxRevives: 3, reviveHpPct: 0.42 },
     intents: ['shield', 'heavy', 'vuln', 'heavy'],
   },
 
@@ -577,10 +577,11 @@ window.Hakimi.BOSS_QUOTES = {
   boss_final_emperor: '“虫巢、幽冥、深渊、血月皆为吾冠！跪伏于哈基米暗影皇座前吧！”',
 };
 
-// 炼金药水（严格遵守：无净化圣水！仅保留 4 款经典战斗药水，使用不占回合）
+// 炼金药水（严格遵守：无净化圣水！5 款经典战斗药水，使用不占回合）
 window.Hakimi.POTIONS = {
   heal: { id: 'heal', name: '生命药水', icon: '🧪', cost: 35, maxCarry: 5, desc: '立即回复 48% 最大生命（不消耗回合）。' },
   shield: { id: 'shield', name: '铁壁合剂', icon: '🛡️', cost: 40, maxCarry: 5, desc: '立即获得 42% 最大生命护盾（不消耗回合）。' },
   haste: { id: 'haste', name: '迅捷沙漏', icon: '⏳', cost: 50, maxCarry: 3, desc: '全部主动技能冷却立即 -2 回合（不消耗回合）。' },
   fury: { id: 'fury', name: '狂战药剂', icon: '🔥', cost: 50, maxCarry: 3, desc: '本回合所有伤害 +70% 且必定暴击（不消耗回合）。' },
+  venom: { id: 'venom', name: '蚀血毒油', icon: '☠️', cost: 40, maxCarry: 3, desc: '给全场敌人挂 3 回合【中毒】，专破血族吸血触发【🧪蚀血反噬】！（不占回合）' },
 };

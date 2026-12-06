@@ -283,9 +283,18 @@ window.Hakimi.Battle = (function () {
     }
 
     function spawnFloat(x, y, text, color, size) {
+      // 智能纵轴防重叠队列：若同区域刚生成过飘字，自动向上错开 24px，杜绝暴击/破防/掉宝叠成一团！
+      let fy = y;
+      for (let step = 0; step < 5; step++) {
+        const clash = state.floats.some(
+          (f) => f.life > f.maxLife * 0.52 && Math.abs(f.x - x) < 78 && Math.abs(f.y - fy) < 23
+        );
+        if (!clash) break;
+        fy -= 24;
+      }
       state.floats.push({
-        x: x + (Math.random() - 0.5) * 28,
-        y,
+        x: x + (Math.random() - 0.5) * 18,
+        y: Math.max(48, fy),
         vy: -34,
         text,
         color,
@@ -640,13 +649,19 @@ window.Hakimi.Battle = (function () {
       }
     }
 
-    // 处理敌人阵亡（检测第二/五章鬼魂概率复活最多 3 次；彻底死亡则爆装备+金币！）
-    function handleEnemyDeathCheck(enemy) {
+    // 处理敌人阵亡（检测第二/五章鬼魂概率复活最多 3 次；破防/超载击杀直接【✨圣光超度】封印复活！）
+    function handleEnemyDeathCheck(enemy, killMeta) {
       if (!enemy || enemy.hp > 0 || enemy.lootDropped) return;
 
-      // 第二章/第五章特性：鬼魂死亡概率复活，单怪最多复活 3 次！
+      // 第二章/第五章特性：鬼魂死亡概率复活，单怪最多复活 3 次；处于 BREAK 破防或战魂超载击杀直接超度！
       if (enemy.traits && enemy.traits.ghost && enemy.revivesUsed < (enemy.traits.maxRevives || 3)) {
-        if (Math.random() < (enemy.traits.reviveChance || 0.52)) {
+        const exorcised = (enemy.brokenTurns > 0) || (killMeta && killMeta.usedOvercharge);
+        if (exorcised) {
+          spawnBurst(enemy.x, enemy.y, '#ffd166', 24, 'ring');
+          spawnFloat(enemy.x, enemy.y - 62, '✨ 圣光超度·封印复活!', '#ffd166', 21);
+          showBanner(`✨ 圣光超度！【${enemy.name}】在破防/超载下被彻底净化，无法复活！`, '#ffd166', false, false);
+          addLog(`✨ 【圣光超度】在 BREAK 破防 / 战魂超载状态下斩杀【${enemy.name}】，彻底封印其亡灵复活！`);
+        } else if (Math.random() < (enemy.traits.reviveChance || 0.52)) {
           enemy.revivesUsed++;
           enemy.hp = Math.max(12, Math.round(enemy.maxHp * (enemy.traits.reviveHpPct || 0.42)));
           enemy.deadAlpha = 1;
@@ -655,7 +670,7 @@ window.Hakimi.Battle = (function () {
           spawnBurst(enemy.x, enemy.y, '#72efdd', 22, 'ring');
           spawnLootBeam(enemy.x, enemy.y, 'diamond');
           spawnFloat(enemy.x, enemy.y - 62, `👻 亡灵复活 (${enemy.revivesUsed}/3)!`, '#72efdd', 21);
-          addLog(`👻 ${enemy.name} 触发亡灵复活（第 ${enemy.revivesUsed}/3 次），重燃 ${enemy.hp} 生命！`);
+          addLog(`👻 ${enemy.name} 触发亡灵复活（第 ${enemy.revivesUsed}/3 次），重燃 ${enemy.hp} 生命！（提示：破防或超载斩杀可直接超度！）`);
           return;
         }
       }
@@ -744,7 +759,7 @@ window.Hakimi.Battle = (function () {
 
       raw *= dmgMult;
 
-      const basePen = p.classId === 'spear' ? 0.25 : 0;
+      const basePen = p.classId === 'spear' ? 0.34 : 0;
       const pen = Math.min(1, Math.max(basePen, opts.armorPen || 0, ps.armorPen || 0));
       let finalDmg = Math.max(5, raw - enemy.def * (1 - pen) * 0.72);
 
@@ -828,7 +843,7 @@ window.Hakimi.Battle = (function () {
         // 💥 章节化学反制 #1：拍碎任意虫卵即可触发【碎卵酸爆】25%真伤溅射；暴击/控制破卵升级为 55% 真伤 + 破韧！
         const isEggKill = !!enemy.isEgg;
         const isCritEgg = isEggKill && (isCrit || opts.hasStun);
-        handleEnemyDeathCheck(enemy);
+        handleEnemyDeathCheck(enemy, { usedOvercharge: !!opts.usedOvercharge });
         if (isEggKill) {
           const splash = Math.max(isCritEgg ? 24 : 12, Math.round(enemy.maxHp * (isCritEgg ? 0.55 : 0.28)));
           const others = aliveEnemies().filter((u) => u !== enemy && u.hp > 0);
@@ -990,6 +1005,7 @@ window.Hakimi.Battle = (function () {
           defToDmg: b.defToDmg || 0,
           bonusCrit: b.bonusCrit || 0,
           forceCrit: useOC,
+          usedOvercharge: useOC,
           lifesteal: useOC ? 0.12 : 0,
           poiseDmg: useOC ? 3 : 1,
         });
@@ -1133,6 +1149,7 @@ window.Hakimi.Battle = (function () {
                 armorPen: (eff.armorPen || 0) + (useOC ? 0.15 : 0),
                 ignoreShield: !!eff.ignoreShield,
                 forceCrit: !!eff.forceCrit || useOC,
+                usedOvercharge: useOC,
                 hasStun: !!eff.stunChance,
                 executePct: eff.executePct || 0,
                 executeBonus: eff.executeBonus || 0,
@@ -1191,7 +1208,7 @@ window.Hakimi.Battle = (function () {
           if (!tEnemy || tEnemy.hp <= 0) break;
           m.lunge = 48;
           Audio.slash();
-          dealPlayerDamage(tEnemy, { mult: 0.44 * (1 + (ps.minionDmgBonus || 0)) });
+          dealPlayerDamage(tEnemy, { mult: 0.36 * (1 + (ps.minionDmgBonus || 0)) });
           await wait(160);
           m.lunge = 0;
         }
@@ -1288,6 +1305,15 @@ window.Hakimi.Battle = (function () {
           e.statuses.bleed--;
           spawnFloat(e.x, e.y - 46, `🩸-${bld}`, '#e63946', 18);
           spawnBurst(e.x, e.y, '#e63946', 7);
+          if (e.hp <= 0) handleEnemyDeathCheck(e);
+          await wait(130);
+        }
+        if (e.hp > 0 && e.statuses.poison > 0) {
+          const pd = e.statuses.poisonDmg || Math.round(p.atk * 0.45);
+          e.hp = Math.max(0, e.hp - pd);
+          e.statuses.poison--;
+          spawnFloat(e.x, e.y - 52, `☠️-${pd}`, '#9ef01a', 18);
+          spawnBurst(e.x, e.y, '#9ef01a', 7);
           if (e.hp <= 0) handleEnemyDeathCheck(e);
           await wait(130);
         }
@@ -1742,6 +1768,15 @@ window.Hakimi.Battle = (function () {
         spawnFloat(p.x, p.y - 56, '🔥本回合必爆+70%!', '#ff5400', 20);
         spawnBurst(p.x, p.y, '#ff5400', 14, 'ring');
         addLog('🔥 饮用【狂战药剂】，本回合攻击必爆且伤害 +70%！');
+      } else if (potionId === 'venom') {
+        Audio.magic();
+        aliveEnemies().forEach((en) => {
+          en.statuses.poison = Math.max(en.statuses.poison || 0, 3);
+          en.statuses.poisonDmg = Math.max(en.statuses.poisonDmg || 0, Math.round(p.atk * 0.48));
+          spawnBurst(en.x, en.y, '#9ef01a', 12, 'ring');
+          spawnFloat(en.x, en.y - 54, '☠️蚀血剧毒 3回合!', '#9ef01a', 17);
+        });
+        addLog('☠️ 泼洒【蚀血毒油】，全体敌人中毒 3 回合（血族吸血将触发 110% 剧毒反噬）！');
       }
 
       if (callbacks.onUpdate) callbacks.onUpdate(state);

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>哈基米骑士 · 暗黑奇幻回合制远征</title>
-  <link rel="stylesheet" href="style.css?v=11.1" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
   <!-- ==================== 场景零：3A 史诗开场标题封面页（Title Screen） ==================== -->
@@ -36,7 +36,7 @@
         <button id="btn-title-new" class="title-menu-btn is-primary">⚔️ 踏入圣殿 · 开启新征途</button>
         <button id="btn-title-codex" class="title-menu-btn">📖 骑士典籍 · 进化树与神器</button>
       </div>
-      <div class="title-hint-line">🔊 点击任意处唤醒《哈基米圣殿交响序曲》 ｜ 版本 v11.1 暗黑史诗版</div>
+      <div class="title-hint-line">🔊 点击任意处唤醒《哈基米圣殿交响序曲》 ｜ 版本 v12.0 全端史诗版</div>
     </div>
   </section>
 
@@ -120,6 +120,7 @@
         <div id="hud-chapter" class="crest-chapter">第一章 · 虫族入侵</div>
         <div id="hud-stage" class="crest-stage">第 1/40 关 · 虫卵异动</div>
         <div id="stage-dots" class="stage-dots"></div>
+        <div id="hud-mechanic-pill" class="stage-rule-pill" title="悬停查看本章机制与化学反制">🥚 拍卵引爆酸爆 · 每2回合产卵</div>
       </div>
 
       <div id="boss-epic-bar" class="boss-epic-bar hidden">
@@ -195,7 +196,7 @@
         <div class="hotbar-divider"></div>
         <div id="potion-buttons" class="hotbar-potions"></div>
       </div>
-      <div class="hotbar-hint">点击敌方切目标 ｜ 普攻/弹反/破防攒战魂，满5格按 V 触发【🔥战魂超载】｜ 1~4 出招 · G 弹反 · Q/W/E/R 喝药</div>
+      <div class="hotbar-hint">点击敌方切目标 ｜ 满5战魂按 V 触发【🔥战魂超载】｜ 1~4 出招 · G 弹反 · Q/W/E/R/T 喝药</div>
     </div>
 
     <!-- 电影级过场黑幕字幕 & BOSS 登场特写台词叠层（点击可跳过） -->
@@ -269,7 +270,7 @@
         <div class="modal-head-right">
           <button id="btn-auto-equip" class="btn btn-gold btn-sm">⚡ 一键穿最强</button>
           <button id="btn-sell-low" class="btn btn-outline btn-sm">💰 分解黑铁/青铜</button>
-          <button class="btn btn-outline btn-sm" data-close-modal="modal-equip">返回战场 ✕</button>
+          <button class="btn btn-outline btn-sm" data-close-modal="modal-equip">返回 ✕</button>
         </div>
       </div>
       <div class="equip-aaa-layout">
@@ -321,7 +322,7 @@
           <h2>⚡ 骑士技能圣殿 · 体系研习（Lv.1 → Lv.5 圆满）</h2>
           <div id="skills-sp-bar" class="equip-summary-bar"></div>
         </div>
-        <button class="btn btn-outline btn-sm" data-close-modal="modal-skills">返回战场 ✕</button>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-skills">返回 ✕</button>
       </div>
       <div id="skills-upgrade-grid" class="skills-upgrade-grid"></div>
     </div>
@@ -347,7 +348,7 @@
         <div class="modal-head-right">
           <span id="shop-gold" class="gold-counter">💰 0</span>
           <span id="shop-dust" class="dust-counter">✨ 粉尘 0</span>
-          <button class="btn btn-outline btn-sm" data-close-modal="modal-shop">返回战场 ✕</button>
+          <button class="btn btn-outline btn-sm" data-close-modal="modal-shop">返回 ✕</button>
         </div>
       </div>
       <div class="shop-tabs">
@@ -411,7 +412,7 @@
     <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
         <h2>🗺️ 灾难远征沙盘（切换章节 · 点击节点出征或刷神装）</h2>
-        <button class="btn btn-outline btn-sm" data-close-modal="modal-map">返回战场 ✕</button>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-map">返回 ✕</button>
       </div>
       <div id="map-chapter-tabs" class="map-realm-tabs"></div>
       <div id="map-content" class="map-board"></div>
@@ -447,16 +448,16 @@
     </div>
   </div>
 
-  <script src="js/assets_manifest.js?v=11.1"></script>
-  <script src="js/audio.js?v=11.1"></script>
-  <script src="js/data_classes.js?v=11.1"></script>
-  <script src="js/data_equipment.js?v=11.1"></script>
-  <script src="js/data_stages.js?v=11.1"></script>
-  <script src="js/data_events.js?v=11.1"></script>
-  <script src="js/item_icons.js?v=11.1"></script>
-  <script src="js/renderer_bg.js?v=11.1"></script>
-  <script src="js/renderer_units.js?v=11.1"></script>
-  <script src="js/battle.js?v=11.1"></script>
-  <script src="js/main.js?v=11.1"></script>
+  <script src="js/assets_manifest.js?v=12"></script>
+  <script src="js/audio.js?v=12"></script>
+  <script src="js/data_classes.js?v=12"></script>
+  <script src="js/data_equipment.js?v=12"></script>
+  <script src="js/data_stages.js?v=12"></script>
+  <script src="js/data_events.js?v=12"></script>
+  <script src="js/item_icons.js?v=12"></script>
+  <script src="js/renderer_bg.js?v=12"></script>
+  <script src="js/renderer_units.js?v=12"></script>
+  <script src="js/battle.js?v=12"></script>
+  <script src="js/main.js?v=12"></script>
 </body>
 </html>

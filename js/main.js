@@ -178,8 +178,11 @@ window.Hakimi.App = (function () {
 
   function formatStatDeltaHtml(newItem, curEq) {
     if (!newItem || newItem.kind === 'accessory') return '';
+    if (!curEq) {
+      return `<div class="stat-delta-row"><span class="delta-up">✨ 空槽位 · 穿戴即刻生效上述全部属性</span></div>`;
+    }
     const ns = Loot.getEffectiveStats(newItem);
-    const os = curEq ? Loot.getEffectiveStats(curEq) : {};
+    const os = Loot.getEffectiveStats(curEq);
     const keys = [
       ['hp', '❤️', ''],
       ['atk', '⚔️', ''],
@@ -209,6 +212,10 @@ window.Hakimi.App = (function () {
   const $ = (id) => document.getElementById(id);
 
   function showTooltip(title, meta, desc) {
+    if (currentBattle && currentBattle.state.phase !== 'player') {
+      hideTooltip();
+      return;
+    }
     const tt = $('rpg-tooltip');
     if (!tt) return;
     $('tt-title').textContent = title;
@@ -282,6 +289,7 @@ window.Hakimi.App = (function () {
   }
 
   function showScreen(name) {
+    hideTooltip();
     const titleEl = $('screen-title');
     if (titleEl) titleEl.classList.toggle('hidden', name !== 'title');
     $('screen-select').classList.toggle('hidden', name !== 'select');
@@ -455,9 +463,12 @@ window.Hakimi.App = (function () {
       <span>💨 闪避 ${cls.stats.dodge}%</span>
     `;
     $('dossier-passive').innerHTML = `<b>✦ 被动 · ${cls.passive.name}：</b>${cls.passive.desc}`;
-    $('dossier-skills').innerHTML = cls.skills
-      .map((s) => `<div class="d-skill-row"><b>${s.icon} ${s.name}</b>（CD ${s.cd}）：${s.desc}</div>`)
-      .join('');
+    const basicRow = `<div class="d-skill-row d-basic-row"><b>${cls.basic.icon} 普攻 · ${cls.basic.name}</b>（无CD·+1战魂）：${cls.basic.desc}</div>`;
+    $('dossier-skills').innerHTML =
+      basicRow +
+      cls.skills
+        .map((s) => `<div class="d-skill-row"><b>${s.icon} ${s.name}</b>（CD ${s.cd}）：${s.desc}</div>`)
+        .join('');
     $('btn-start-expedition').textContent = `⚔️ 选择【${cls.name}】踏入征途`;
   }
 
@@ -483,7 +494,7 @@ window.Hakimi.App = (function () {
       equipped: { helmet: null, armor: null, pants: null, boots: null, weapon: null },
       bag: [],
       accessories: [], // 无上限独立饰品！
-      potions: { heal: 2, shield: 1, haste: 0, fury: 0 },
+      potions: { heal: 2, shield: 1, haste: 0, fury: 0, venom: 1 },
       currentStage: 0,
       maxUnlockedStage: 0,
       pendingAscensionDepth: null,
@@ -519,6 +530,7 @@ window.Hakimi.App = (function () {
     if (!saved.nextBattleBuff) saved.nextBattleBuff = {};
     if (!saved.triggeredEvents) saved.triggeredEvents = [];
     if (!saved.seenEvents) saved.seenEvents = [];
+    if (saved.potions && saved.potions.venom === undefined) saved.potions.venom = 1;
     // 自动精炼旧存档里超过 6 字的装备/饰品名称，保证新旧存档全员 ≤ 6 字！
     const clampName = (it) => {
       if (!it || !it.name || it.name.length <= 6) return;
@@ -557,6 +569,7 @@ window.Hakimi.App = (function () {
 
   // ---- 进入关卡 ----
   function startStage(stageNum) {
+    hideTooltip();
     closeAllModals();
     runState.currentStage = stageNum;
     saveRun();
@@ -573,6 +586,19 @@ window.Hakimi.App = (function () {
 
     $('hud-chapter').textContent = `${chapter.name} · ${group.name}`;
     $('hud-stage').textContent = `第 ${stageNum + 1}/40 关 · ${stage.name}`;
+    const mechPill = $('hud-mechanic-pill');
+    if (mechPill) {
+      const shortRules = {
+        swarm: '🥚 每2回合产卵 · 拍碎虫卵引爆【碎卵酸爆】',
+        ghost: '👻 亡灵可复活3次 · 破防/超载斩杀直接【超度】',
+        abyss: '👁️ 15层侵蚀必死 · ≥8层超载可逆转净化-2层',
+        blood: '🩸 眷族代伤叠吸血 · 毒/烧/流血触发【蚀血反噬】',
+        finale: '🌌 五境灾厄融合 · 破防/毒油/超载全反制生效',
+      };
+      mechPill.textContent = shortRules[chapter.key] || chapter.subtitle;
+      mechPill.onmouseenter = () => showTooltip(`📜 ${chapter.name} · 专属机制与反制`, chapter.subtitle, chapter.mechanicHint);
+      mechPill.onmouseleave = hideTooltip;
+    }
     updateTopBar();
     updateProgressDots(chapterIdx, groupIdx, stageIdx);
 
@@ -650,6 +676,7 @@ window.Hakimi.App = (function () {
     const p = bState.player;
     const cls = CLASSES[runState.classId];
     const isPlayerTurn = bState.phase === 'player';
+    if (!isPlayerTurn) hideTooltip();
 
     const boss = bState.enemies.find((e) => e.isBoss && e.hp > 0);
     const bossBar = $('boss-epic-bar');
@@ -799,7 +826,7 @@ window.Hakimi.App = (function () {
 
     const potRow = $('potion-buttons');
     potRow.innerHTML = '';
-    const keys = ['Q', 'W', 'E', 'R'];
+    const keys = ['Q', 'W', 'E', 'R', 'T'];
     Object.values(POTIONS).forEach((pot, idx) => {
       const cnt = runState.potions[pot.id] || 0;
       const btn = document.createElement('button');
@@ -1296,7 +1323,18 @@ window.Hakimi.App = (function () {
     const accGrid = $('equip-acc-grid');
     accGrid.innerHTML = '';
     if (runState.accessories.length === 0) {
-      accGrid.innerHTML = `<div class="muted-txt" style="grid-column:1/-1;text-align:center;padding:24px 0">击败敌人概率爆出独立饰品（佩戴无上限 ∞）</div>`;
+      accGrid.innerHTML = `
+        <div class="muted-txt" style="grid-column:1/-1;text-align:center;padding:22px 10px;line-height:1.7">
+          击败敌人概率爆出独立饰品（佩戴无上限 ∞）<br>也可在 <b>⚒️ 暗黑神炉</b> 直接用金币锻造饰品！<br>
+          <button id="btn-acc-go-forge" class="btn btn-outline btn-sm" style="margin-top:10px">⚒️ 去神炉打造饰品</button>
+        </div>`;
+      const goForge = $('btn-acc-go-forge');
+      if (goForge) {
+        goForge.onclick = () => {
+          $('modal-equip').classList.add('hidden');
+          openShopModal('forge');
+        };
+      }
     } else {
       runState.accessories.forEach((acc) => {
         const r = RARITIES[acc.rarity];
@@ -1538,12 +1576,32 @@ window.Hakimi.App = (function () {
   function renderEnhanceTab() {
     const grid = $('shop-enhance-grid');
     grid.innerHTML = '';
+    const anyEquipped = EQUIP_SLOTS.some((s) => !!runState.equipped[s.id]);
+    if (!anyEquipped && (runState.bag || []).length > 0) {
+      $('enhance-result-box').innerHTML = `
+        <div class="forge-toast" style="border-color:#ffd166;color:#ffe082;justify-content:space-between;flex-wrap:wrap">
+          <span>💡 行囊中有 ${runState.bag.length} 件装备尚未穿戴，穿上后即可在此 100% 强化至 +10！</span>
+          <button id="btn-enh-go-armory" class="btn btn-gold btn-sm">🛡️ 一键去军械库穿戴</button>
+        </div>`;
+      const goArm = $('btn-enh-go-armory');
+      if (goArm) {
+        goArm.onclick = () => {
+          $('modal-shop').classList.add('hidden');
+          openEquipModal();
+        };
+      }
+    }
     EQUIP_SLOTS.forEach((slotObj) => {
       const item = runState.equipped[slotObj.id];
       const card = document.createElement('div');
       if (!item) {
         card.className = 'enh-card empty';
-        card.innerHTML = `<span style="font-size:28px">${slotObj.icon}</span><div class="muted-txt">${slotObj.name}槽空缺</div>`;
+        card.style.cursor = 'pointer';
+        card.innerHTML = `<span style="font-size:28px">${slotObj.icon}</span><div class="muted-txt">${slotObj.name}槽空缺</div><span class="enh-empty-hint">点击去军械库穿戴 ➔</span>`;
+        card.onclick = () => {
+          $('modal-shop').classList.add('hidden');
+          openEquipModal();
+        };
         grid.appendChild(card);
         return;
       }
@@ -1551,7 +1609,9 @@ window.Hakimi.App = (function () {
       const curLv = item.enhance || 0;
       const isMax = curLv >= 10;
       const cost = Loot.getEnhanceCost(item);
-      const canPay = !isMax && runState.gold >= cost.gold && (runState.dust || 0) >= cost.dust;
+      const lackGold = runState.gold < cost.gold;
+      const lackDust = (runState.dust || 0) < cost.dust;
+      const canPay = !isMax && !lackGold && !lackDust;
       const curSt = Loot.getEffectiveStats(item, curLv);
       const nxtSt = isMax ? curSt : Loot.getEffectiveStats(item, curLv + 1);
       const previewLines = Object.keys(curSt)
@@ -1570,9 +1630,9 @@ window.Hakimi.App = (function () {
         <div class="enh-cur-lv">${isMax ? '🌟 淬炼圆满 +10' : `当前 +${curLv} → +${curLv + 1}`}</div>
         <div class="enh-preview">${previewLines}</div>
         <div class="enh-foot">
-          ${isMax ? '<div class="enh-cost" style="color:#ffd166">✨ 已达满级</div>' : `<div class="enh-cost">💰${cost.gold} · ✨${cost.dust}粉尘</div>`}
+          ${isMax ? '<div class="enh-cost" style="color:#ffd166">✨ 已达满级</div>' : `<div class="enh-cost"><span class="${lackGold ? 'cost-lack' : ''}">💰${cost.gold}</span> · <span class="${lackDust ? 'cost-lack' : ''}">✨${cost.dust}粉尘</span></div>`}
           <button class="btn btn-sm ${canPay ? 'btn-gold' : 'btn-muted'} enh-do-btn" style="width:100%" ${canPay ? '' : 'disabled'}>
-            ${isMax ? '🌟 已达巅峰' : canPay ? `⚡ 淬炼至 +${curLv + 1}` : '金币或粉尘不足'}
+            ${isMax ? '🌟 已达巅峰' : canPay ? `⚡ 淬炼至 +${curLv + 1}` : lackGold && lackDust ? '金币与粉尘不足' : lackGold ? '💰 金币不足' : '✨ 粉尘不足'}
           </button>
         </div>
       `;
@@ -1635,7 +1695,9 @@ window.Hakimi.App = (function () {
     // 右侧重铸工作台：自动标出身上这套还缺的部位！
     const r = RARITIES[chosen.rarity];
     const cost = Loot.getReforgeCost(chosen);
-    const canPay = runState.gold >= cost.gold && (runState.dust || 0) >= cost.dust;
+    const lackGold = runState.gold < cost.gold;
+    const lackDust = (runState.dust || 0) < cost.dust;
+    const canPay = !lackGold && !lackDust;
     const ownedSlotsOfSet = new Set();
     Object.values(runState.equipped || {}).forEach((eq) => {
       if (eq && eq.setId === chosen.setId) ownedSlotsOfSet.add(eq.slot);
@@ -1647,7 +1709,7 @@ window.Hakimi.App = (function () {
         <div class="insp-top-meta">
           <div style="font-size:15px;font-weight:900;color:${r.color}">${chosen.name}</div>
           <div class="muted-txt">系列：<b>${chosen.setName}</b>（${r.name}品质）｜ 保留原强化 +${chosen.enhance || 0}</div>
-          <div class="enh-cost" style="margin-top:4px">重铸消耗：💰${cost.gold} 金币 + ✨${cost.dust} 粉尘</div>
+          <div class="enh-cost" style="margin-top:4px">重铸消耗：<span class="${lackGold ? 'cost-lack' : ''}">💰${cost.gold} 金币${lackGold ? '(缺)' : ''}</span> + <span class="${lackDust ? 'cost-lack' : ''}">✨${cost.dust} 粉尘${lackDust ? '(缺)' : ''}</span></div>
         </div>
       </div>
       <div class="pane-label" style="margin:2px 0 0">点击想要重铸成的目标部位（金框高亮为当前未穿齐的缺口部位）：</div>
@@ -1852,7 +1914,7 @@ window.Hakimi.App = (function () {
                 <div class="lc-stats">[${slotObj.name}] ${formatStatBrief(a.stats)}</div>
               </div>
             </div>
-            ${a.skills.map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} ${s.name}</div>`).join('')}
+            ${a.skills.map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
           </div>
         `;
       });
@@ -1880,7 +1942,9 @@ window.Hakimi.App = (function () {
           ${b.subBranches
             .map((sb, j) => {
               const got2 = codex.unlockedEvos.includes(`${codexClassId}:${i}-${j}`);
-              return `<div class="tb-sub ${got2 ? 'got' : ''}"><b>3阶 · ${sb.name}</b>（${sb.tag}）<br><small style="color:#a99db8">➔ 派生 3 条四阶圣化 ➔ 9 条五阶神话冠位</small></div>`;
+              const t4List = getEvolutionChoices(codexClassId, [i, j]) || [];
+              const t4Names = t4List.map((t4) => t4.name).join(' / ');
+              return `<div class="tb-sub ${got2 ? 'got' : ''}"><b>3阶 · ${sb.name}</b>（${sb.tag}）<br><small style="color:#b8acc9">4阶分支：${t4Names}（共衍生 9 条 5阶神话冠位）</small></div>`;
             })
             .join('')}
         </div>
@@ -1935,6 +1999,17 @@ window.Hakimi.App = (function () {
       const card = document.createElement('div');
       card.className = 'sk-up-card' + (isMax ? ' is-max' : '');
       const pips = [1, 2, 3, 4, 5].map((n) => `<span class="sk-pip ${lv >= n ? 'on' : ''}"></span>`).join('');
+      let nextPreviewHtml = '';
+      if (!isMax && !locked) {
+        const dmgScale = [1, 1, 1.22, 1.46, 1.74, 2.08];
+        const curBoost = Math.round((dmgScale[lv] - 1) * 100);
+        const nxtBoost = Math.round((dmgScale[lv + 1] - 1) * 100);
+        const perks = [`威力加成 +${curBoost}% → +${nxtBoost}%`];
+        if (lv + 1 === 3) perks.push('解锁职业专属机制进阶');
+        if (lv + 1 === 4) perks.push(sk.cd > 2 ? '基础冷却 -1 回合 + 高阶特效' : '解锁宗师高阶特效');
+        if (lv + 1 === 5) perks.push('🌟 圆满质变：必定暴击 + 特效倍增');
+        nextPreviewHtml = `<div class="sk-next-preview"><b>升至 Lv.${lv + 1} 预览：</b>${perks.join(' · ')}</div>`;
+      }
       card.innerHTML = `
         <div class="sk-rune-orb">${locked ? '🔒' : sk.icon}</div>
         <div class="sk-up-head">
@@ -1944,6 +2019,7 @@ window.Hakimi.App = (function () {
         <div class="sk-up-pips">${pips}</div>
         <div class="lc-stats">基础冷却：${sk.cd} 回合</div>
         <div class="lc-skill">${sk.desc}</div>
+        ${nextPreviewHtml}
         <button class="btn ${!locked && !isMax && sp > 0 ? 'btn-gold' : 'btn-muted'} sk-up-btn" ${locked || isMax || sp <= 0 ? 'disabled' : ''}>
           ${locked ? `🔒 达到 Lv.${sk.unlockLevel} 自动习得` : isMax ? '🌟 已达体系圆满 Lv.5' : sp > 0 ? `⚡ 消耗 1 技能点升至 Lv.${lv + 1}` : '升级获取更多技能点'}
         </button>
@@ -1969,6 +2045,7 @@ window.Hakimi.App = (function () {
   }
 
   function closeAllModals() {
+    hideTooltip();
     ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final', 'modal-event'].forEach((id) => {
       const el = $(id);
       if (el) el.classList.add('hidden');
@@ -2195,6 +2272,7 @@ window.Hakimi.App = (function () {
       else if (e.key.toLowerCase() === 'w') currentBattle.usePotion('shield');
       else if (e.key.toLowerCase() === 'e') currentBattle.usePotion('haste');
       else if (e.key.toLowerCase() === 'r') currentBattle.usePotion('fury');
+      else if (e.key.toLowerCase() === 't') currentBattle.usePotion('venom');
     });
 
     showScreen('title');

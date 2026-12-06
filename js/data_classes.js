@@ -322,12 +322,12 @@ window.Hakimi.CLASSES = {
     eyeColor: '#90e0ef',
     helmet: 'hounskull',
     weapon: 'lance',
-    stats: { hp: 122, atk: 28, def: 7, crit: 24, dodge: 15 },
+    stats: { hp: 126, atk: 30, def: 7, crit: 26, dodge: 15 },
     passive: {
       name: '破阵枪意',
-      desc: '全攻击无视 25% 防御；暴击时全部主动技能冷却 -1 回合（每回合限 1 次）！',
+      desc: '全攻击无视 34% 防御；暴击时全部主动技能冷却 -1 回合（每回合限 1 次）！',
     },
-    basic: { name: '迅捷突刺', icon: '🔱', desc: '108% 伤害，本次额外 +16% 暴击率。', mult: 1.08, bonusCrit: 16, sfx: 'pierce' },
+    basic: { name: '迅捷突刺', icon: '🔱', desc: '112% 伤害，本次额外 +22% 暴击率。', mult: 1.12, bonusCrit: 22, sfx: 'pierce' },
     skills: [
       {
         id: 'spr_s1', name: '暴雨连刺', icon: '⚡', cd: 2, target: 'single',
