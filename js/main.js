@@ -444,6 +444,15 @@ window.Hakimi.App = (function () {
     if (!saved.nextBattleBuff) saved.nextBattleBuff = {};
     if (!saved.triggeredEvents) saved.triggeredEvents = [];
     if (!saved.seenEvents) saved.seenEvents = [];
+    // 自动精炼旧存档里超过 6 字的装备/饰品名称，保证新旧存档全员 ≤ 6 字！
+    const clampName = (it) => {
+      if (!it || !it.name || it.name.length <= 6) return;
+      const clean = it.name.replace(/^.*?·/, '');
+      it.name = clean.length <= 6 ? clean : clean.slice(0, 2) + clean.slice(-3);
+    };
+    Object.values(saved.equipped || {}).forEach(clampName);
+    (saved.bag || []).forEach(clampName);
+    (saved.accessories || []).forEach(clampName);
     runState = saved;
     Audio.click();
     showScreen('battle');
