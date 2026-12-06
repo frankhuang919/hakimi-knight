@@ -598,7 +598,7 @@ window.Hakimi.getEvolutionChoices = function (classId, pathIndices) {
 // =====================================================================
 // 技能解锁等级门槛 & 5级体系内进阶系统（严格保持各职业原有技能体系，逐级变强质变！）
 // =====================================================================
-window.Hakimi.SKILL_UNLOCK_LEVELS = [1, 2, 4]; // 1技能 Lv.1 自带，2技能 Lv.2 解锁，3技能(终极) Lv.4 解锁
+window.Hakimi.SKILL_UNLOCK_LEVELS = [1, 1, 1]; // 开局 Lv.1 即解锁全 3 个主动技能，升级技能点专注强化 Lv.1→Lv.5 体系进阶！
 window.Hakimi.xpForNextLevel = function (lv) {
   return Math.round(55 * Math.pow(1.36, lv - 1));
 };

@@ -6,8 +6,8 @@ window.Hakimi.CHAPTERS = [
     id: 1,
     key: 'swarm',
     name: '第一章 · 虫族入侵',
-    subtitle: '虫卵孵化 · 普虫每回合产1卵 · BOSS产3枚BOSS卵 · 1回合破壳！',
-    mechanicHint: '🥚 虫卵链式繁殖：普通虫与幼虫每回合产 1 卵，BOSS 每回合产 3 枚 BOSS 卵（孵出每回合产 2 卵的高级幼虫）！趁 1 回合孵化前速碎虫卵！',
+    subtitle: '虫卵孵化 · 每2回合产卵 · BOSS产3枚BOSS卵 · 拍卵引爆酸爆！',
+    mechanicHint: '🥚 虫卵链式生态：普虫/幼虫每 2 回合产 1 卵，BOSS 每 2 回合产 3 枚 BOSS 卵（1 回合破壳）；拍碎虫卵立即触发【碎卵酸爆】溅射全场，暴击/控制破卵伤害翻倍并破韧！',
     groups: [
       {
         name: '第 1 组 · 孢子前线',
@@ -143,26 +143,26 @@ window.Hakimi.CHAPTERS = [
 // 全新 5 章纯球体怪物与 Boss 模板（彻底无手脚，靠甲壳/幽火/触须/血翼/王冠做极高辨识度）
 // =====================================================================
 window.Hakimi.ENEMIES = {
-  // ===== 第一章：虫族入侵（硬核重做：虫卵 1 回合孵化 + 幼虫/高级幼虫指数产卵 + BOSS 每回合产 3 枚 BOSS 卵！）=====
+  // ===== 第一章：虫族入侵（重塑平衡：每 2 回合产卵防前期卡死 + 1 回合孵化 + 拍卵引爆连锁酸爆！）=====
   swarm_egg: {
-    name: '虫族虫卵', hp: 48, atk: 0, def: 2, gold: 8, isEgg: true, hatchInto: 'swarm_larva', hatchTurns: 1,
+    name: '虫族虫卵', hp: 38, atk: 0, def: 1, gold: 8, isEgg: true, hatchInto: 'swarm_larva', hatchTurns: 1,
     color: '#6a994e', eyeColor: '#ccff33', style: 'egg', helmet: 'carapace', weapon: 'mandible', size: 0.72,
     traits: { egg: true }, intents: ['egg_wait'],
   },
   swarm_boss_egg: {
-    name: 'BOSS虫卵', hp: 102, atk: 0, def: 6, gold: 16, isEgg: true, isBossEgg: true, hatchInto: 'swarm_adv_larva', hatchTurns: 1,
+    name: 'BOSS虫卵', hp: 84, atk: 0, def: 4, gold: 16, isEgg: true, isBossEgg: true, hatchInto: 'swarm_adv_larva', hatchTurns: 1,
     color: '#5a189a', eyeColor: '#9ef01a', style: 'boss_egg', helmet: 'hivecrown', weapon: 'mandible', size: 0.86,
     traits: { egg: true, bossEgg: true }, intents: ['egg_wait'],
   },
   swarm_larva: {
-    name: '孵化幼体虫', hp: 62, atk: 16, def: 3, gold: 12,
+    name: '孵化幼体虫', hp: 52, atk: 14, def: 2, gold: 12,
     color: '#70a832', eyeColor: '#d9ff4d', style: 'swarm', helmet: 'carapace', weapon: 'mandible', size: 0.78,
-    traits: { swarm: true, eggPerTurn: 1, eggId: 'swarm_egg' }, intents: ['attack', 'heavy'],
+    traits: { swarm: true, eggPerTurn: 1, eggEvery: 2, eggId: 'swarm_egg' }, intents: ['attack', 'heavy'],
   },
   swarm_adv_larva: {
-    name: '高级虫族幼虫', hp: 145, atk: 28, def: 8, gold: 28,
+    name: '高级虫族幼虫', hp: 128, atk: 25, def: 7, gold: 28,
     color: '#2d6a4f', eyeColor: '#ffea00', style: 'swarm', helmet: 'beetlehorn', weapon: 'scythe', size: 0.96,
-    traits: { swarm: true, eggPerTurn: 2, eggId: 'swarm_egg' }, intents: ['bleed', 'heavy'],
+    traits: { swarm: true, eggPerTurn: 2, eggEvery: 2, eggId: 'swarm_egg' }, intents: ['bleed', 'heavy'],
   },
   vamp_thrall: {
     name: '血族眷族', hp: 1120, atk: 165, def: 46, gold: 55, isThrall: true,
@@ -429,9 +429,9 @@ window.Hakimi.ENEMIES = {
     color: '#0e031a', eyeColor: '#ff0054', style: 'finale', helmet: 'darkcrown', weapon: 'darkblade', size: 1.66,
     traits: {
       swarm: true, hatchId: 'swarm_larva', hatchEvery: 3,
-      ghost: true, reviveChance: 0.68, maxRevives: 3, reviveHpPct: 0.34,
-      abyss: true, abyssHealPct: 0.06, abyssStacks: 1, abyssRatio: 0.45,
-      demon: true, vampire: true, vampRatio: 1.15,
+      ghost: true, reviveChance: 0.45, maxRevives: 2, reviveHpPct: 0.25,
+      abyss: true, abyssHealPct: 0.05, abyssStacks: 1, abyssRatio: 0.42,
+      demon: true, vampire: true, vampRatio: 1.05,
     },
     intents: ['demon_hex', 'vamp_bite', 'abyss', 'shield', 'ultimate'],
   },
@@ -481,9 +481,12 @@ window.Hakimi.ENEMY_SKILLS = {
       tpl.traits.summonThrallEvery = 2;
       tpl.traits.thrallBonusVamp = 0.2;
     }
-    if (tpl.traits && tpl.traits.swarm && !tpl.traits.eggPerTurn) {
-      tpl.traits.eggPerTurn = tpl.isBoss ? 3 : 1;
-      tpl.traits.eggId = tpl.isBoss ? 'swarm_boss_egg' : 'swarm_egg';
+    if (tpl.traits && tpl.traits.swarm) {
+      if (!tpl.traits.eggPerTurn) {
+        tpl.traits.eggPerTurn = tpl.isBoss ? 3 : 1;
+        tpl.traits.eggId = tpl.isBoss ? 'swarm_boss_egg' : 'swarm_egg';
+      }
+      if (!tpl.traits.eggEvery) tpl.traits.eggEvery = 2;
     }
 
     // 2. 全局「由易到难」单调递增曲线：第1章新手友好上手，第2~5章逐章陡增并赋予后期敌方穿甲，根治后期无敌碾压！
@@ -493,13 +496,13 @@ window.Hakimi.ENEMY_SKILLS = {
         tpl.style === 'ghost' ? 1.78 :
         tpl.style === 'abyss' ? 2.75 :
         tpl.style === 'demon' || tpl.style === 'vampire' ? 4.1 :
-        6.0;
+        3.7;
       const atkScale =
         tpl.style === 'swarm' ? (tpl.isBoss ? 0.95 : 0.86) :
         tpl.style === 'ghost' ? 1.48 :
         tpl.style === 'abyss' ? 1.98 :
         tpl.style === 'demon' || tpl.style === 'vampire' ? 2.65 :
-        3.55;
+        3.25;
       const defScale =
         tpl.style === 'swarm' ? 0.9 :
         tpl.style === 'ghost' ? 1.35 :

@@ -64,8 +64,9 @@ window.Hakimi.computePlayerStats = function (runState) {
     mergePassive(picked.passiveUpgrade);
   }
 
-  // 1.5 应用技能研习等级（Lv.0 锁定未学，Lv.1 ~ Lv.5 沿职业体系逐级进阶！）
-  const skLevels = runState.skillLevels || [1, 0, 0];
+  // 1.5 应用技能研习等级（开局即解锁全 3 技能 Lv.1，可升级强化至 Lv.5 圆满质变！）
+  const rawSk = runState.skillLevels || [1, 1, 1];
+  const skLevels = [Math.max(1, rawSk[0] || 1), Math.max(1, rawSk[1] || 1), Math.max(1, rawSk[2] || 1)];
   const masteredSkills = skills.map((sk, idx) => applySkillMastery(sk, skLevels[idx], runState.classId, idx));
 
   // 2. 叠加 5 大基础装备槽属性 + 黄金及以上/神器附带技能 + 统计同系列同品质套装件数
@@ -343,7 +344,7 @@ window.Hakimi.App = (function () {
         bgCanvas.height = bh * dpr;
       }
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      window.Hakimi.BgRenderer.render(bgCtx, bw, bh, 'altar', tt, 0);
+      window.Hakimi.BgRenderer.render(bgCtx, bw, bh, 'title', tt, 0);
 
       if (emblemCanvas) {
         Renderer.renderPreview(emblemCanvas, {
@@ -468,7 +469,7 @@ window.Hakimi.App = (function () {
       level: 1,
       xp: 0,
       skillPoints: 0,
-      skillLevels: [1, 0, 0], // 1技能初始 Lv.1，2技能 Lv.2 解锁，3技能 Lv.4 解锁！
+      skillLevels: [1, 1, 1], // 开局 Lv.1 即解锁全 3 个主动技能！升级获得技能点专注强化至 Lv.5！
       currentTitle: cls.name,
       pathIndices: [], // 独立分叉血统路径索引 [0..2, 0..2, 0..2, 0..2]
       evolutionNames: [cls.name],
@@ -505,7 +506,13 @@ window.Hakimi.App = (function () {
     if (saved.xp === undefined) saved.xp = 0;
     if (saved.skillPoints === undefined) saved.skillPoints = Math.max(0, saved.level - 1);
     if (!saved.skillLevels) {
-      saved.skillLevels = [1, saved.level >= 2 ? 1 : 0, saved.level >= 4 ? 1 : 0];
+      saved.skillLevels = [1, 1, 1];
+    } else {
+      saved.skillLevels = [
+        Math.max(1, saved.skillLevels[0] || 1),
+        Math.max(1, saved.skillLevels[1] || 1),
+        Math.max(1, saved.skillLevels[2] || 1),
+      ];
     }
     if (saved.dust === undefined) saved.dust = 40;
     if (!saved.permBonus) saved.permBonus = { hp: 0, atk: 0, def: 0 };
@@ -822,7 +829,7 @@ window.Hakimi.App = (function () {
     runState.xp = (runState.xp || 0) + xpAmount;
     runState.level = runState.level || 1;
     runState.skillPoints = runState.skillPoints || 0;
-    runState.skillLevels = runState.skillLevels || [1, 0, 0];
+    runState.skillLevels = runState.skillLevels || [1, 1, 1];
 
     while (runState.xp >= xpForNextLevel(runState.level)) {
       runState.xp -= xpForNextLevel(runState.level);

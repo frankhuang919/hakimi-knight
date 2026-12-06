@@ -825,23 +825,28 @@ window.Hakimi.Battle = (function () {
       }
 
       if (enemy.hp <= 0) {
-        // 💥 章节化学反制 #1：暴击或控制技击碎虫卵 → 触发【碎卵酸爆】连锁溅射全场真伤 + 破韧！
-        const eggShatter = enemy.isEgg && (isCrit || opts.hasStun);
+        // 💥 章节化学反制 #1：拍碎任意虫卵即可触发【碎卵酸爆】25%真伤溅射；暴击/控制破卵升级为 55% 真伤 + 破韧！
+        const isEggKill = !!enemy.isEgg;
+        const isCritEgg = isEggKill && (isCrit || opts.hasStun);
         handleEnemyDeathCheck(enemy);
-        if (eggShatter) {
-          const splash = Math.max(18, Math.round(enemy.maxHp * 0.45));
+        if (isEggKill) {
+          const splash = Math.max(isCritEgg ? 24 : 12, Math.round(enemy.maxHp * (isCritEgg ? 0.55 : 0.28)));
           const others = aliveEnemies().filter((u) => u !== enemy && u.hp > 0);
           if (others.length > 0) {
-            spawnBurst(enemy.x, enemy.y, '#9ef01a', 26, 'ring');
-            showBanner(`💥 碎卵酸爆！连锁溅射全敌 ${splash} 真伤 + 破韧！`, '#ccff33', false, false);
-            addLog(`💥 【碎卵酸爆】暴击/控制拍碎【${enemy.name}】引爆酸囊，溅射其余敌人 ${splash} 真伤并削减 1 点韧性！`);
+            spawnBurst(enemy.x, enemy.y, '#9ef01a', isCritEgg ? 26 : 16, 'ring');
+            if (isCritEgg) {
+              showBanner(`💥 剧烈碎卵酸爆！暴击/控制引爆酸囊，溅射全敌 ${splash} 真伤 + 破韧！`, '#ccff33', false, false);
+              addLog(`💥 【剧烈碎卵酸爆】暴击/控制拍碎【${enemy.name}】，溅射其余敌人 ${splash} 真伤并削减 1 点韧性！`);
+            } else {
+              addLog(`💥 【碎卵酸爆】拍碎【${enemy.name}】溅射酸液，对周围敌人造成 ${splash} 点真伤！`);
+            }
             others.forEach((other) => {
               other.hp = Math.max(0, other.hp - splash);
               other.hitFlash = 0.24;
-              spawnBeam(enemy.x, enemy.y, other.x, other.y, '#9ef01a', 4);
-              spawnFloat(other.x, other.y - 46, `💥酸爆 -${splash}`, '#ccff33', 20);
+              spawnBeam(enemy.x, enemy.y, other.x, other.y, '#9ef01a', isCritEgg ? 4.5 : 3);
+              spawnFloat(other.x, other.y - 46, `💥酸爆 -${splash}`, '#ccff33', isCritEgg ? 20 : 17);
               if (other.hp <= 0) handleEnemyDeathCheck(other);
-              else if (other.brokenTurns <= 0 && other.maxStagger > 0) chipEnemyStagger(other, 1);
+              else if (isCritEgg && other.brokenTurns <= 0 && other.maxStagger > 0) chipEnemyStagger(other, 1);
             });
           }
         }
@@ -1215,7 +1220,8 @@ window.Hakimi.Battle = (function () {
       const healVal = Math.max(10, Math.round(enemy.maxHp * healPct));
       enemy.hp = Math.min(enemy.maxHp, enemy.hp + healVal);
 
-      const addStacks = enemy.traits.abyssStacks || 1;
+      const addStacks = Math.min(enemy.traits.abyssStacks || 1, Math.max(0, 2 - (state._erosionGainedThisTurn || 0)));
+      state._erosionGainedThisTurn = (state._erosionGainedThisTurn || 0) + addStacks;
       state.erosionStacks = Math.min(15, state.erosionStacks + addStacks);
       syncMusicIntensity();
 
@@ -1307,6 +1313,8 @@ window.Hakimi.Battle = (function () {
       // 剔除本回合刚由虫卵破壳的新幼虫（让它们先在场上亮相，下一回合再进攻与产卵！）
       const actingUnits = actors.filter((u) => !(u._justHatched));
       actors.forEach((u) => { u._justHatched = false; });
+      let abyssPassiveCountThisTurn = 0;
+      state._erosionGainedThisTurn = 0;
 
       for (const e of actingUnits) {
         if (e.hp <= 0) continue;
@@ -1398,8 +1406,9 @@ window.Hakimi.Battle = (function () {
           }
         }
 
-        // 第三章/第五章深渊被动：即使本回合不是 abyss 意图，深渊怪每回合也必然回血并叠加深渊侵蚀！
-        if (e.hp > 0 && e.traits && e.traits.abyss && intent.kind !== 'abyss') {
+        // 第三章/第五章深渊被动：深渊怪每回合回血并叠加侵蚀（同回合多怪上限最多触发 2 次被动侵蚀，杜绝第5章3怪同回合4层必死墙！）
+        if (e.hp > 0 && e.traits && e.traits.abyss && intent.kind !== 'abyss' && abyssPassiveCountThisTurn < 2) {
+          abyssPassiveCountThisTurn++;
           await wait(160);
           const abyssKill = triggerAbyssErosion(e);
           if (abyssKill) {
@@ -1412,8 +1421,9 @@ window.Hakimi.Battle = (function () {
           }
         }
 
-        // 🥚 第一章/第五章虫族核心生态：普虫与幼虫每回合产 1 卵、高级幼虫产 2 卵、虫族 BOSS 产 3 枚 BOSS 卵！
-        if (e.hp > 0 && !e.isEgg && e.traits && e.traits.swarm && e.traits.eggPerTurn) {
+        // 🥚 第一章/第五章虫族核心生态：每 2 回合产卵（普虫/幼虫产 1 卵、高级幼虫产 2 卵、虫族 BOSS 产 3 枚 BOSS 卵），保留紧张感且彻底避免前期无解卵海！
+        const eggPeriod = (e.traits && e.traits.eggEvery) || 2;
+        if (e.hp > 0 && !e.isEgg && e.traits && e.traits.swarm && e.traits.eggPerTurn && e.turnsAlive % eggPeriod === 0) {
           await wait(150);
           laySwarmEggs(e, e.traits.eggPerTurn, e.traits.eggId || 'swarm_egg');
         }

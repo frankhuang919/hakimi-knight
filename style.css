@@ -1180,10 +1180,10 @@ html, body {
 .event-outcome p { font-size: 13px; color: #ede7f5; }
 
 /* ==================== 场景零：3A 史诗开场标题封面页（Title Screen） ==================== */
-.title-screen { display: flex; align-items: center; justify-content: center; }
+.title-screen { display: flex; align-items: flex-end; justify-content: center; padding-bottom: clamp(24px, 5.2vh, 54px); }
 .title-vignette {
   position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 44%, rgba(10, 6, 18, 0.14) 0%, rgba(7, 4, 14, 0.62) 60%, rgba(4, 2, 10, 0.92) 100%);
+  background: radial-gradient(ellipse at 50% 34%, rgba(10, 6, 18, 0.04) 0%, rgba(7, 4, 14, 0.36) 58%, rgba(4, 2, 10, 0.78) 100%);
 }
 .title-corner-dock {
   position: absolute; top: 18px; right: 22px; z-index: 12;
@@ -1192,7 +1192,7 @@ html, body {
 .title-centerpiece {
   position: relative; z-index: 10;
   display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding: 28px 42px; max-width: 720px;
+  padding: 16px 38px 10px; max-width: 720px;
   animation: titleReveal 0.85s cubic-bezier(0.18, 0.9, 0.25, 1) both;
 }
 @keyframes titleReveal {
@@ -1200,13 +1200,13 @@ html, body {
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .title-emblem-ring {
-  width: 122px; height: 122px; border-radius: 50%; margin-bottom: 12px;
-  background: radial-gradient(circle, rgba(255, 209, 102, 0.24) 0%, rgba(16, 10, 26, 0.86) 72%);
+  width: 90px; height: 90px; border-radius: 50%; margin-bottom: 10px;
+  background: radial-gradient(circle, rgba(255, 190, 80, 0.22) 0%, rgba(16, 10, 26, 0.84) 72%);
   border: 2px solid var(--gold);
-  box-shadow: 0 0 38px rgba(255, 209, 102, 0.42), inset 0 0 18px rgba(255, 209, 102, 0.22);
+  box-shadow: 0 0 32px rgba(255, 180, 60, 0.45), inset 0 0 14px rgba(255, 209, 102, 0.24);
   display: flex; align-items: center; justify-content: center;
 }
-#title-emblem-canvas { width: 112px; height: 112px; border-radius: 50%; }
+#title-emblem-canvas { width: 82px; height: 82px; border-radius: 50%; }
 .title-kicker {
   font-size: 11.5px; font-weight: 800; letter-spacing: 5px; color: #e2c57a;
   text-shadow: 0 2px 8px #000; margin-bottom: 6px;

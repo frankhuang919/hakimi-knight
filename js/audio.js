@@ -6,14 +6,15 @@ window.Hakimi.Audio = (function () {
   let masterBus = null;
   let sfxBus = null;
   let bgmBus = null;
-  let reverbSend = null;
+  let bgmDuckGain = null;
+  let bgmVolGain = null;
   let muted = false;
   let bgmEnabled = true;
   let bgmTimer = null;
   let bgmStep = 0;
   let scene = { mode: 'menu', chapter: 'swarm', intensity: 1, erosion: 0 };
 
-  function buildCathedralIR(c, seconds = 2.4, decay = 2.9) {
+  function buildCathedralIR(c, seconds = 1.6, decay = 3.2) {
     const rate = c.sampleRate;
     const length = Math.floor(rate * seconds);
     const impulse = c.createBuffer(2, length, rate);
@@ -21,8 +22,8 @@ window.Hakimi.Audio = (function () {
       const data = impulse.getChannelData(ch);
       for (let i = 0; i < length; i++) {
         const env = Math.pow(1 - i / length, decay);
-        const early = i < rate * 0.045 ? 1.35 : 1;
-        data[i] = (Math.random() * 2 - 1) * env * early * 0.36;
+        const early = i < rate * 0.032 ? 1.2 : 1;
+        data[i] = (Math.random() * 2 - 1) * env * early * 0.3;
       }
     }
     return impulse;
@@ -34,42 +35,93 @@ window.Hakimi.Audio = (function () {
       if (!AC) return null;
       ctx = new AC();
 
+      // 母带柔和透明压缩限制器（杜绝泵浦与失真）
       const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -13;
-      comp.knee.value = 14;
-      comp.ratio.value = 5.5;
-      comp.attack.value = 0.004;
-      comp.release.value = 0.22;
+      comp.threshold.value = -8;
+      comp.knee.value = 18;
+      comp.ratio.value = 3.0;
+      comp.attack.value = 0.008;
+      comp.release.value = 0.18;
 
       masterBus = ctx.createGain();
-      masterBus.gain.value = muted ? 0 : 0.94;
+      masterBus.gain.value = muted ? 0 : 0.92;
       masterBus.connect(comp);
       comp.connect(ctx.destination);
 
-      const convolver = ctx.createConvolver();
-      convolver.buffer = buildCathedralIR(ctx, 2.5, 2.8);
-      const revLP = ctx.createBiquadFilter();
-      revLP.type = 'lowpass';
-      revLP.frequency.value = 2600;
-      const revGain = ctx.createGain();
-      revGain.gain.value = 0.36;
-      convolver.connect(revLP);
-      revLP.connect(revGain);
-      revGain.connect(masterBus);
-      reverbSend = convolver;
+      // 独立 BGM 音乐厅混响（1.6s 温润空气感，不串入战斗打击音效！）
+      const bgmRev = ctx.createConvolver();
+      bgmRev.buffer = buildCathedralIR(ctx, 1.6, 3.3);
+      const bgmRevLP = ctx.createBiquadFilter();
+      bgmRevLP.type = 'lowpass';
+      bgmRevLP.frequency.value = 1900;
+      const bgmRevGain = ctx.createGain();
+      bgmRevGain.gain.value = 0.2;
+      bgmRev.connect(bgmRevLP);
+      bgmRevLP.connect(bgmRevGain);
+      bgmRevGain.connect(masterBus);
 
+      // 独立 SFX 极短空间泛音（0.42s 仅 6% 湿度，打击音效干脆利落绝不糊！）
+      const sfxRoom = ctx.createConvolver();
+      sfxRoom.buffer = buildCathedralIR(ctx, 0.42, 4.2);
+      const sfxRoomGain = ctx.createGain();
+      sfxRoomGain.gain.value = 0.06;
+      sfxRoom.connect(sfxRoomGain);
+      sfxRoomGain.connect(masterBus);
+
+      // SFX 总线：前沿清晰、高通滤除 65Hz 以下淤泥
       sfxBus = ctx.createGain();
-      sfxBus.gain.value = 0.95;
-      sfxBus.connect(masterBus);
-      sfxBus.connect(reverbSend);
+      sfxBus.gain.value = 0.78;
+      const sfxHP = ctx.createBiquadFilter();
+      sfxHP.type = 'highpass';
+      sfxHP.frequency.value = 65;
+      sfxBus.connect(sfxHP);
+      sfxHP.connect(masterBus);
+      sfxHP.connect(sfxRoom);
 
+      // BGM 总线：分频让路（2.1kHz 中频凹槽 -6.5dB 让位给音效）+ 温润低通 + 自动侧链闪避节点！
       bgmBus = ctx.createGain();
-      bgmBus.gain.value = bgmEnabled ? 0.36 : 0;
-      bgmBus.connect(masterBus);
-      bgmBus.connect(reverbSend);
+      bgmBus.gain.value = 1.0;
+
+      const bgmHP = ctx.createBiquadFilter();
+      bgmHP.type = 'highpass';
+      bgmHP.frequency.value = 48;
+
+      const bgmPocket = ctx.createBiquadFilter();
+      bgmPocket.type = 'peaking';
+      bgmPocket.frequency.value = 2100;
+      bgmPocket.Q.value = 0.9;
+      bgmPocket.gain.value = -6.5;
+
+      const bgmLP = ctx.createBiquadFilter();
+      bgmLP.type = 'lowpass';
+      bgmLP.frequency.value = 2350;
+
+      bgmDuckGain = ctx.createGain();
+      bgmDuckGain.gain.value = 1.0;
+
+      bgmVolGain = ctx.createGain();
+      bgmVolGain.gain.value = bgmEnabled ? 0.28 : 0.0001;
+
+      bgmBus.connect(bgmHP);
+      bgmHP.connect(bgmPocket);
+      bgmPocket.connect(bgmLP);
+      bgmLP.connect(bgmDuckGain);
+      bgmDuckGain.connect(bgmVolGain);
+      bgmVolGain.connect(masterBus);
+      bgmVolGain.connect(bgmRev);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
+  }
+
+  // 🎚️ 广播/3A电影级侧链闪避：音效触发瞬间 20ms 内丝滑压低 BGM，结束后 320ms 自然浮回！
+  function duckBGM(holdMs = 240, depth = 0.36) {
+    if (!ctx || !bgmDuckGain || !bgmEnabled || muted) return;
+    const now = ctx.currentTime;
+    const g = bgmDuckGain.gain;
+    g.cancelScheduledValues(now);
+    g.setTargetAtTime(Math.max(0.18, Math.min(0.8, depth)), now, 0.018);
+    g.setTargetAtTime(1.0, now + Math.max(0.08, holdMs / 1000), 0.16);
   }
 
   function routePan(c, dest, pan) {
@@ -91,14 +143,14 @@ window.Hakimi.Audio = (function () {
     const t = c.currentTime + delay;
     const flt = c.createBiquadFilter();
     flt.type = 'lowpass';
-    flt.frequency.setValueAtTime(1150, t);
+    flt.frequency.setValueAtTime(860, t);
     const g = c.createGain();
     g.gain.setValueAtTime(0.0008, t);
     g.gain.linearRampToValueAtTime(vol, t + Math.min(0.28, dur * 0.25));
-    g.gain.setValueAtTime(vol * 0.88, t + dur * 0.72);
+    g.gain.setValueAtTime(vol * 0.85, t + dur * 0.72);
     g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
 
-    [[1, 0.55, 'sawtooth'], [2, 0.28, 'triangle'], [1.5, 0.14, 'sine']].forEach(([mult, amp, type]) => {
+    [[1, 0.56, 'triangle'], [2, 0.24, 'sine'], [1.5, 0.12, 'sine'], [1, 0.14, 'sawtooth']].forEach(([mult, amp, type]) => {
       const osc = c.createOscillator();
       const og = c.createGain();
       osc.type = type;
@@ -128,35 +180,38 @@ window.Hakimi.Audio = (function () {
 
     const isHorn = timbre === 'horn';
     const isCelesta = timbre === 'celesta';
-    osc1.type = isCelesta ? 'sine' : 'sawtooth';
-    osc2.type = isHorn ? 'triangle' : isCelesta ? 'triangle' : 'sawtooth';
+    osc1.type = isCelesta ? 'sine' : 'triangle';
+    osc2.type = isCelesta ? 'triangle' : 'sawtooth';
+    const osc2Gain = c.createGain();
+    osc2Gain.gain.value = isCelesta ? 0.3 : isHorn ? 0.22 : 0.28;
     osc1.frequency.setValueAtTime(freq, t);
     osc2.frequency.setValueAtTime(isCelesta ? freq * 2 : freq, t);
-    osc2.detune.value = isCelesta ? 2 : 7;
+    osc2.detune.value = isCelesta ? 2 : 5;
 
     // 真实乐手揉弦（延音 0.12s 后渐入 5.2Hz 揉弦！）
-    vib.frequency.value = isHorn ? 4.6 : 5.4;
+    vib.frequency.value = isHorn ? 4.6 : 5.2;
     vibGain.gain.setValueAtTime(0, t);
-    vibGain.gain.linearRampToValueAtTime(isCelesta ? 0 : freq * 0.0085, t + Math.min(0.28, dur * 0.45));
+    vibGain.gain.linearRampToValueAtTime(isCelesta ? 0 : freq * 0.007, t + Math.min(0.28, dur * 0.45));
     vib.connect(vibGain);
     vibGain.connect(osc1.frequency);
     vibGain.connect(osc2.frequency);
 
     flt.type = 'lowpass';
-    const peakCut = isHorn ? 1450 : isCelesta ? 4200 : 2550;
-    flt.Q.value = isHorn ? 1.8 : 1.3;
-    flt.frequency.setValueAtTime(peakCut * 0.42, t);
+    const peakCut = isHorn ? 1150 : isCelesta ? 3400 : 1850;
+    flt.Q.value = isHorn ? 1.4 : 1.0;
+    flt.frequency.setValueAtTime(peakCut * 0.45, t);
     flt.frequency.linearRampToValueAtTime(peakCut, t + Math.min(0.18, dur * 0.3));
     flt.frequency.exponentialRampToValueAtTime(peakCut * 0.55, t + dur);
 
     const atk = isCelesta ? 0.008 : Math.min(0.14, dur * 0.25);
     g.gain.setValueAtTime(0.0008, t);
     g.gain.linearRampToValueAtTime(vol, t + atk);
-    g.gain.setValueAtTime(vol * (isCelesta ? 0.35 : 0.82), t + dur * 0.62);
+    g.gain.setValueAtTime(vol * (isCelesta ? 0.35 : 0.8), t + dur * 0.62);
     g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
 
     osc1.connect(flt);
-    osc2.connect(flt);
+    osc2.connect(osc2Gain);
+    osc2Gain.connect(flt);
     flt.connect(g);
     g.connect(routePan(c, dest || bgmBus, pan));
 
@@ -175,20 +230,23 @@ window.Hakimi.Audio = (function () {
     const t = c.currentTime + delay;
     const flt = c.createBiquadFilter();
     flt.type = 'lowpass';
-    flt.frequency.setValueAtTime(cutoff, t);
-    flt.Q.value = 1.1;
+    flt.frequency.setValueAtTime(Math.min(1350, cutoff * 0.78), t);
+    flt.Q.value = 0.85;
 
     const g = c.createGain();
     g.gain.setValueAtTime(0.001, t);
     g.gain.linearRampToValueAtTime(vol, t + Math.min(0.18, dur * 0.28));
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
 
-    [-7, 0, 8].forEach((det) => {
+    [[-6, 'triangle', 0.58], [0, 'triangle', 0.52], [7, 'sawtooth', 0.24]].forEach(([det, wave, amp]) => {
       const osc = c.createOscillator();
-      osc.type = 'sawtooth';
+      const og = c.createGain();
+      osc.type = wave;
       osc.frequency.setValueAtTime(freq, t);
       osc.detune.value = det;
-      osc.connect(flt);
+      og.gain.value = amp;
+      osc.connect(og);
+      og.connect(flt);
       osc.start(t);
       osc.stop(t + dur + 0.04);
     });
@@ -360,7 +418,7 @@ window.Hakimi.Audio = (function () {
     osc.stop(t + dur + 0.04);
   }
 
-  function steelClang(base = 560, ratio = 2.76, depth = 520, dur = 0.34, vol = 0.16, pan = 0, delay = 0) {
+  function steelClang(base = 560, ratio = 2.76, depth = 520, dur = 0.34, vol = 0.16, pan = 0, delay = 0, dest = null) {
     const c = ensure();
     if (!c) return;
     const t = c.currentTime + delay;
@@ -380,7 +438,7 @@ window.Hakimi.Audio = (function () {
     mod.connect(mg);
     mg.connect(car.frequency);
     car.connect(g);
-    g.connect(routePan(c, sfxBus, pan));
+    g.connect(routePan(c, dest || sfxBus, pan));
     car.start(t);
     mod.start(t);
     car.stop(t + dur + 0.04);
@@ -553,22 +611,24 @@ window.Hakimi.Audio = (function () {
 
     if (ch === 'swarm') {
       const chord = CHORD_SWARM[bar];
-      // 大提琴急促弗里吉亚顿弓
-      const ost = chord[idx % 4] * (idx % 2 === 0 ? 2 : 1);
-      stringSection(ost, 0.2, 0.095 + intensity * 0.015, 1100 + intensity * 350, 0, bgmBus);
-      // 不对称部落战鼓律动（1, 4, 7 拍强击 + 军鼓切分）
-      if (idx % 8 === 0 || idx % 8 === 3 || idx % 8 === 6) {
-        warTimpani(idx % 8 === 0 ? 84 : 68, 0.18 + intensity * 0.04, 0, bgmBus);
+      // 大提琴克制弗里吉亚节奏（每 2 拍呼吸，杜绝密不透风的嗡嗡杂音！）
+      if (idx % 2 === 0) {
+        const ost = chord[(idx / 2) % 4] * (idx % 4 === 0 ? 1 : 2);
+        stringSection(ost, 0.36, 0.08 + intensity * 0.012, 950 + intensity * 260, 0, bgmBus);
       }
-      if (idx % 4 === 2 || (intensity >= 2 && idx % 2 === 1)) {
-        percHit(idx % 4 === 2 ? 'snare' : 'cym', idx % 4 === 2 ? 0.085 : 0.04, 0, (idx % 2 ? -0.2 : 0.2), bgmBus);
+      // 不对称部落战鼓律动（1, 4, 7 拍强击 + 轻军鼓）
+      if (idx % 8 === 0 || idx % 8 === 3 || idx % 8 === 6) {
+        warTimpani(idx % 8 === 0 ? 82 : 66, 0.16 + intensity * 0.03, 0, bgmBus);
+      }
+      if (idx % 4 === 2 || (intensity >= 2 && idx % 4 === 3)) {
+        percHit(idx % 4 === 2 ? 'snare' : 'cym', idx % 4 === 2 ? 0.065 : 0.03, 0, (idx % 2 ? -0.2 : 0.2), bgmBus);
       }
       if (idx % 8 === 0) {
-        pipeOrgan(chord[0], 1.8, 0.09, 0, bgmBus);
-        if (intensity >= 3) zimmerBraaam(chord[0], 0.85, 0.14, 0, bgmBus);
+        pipeOrgan(chord[0], 1.7, 0.085, 0, bgmBus);
+        if (intensity >= 3) zimmerBraaam(chord[0], 0.85, 0.11, 0, bgmBus);
       }
       const mel = MEL_SWARM[idx];
-      if (mel) soloLead(mel, 0.56, 0.095 + intensity * 0.015, idx >= 32 ? 'violin' : 'horn', 0, 0.14, bgmBus);
+      if (mel) soloLead(mel, 0.56, 0.09 + intensity * 0.012, idx >= 32 ? 'violin' : 'horn', 0, 0.14, bgmBus);
       return;
     }
 
@@ -579,13 +639,13 @@ window.Hakimi.Audio = (function () {
         lutePluck(note, 0.95, 0.068, 'celesta', 0, ((idx % 4) - 1.5) * 0.28, bgmBus);
       }
       if (idx % 8 === 0) {
-        gothicChoir(chord[3] * 2, 2.5, 0.09 + intensity * 0.02, 0, bgmBus);
-        stringSection(chord[0], 2.4, 0.12, 520, 0, bgmBus);
+        gothicChoir(chord[3] * 2, 2.4, 0.085 + intensity * 0.016, 0, bgmBus);
+        stringSection(chord[0], 2.2, 0.11, 520, 0, bgmBus);
       }
-      if (idx % 16 === 0) steelClang(isBoss ? 440 : 587.33, 2.0, 85, 1.6, 0.045, -0.25);
-      if (intensity >= 2 && idx % 4 === 0) warTimpani(66, 0.14, 0, bgmBus);
+      if (idx % 16 === 0) steelClang(isBoss ? 440 : 587.33, 2.0, 85, 1.4, 0.038, -0.25, 0, bgmBus);
+      if (intensity >= 2 && idx % 4 === 0) warTimpani(66, 0.13, 0, bgmBus);
       const mel = MEL_GHOST[idx];
-      if (mel) soloLead(mel, 1.05, 0.11, 'violin', 0, 0.1, bgmBus);
+      if (mel) soloLead(mel, 1.05, 0.1, 'violin', 0, 0.1, bgmBus);
       return;
     }
 
@@ -610,15 +670,19 @@ window.Hakimi.Audio = (function () {
     // 第 5 章 终局：《末日经》与《英雄主题》史诗全编交响
     const chord = CHORD_FINALE[bar];
     if (idx % 8 === 0) {
-      pipeOrgan(chord[0], 2.1, 0.14, 0, bgmBus);
-      gothicChoir(chord[3] * 2, 2.1, 0.13 + intensity * 0.018, 0, bgmBus);
-      if (intensity >= 2) zimmerBraaam(chord[0], 0.95, 0.16, 0, bgmBus);
+      pipeOrgan(chord[0], 2.0, 0.12, 0, bgmBus);
+      gothicChoir(chord[3] * 2, 2.0, 0.11 + intensity * 0.015, 0, bgmBus);
+      if (intensity >= 2) zimmerBraaam(chord[0], 0.9, 0.13, 0, bgmBus);
     }
-    stringSection(chord[idx % 4] * 2, 0.24, 0.1, 1750, 0, bgmBus);
-    if (idx % 2 === 0) warTimpani(idx % 4 === 0 ? 86 : 68, 0.22, 0, bgmBus);
-    if (idx % 2 === 1) percHit(idx % 4 === 3 ? 'snare' : 'cym', idx % 4 === 3 ? 0.1 : 0.05, 0, 0.15, bgmBus);
+    if (idx % 2 === 0) {
+      stringSection(chord[(idx / 2) % 4] * 2, 0.36, 0.085, 1350, 0, bgmBus);
+      warTimpani(idx % 4 === 0 ? 84 : 66, 0.18, 0, bgmBus);
+    }
+    if (idx % 4 === 2 || (intensity >= 2 && idx % 4 === 3)) {
+      percHit(idx % 4 === 2 ? 'snare' : 'cym', idx % 4 === 2 ? 0.075 : 0.035, 0, 0.15, bgmBus);
+    }
     const mel = MEL_FINALE[idx];
-    if (mel) soloLead(mel, 0.68, 0.125, idx >= 32 ? 'violin' : 'horn', 0, 0, bgmBus);
+    if (mel) soloLead(mel, 0.68, 0.11, idx >= 32 ? 'violin' : 'horn', 0, 0, bgmBus);
   }
 
   function getTempoMs() {
@@ -658,7 +722,7 @@ window.Hakimi.Audio = (function () {
     toggleMute() {
       muted = !muted;
       ensure();
-      if (masterBus && ctx) masterBus.gain.setValueAtTime(muted ? 0 : 0.94, ctx.currentTime);
+      if (masterBus && ctx) masterBus.gain.setValueAtTime(muted ? 0 : 0.92, ctx.currentTime);
       if (muted) stopBGM();
       else if (bgmEnabled) startBGM();
       return muted;
@@ -666,7 +730,7 @@ window.Hakimi.Audio = (function () {
     toggleBgm() {
       bgmEnabled = !bgmEnabled;
       ensure();
-      if (bgmBus && ctx) bgmBus.gain.setValueAtTime(bgmEnabled ? 0.36 : 0.0001, ctx.currentTime);
+      if (bgmVolGain && ctx) bgmVolGain.gain.setValueAtTime(bgmEnabled ? 0.28 : 0.0001, ctx.currentTime);
       if (bgmEnabled) startBGM();
       else stopBGM();
       return bgmEnabled;
@@ -691,134 +755,157 @@ window.Hakimi.Audio = (function () {
       if (tempoShift && bgmTimer) startBGM();
     },
 
-    // ---- 电影级战斗与事件音效 ----
-    click: () => steelClang(920, 1.5, 90, 0.07, 0.07, 0),
+    // ---- 电影级战斗与事件音效（全部自带侧链闪避 duckBGM，音乐与打击永不打架！） ----
+    click: () => steelClang(920, 1.5, 90, 0.06, 0.06, 0),
     chapterSting(chapterKey) {
+      duckBGM(1200, 0.22);
       const root = chapterKey === 'abyss' ? 55 : chapterKey === 'blood' ? 65.41 : 73.42;
-      zimmerBraaam(root, 1.5, 0.28, 0);
-      gothicChoir(root * 4, 1.8, 0.16, 0.15, sfxBus);
-      steelClang(root * 8, 2.0, 120, 1.4, 0.08, 0, 0.1);
+      zimmerBraaam(root, 1.3, 0.24, 0);
+      gothicChoir(root * 4, 1.5, 0.13, 0.14, sfxBus);
+      steelClang(root * 8, 2.0, 100, 1.1, 0.07, 0, 0.08);
     },
     breakShatter() {
-      subDrop(150, 28, 0.45, 0.48, 0.15);
-      whooshNoise({ dur: 0.3, fStart: 5800, fEnd: 900, q: 2.5, vol: 0.3, pan: 0.15 });
-      [1174, 1568, 2093].forEach((f, i) => steelClang(f, 2.31, 680, 0.36, 0.14, (i - 1) * 0.25, i * 0.035));
-      zimmerBraaam(146.83, 0.55, 0.2, 0.04);
+      duckBGM(420, 0.26);
+      subDrop(150, 28, 0.38, 0.42, 0.15);
+      whooshNoise({ dur: 0.26, fStart: 5400, fEnd: 900, q: 2.5, vol: 0.26, pan: 0.15 });
+      [1174, 1568, 2093].forEach((f, i) => steelClang(f, 2.31, 520, 0.3, 0.12, (i - 1) * 0.25, i * 0.035));
+      zimmerBraaam(146.83, 0.48, 0.18, 0.04);
     },
     parryClang() {
-      steelClang(1046, 2.12, 720, 0.42, 0.24, -0.2);
-      steelClang(1568, 1.65, 320, 0.35, 0.16, -0.1, 0.03);
-      subDrop(110, 44, 0.2, 0.28, -0.2);
+      duckBGM(320, 0.3);
+      steelClang(1046, 2.12, 580, 0.36, 0.2, -0.2);
+      steelClang(1568, 1.65, 280, 0.28, 0.14, -0.1, 0.03);
+      subDrop(110, 44, 0.18, 0.24, -0.2);
     },
     soulReady() {
+      duckBGM(360, 0.36);
       [587.33, 880, 1174.66].forEach((f, i) => {
-        steelClang(f, 1.8, 160, 0.55, 0.13, (i - 1) * 0.2, i * 0.055);
+        steelClang(f, 1.8, 140, 0.46, 0.11, (i - 1) * 0.2, i * 0.055);
       });
-      gothicChoir(587.33, 0.8, 0.12, 0.04, sfxBus);
+      gothicChoir(587.33, 0.65, 0.1, 0.04, sfxBus);
     },
     overchargeCast() {
-      subDrop(180, 24, 0.58, 0.56, 0);
-      zimmerBraaam(73.42, 0.95, 0.32, 0);
-      gothicChoir(440, 1.15, 0.18, 0.05, sfxBus);
-      whooshNoise({ dur: 0.45, fStart: 5400, fEnd: 240, q: 1.5, vol: 0.36, pan: 0 });
-      [880, 1174.66, 1760].forEach((f, i) => steelClang(f, 2.05, 480, 0.48, 0.14, (i - 1) * 0.25, i * 0.04));
+      duckBGM(620, 0.22);
+      subDrop(180, 24, 0.5, 0.48, 0);
+      zimmerBraaam(73.42, 0.85, 0.26, 0);
+      gothicChoir(440, 0.95, 0.14, 0.05, sfxBus);
+      whooshNoise({ dur: 0.38, fStart: 5000, fEnd: 240, q: 1.5, vol: 0.3, pan: 0 });
+      [880, 1174.66, 1760].forEach((f, i) => steelClang(f, 2.05, 420, 0.4, 0.12, (i - 1) * 0.25, i * 0.04));
     },
     slash() {
-      whooshNoise({ dur: 0.2, fStart: 4200, fEnd: 460, q: 1.7, vol: 0.28, pan: -0.2 });
-      steelClang(740, 2.74, 580, 0.26, 0.17, 0.15, 0.02);
-      subDrop(120, 40, 0.18, 0.24, 0.15, 0.03);
+      duckBGM(200, 0.4);
+      whooshNoise({ dur: 0.18, fStart: 4200, fEnd: 460, q: 1.7, vol: 0.24, pan: -0.2 });
+      steelClang(740, 2.74, 480, 0.22, 0.14, 0.15, 0.02);
+      subDrop(120, 40, 0.16, 0.2, 0.15, 0.03);
     },
     heavyHit() {
-      subDrop(145, 26, 0.42, 0.48, 0.1);
-      whooshNoise({ dur: 0.32, fStart: 1600, fEnd: 140, q: 1.0, vol: 0.34, pan: 0.1 });
-      steelClang(240, 2.91, 720, 0.42, 0.2, 0.2, 0.02);
-      zimmerBraaam(73.42, 0.45, 0.16, 0.02);
+      duckBGM(300, 0.3);
+      subDrop(145, 26, 0.36, 0.42, 0.1);
+      whooshNoise({ dur: 0.28, fStart: 1600, fEnd: 140, q: 1.0, vol: 0.28, pan: 0.1 });
+      steelClang(240, 2.91, 580, 0.36, 0.17, 0.2, 0.02);
+      zimmerBraaam(73.42, 0.4, 0.14, 0.02);
     },
     pierce() {
-      whooshNoise({ dur: 0.14, fStart: 6200, fEnd: 1300, q: 3.2, vol: 0.25, pan: 0.1 });
-      steelClang(1240, 2.18, 760, 0.22, 0.16, 0.22);
-      subDrop(155, 52, 0.14, 0.2, 0.2);
+      duckBGM(180, 0.42);
+      whooshNoise({ dur: 0.13, fStart: 6200, fEnd: 1300, q: 3.2, vol: 0.22, pan: 0.1 });
+      steelClang(1240, 2.18, 620, 0.2, 0.14, 0.22);
+      subDrop(155, 52, 0.13, 0.18, 0.2);
     },
     magic() {
-      whooshNoise({ dur: 0.42, fStart: 520, fEnd: 4200, q: 2.2, vol: 0.18, pan: 0 });
+      duckBGM(340, 0.34);
+      whooshNoise({ dur: 0.36, fStart: 520, fEnd: 4000, q: 2.2, vol: 0.16, pan: 0 });
       [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
-        stringSection(f, 0.46, 0.09, 2800, i * 0.045, sfxBus);
-        steelClang(f * 2, 1.5, 120, 0.26, 0.05, (i - 2) * 0.25, i * 0.045);
+        stringSection(f, 0.4, 0.08, 2200, i * 0.045, sfxBus);
+        steelClang(f * 2, 1.5, 110, 0.22, 0.045, (i - 2) * 0.25, i * 0.045);
       });
     },
     shield() {
-      steelClang(360, 2.41, 520, 0.46, 0.25, -0.25);
-      steelClang(780, 1.82, 260, 0.32, 0.14, -0.25, 0.03);
-      subDrop(100, 38, 0.22, 0.28, -0.25);
+      duckBGM(280, 0.36);
+      steelClang(360, 2.41, 440, 0.38, 0.2, -0.25);
+      steelClang(780, 1.82, 220, 0.28, 0.12, -0.25, 0.03);
+      subDrop(100, 38, 0.2, 0.24, -0.25);
     },
     heal() {
-      gothicChoir(523.25, 0.72, 0.13, 0, sfxBus);
-      gothicChoir(659.25, 0.78, 0.12, 0.08, sfxBus);
-      gothicChoir(783.99, 0.9, 0.12, 0.16, sfxBus);
+      duckBGM(420, 0.36);
+      gothicChoir(523.25, 0.65, 0.11, 0, sfxBus);
+      gothicChoir(659.25, 0.7, 0.1, 0.08, sfxBus);
+      gothicChoir(783.99, 0.8, 0.1, 0.16, sfxBus);
     },
     horn() {
-      zimmerBraaam(146.83, 0.55, 0.2, 0);
-      zimmerBraaam(220.0, 0.85, 0.22, 0.18);
-      warTimpani(92, 0.3, 0.18, sfxBus);
+      duckBGM(560, 0.28);
+      zimmerBraaam(146.83, 0.48, 0.18, 0);
+      zimmerBraaam(220.0, 0.72, 0.19, 0.16);
+      warTimpani(92, 0.26, 0.16, sfxBus);
     },
     hurt() {
-      subDrop(115, 32, 0.26, 0.38, -0.35);
-      whooshNoise({ dur: 0.18, fStart: 900, fEnd: 160, q: 1.4, vol: 0.26, pan: -0.35 });
+      duckBGM(220, 0.38);
+      subDrop(115, 32, 0.22, 0.32, -0.35);
+      whooshNoise({ dur: 0.16, fStart: 900, fEnd: 160, q: 1.4, vol: 0.22, pan: -0.35 });
     },
     coin() {
-      steelClang(1396, 1.5, 160, 0.18, 0.11, 0);
-      steelClang(1760, 1.5, 180, 0.28, 0.11, 0.1, 0.065);
+      steelClang(1396, 1.5, 140, 0.16, 0.1, 0);
+      steelClang(1760, 1.5, 160, 0.24, 0.1, 0.1, 0.065);
     },
     hatch() {
-      whooshNoise({ dur: 0.26, fStart: 2100, fEnd: 320, q: 3.4, vol: 0.24, pan: 0.35 });
-      subDrop(175, 58, 0.22, 0.24, 0.35);
+      duckBGM(220, 0.42);
+      whooshNoise({ dur: 0.22, fStart: 2100, fEnd: 320, q: 3.4, vol: 0.2, pan: 0.35 });
+      subDrop(175, 58, 0.2, 0.2, 0.35);
     },
     revive() {
-      whooshNoise({ dur: 0.5, fStart: 280, fEnd: 3100, q: 2.2, vol: 0.22, pan: 0.35 });
-      gothicChoir(293.66, 0.85, 0.14, 0, sfxBus);
-      gothicChoir(440.0, 0.95, 0.13, 0.12, sfxBus);
+      duckBGM(500, 0.3);
+      whooshNoise({ dur: 0.42, fStart: 280, fEnd: 2900, q: 2.2, vol: 0.18, pan: 0.35 });
+      gothicChoir(293.66, 0.75, 0.12, 0, sfxBus);
+      gothicChoir(440.0, 0.85, 0.11, 0.12, sfxBus);
     },
     abyss() {
-      zimmerBraaam(55.0, 0.9, 0.26, 0);
-      zimmerBraaam(58.27, 0.9, 0.22, 0.04);
-      subDrop(78, 22, 0.65, 0.45, 0.2);
+      duckBGM(560, 0.25);
+      zimmerBraaam(55.0, 0.78, 0.22, 0);
+      zimmerBraaam(58.27, 0.78, 0.18, 0.04);
+      subDrop(78, 22, 0.56, 0.38, 0.2);
     },
     blood() {
-      whooshNoise({ dur: 0.34, fStart: 1350, fEnd: 240, q: 2.8, vol: 0.24, pan: 0.2 });
-      stringSection(233.08, 0.42, 0.14, 980, 0, sfxBus);
-      stringSection(349.23, 0.45, 0.12, 1600, 0.09, sfxBus);
+      duckBGM(280, 0.36);
+      whooshNoise({ dur: 0.3, fStart: 1350, fEnd: 240, q: 2.8, vol: 0.2, pan: 0.2 });
+      stringSection(233.08, 0.36, 0.12, 920, 0, sfxBus);
+      stringSection(349.23, 0.4, 0.1, 1450, 0.09, sfxBus);
     },
     loot() {
-      [587.33, 880, 1174.66].forEach((f, i) => steelClang(f, 1.5, 150, 0.3, 0.11, (i - 1) * 0.2, i * 0.075));
+      duckBGM(260, 0.44);
+      [587.33, 880, 1174.66].forEach((f, i) => steelClang(f, 1.5, 130, 0.26, 0.1, (i - 1) * 0.2, i * 0.075));
     },
     artifact() {
-      zimmerBraaam(73.42, 1.25, 0.32, 0);
-      gothicChoir(587.33, 1.4, 0.15, 0.12, sfxBus);
+      duckBGM(920, 0.2);
+      zimmerBraaam(73.42, 1.05, 0.26, 0);
+      gothicChoir(587.33, 1.15, 0.13, 0.12, sfxBus);
       [440, 554.37, 659.25, 880, 1108.73, 1318.5].forEach((f, i) =>
-        steelClang(f, 1.5, 180, 0.48, 0.09, (i - 2.5) * 0.22, i * 0.08)
+        steelClang(f, 1.5, 150, 0.4, 0.08, (i - 2.5) * 0.22, i * 0.08)
       );
     },
     victory() {
-      warTimpani(98, 0.32, 0, sfxBus);
+      duckBGM(1250, 0.18);
+      warTimpani(98, 0.28, 0, sfxBus);
       [293.66, 369.99, 440, 587.33].forEach((f, i) => {
-        soloLead(f, 0.85, 0.13, 'horn', i * 0.095, 0, sfxBus);
-        if (i === 3) gothicChoir(f, 1.2, 0.16, i * 0.095, sfxBus);
+        soloLead(f, 0.78, 0.12, 'horn', i * 0.095, 0, sfxBus);
+        if (i === 3) gothicChoir(f, 1.05, 0.14, i * 0.095, sfxBus);
       });
     },
     ascend() {
-      zimmerBraaam(73.42, 1.0, 0.26, 0);
-      gothicChoir(293.66, 1.4, 0.14, 0.08, sfxBus);
-      gothicChoir(440.0, 1.4, 0.14, 0.18, sfxBus);
-      gothicChoir(587.33, 1.5, 0.15, 0.3, sfxBus);
+      duckBGM(950, 0.22);
+      zimmerBraaam(73.42, 0.85, 0.22, 0);
+      gothicChoir(293.66, 1.15, 0.12, 0.08, sfxBus);
+      gothicChoir(440.0, 1.15, 0.12, 0.18, sfxBus);
+      gothicChoir(587.33, 1.25, 0.13, 0.3, sfxBus);
     },
     defeat() {
-      zimmerBraaam(73.42, 1.35, 0.28, 0);
-      [293.66, 261.63, 233.08, 196].forEach((f, i) => soloLead(f, 0.72, 0.13, 'violin', i * 0.18, 0, sfxBus));
+      duckBGM(1350, 0.18);
+      zimmerBraaam(73.42, 1.1, 0.24, 0);
+      [293.66, 261.63, 233.08, 196].forEach((f, i) => soloLead(f, 0.65, 0.12, 'violin', i * 0.18, 0, sfxBus));
     },
     bossRoar() {
-      zimmerBraaam(58.27, 1.35, 0.38, 0);
-      subDrop(95, 24, 0.78, 0.5, 0.25);
-      whooshNoise({ dur: 0.62, fStart: 680, fEnd: 95, q: 1.5, vol: 0.32, pan: 0.25 });
+      duckBGM(860, 0.2);
+      zimmerBraaam(58.27, 1.15, 0.3, 0);
+      subDrop(95, 24, 0.68, 0.42, 0.25);
+      whooshNoise({ dur: 0.52, fStart: 680, fEnd: 95, q: 1.5, vol: 0.26, pan: 0.25 });
     },
   };
 })();

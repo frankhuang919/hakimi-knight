@@ -440,19 +440,36 @@ window.Hakimi.BgRenderer = (function () {
       ctx.drawImage(customImg, dx, dy, dw, dh);
       const blend = ctx.createLinearGradient(0, h * 0.58, 0, h);
       blend.addColorStop(0, 'rgba(6,4,10,0)');
-      blend.addColorStop(1, chapterKey === 'altar' ? 'rgba(6,4,10,0.62)' : 'rgba(6,4,10,0.44)');
+      blend.addColorStop(1, chapterKey === 'altar' ? 'rgba(6,4,10,0.62)' : chapterKey === 'title' ? 'rgba(5,3,10,0.48)' : 'rgba(6,4,10,0.44)');
       ctx.fillStyle = blend;
       ctx.fillRect(0, h * 0.58, w, h * 0.42);
       // 顶部轻压暗保证 HUD 清晰
       const topShade = ctx.createLinearGradient(0, 0, 0, h * 0.16);
-      topShade.addColorStop(0, 'rgba(6,4,10,0.45)');
+      topShade.addColorStop(0, chapterKey === 'title' ? 'rgba(6,4,10,0.22)' : 'rgba(6,4,10,0.45)');
       topShade.addColorStop(1, 'rgba(6,4,10,0)');
       ctx.fillStyle = topShade;
       ctx.fillRect(0, 0, w, h * 0.16);
     } else {
-      const fallbackKey = chapterKey === 'altar' ? 'blood' : chapterKey;
+      const fallbackKey = (chapterKey === 'altar' || chapterKey === 'title') ? 'blood' : chapterKey;
       const baked = getBakedChapter(fallbackKey, w, h);
       ctx.drawImage(baked, 0, 0, w, h);
+    }
+
+    // 首页封面专属：大教堂烛火暖金余烬缓慢升腾（不遮挡上方日蚀玫瑰花窗！）
+    if (chapterKey === 'title') {
+      ctx.save();
+      for (let i = 0; i < 42; i++) {
+        const px = ((i * 73 + Math.sin(t * 0.7 + i * 1.3) * 26 + t * (i % 2 ? 7 : -5) + w * 2) % w);
+        const py = h - ((i * 53 + t * (16 + (i % 4) * 7)) % (h * 0.85));
+        const alpha = (0.2 + 0.55 * Math.abs(Math.sin(t * 1.9 + i))) * Math.min(1, py / (h * 0.35));
+        const col = i % 3 === 0 ? '255,120,70' : '255,214,112';
+        ctx.fillStyle = `rgba(${col},${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 1.2 + (i % 3) * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
     }
 
     // 选人祭坛专属：圣光金色尘埃漂浮
@@ -553,78 +570,126 @@ window.Hakimi.BgRenderer = (function () {
     }
     ctx.restore();
 
-    // 4.5 五章专属动态灾难天气（冥界细雨 / 血雨火星 / 反重力深渊碎石 / 末日劈空闪电！）
+    // 4.5 五章专属动态灾难天气（孢子飘散 / 幽冥冷雨 / 深渊裂隙闪电 / 血月飘雪 / 末日金红余烬风暴！）
     ctx.save();
-    if (chapterKey === 'ghost' || chapterKey === 'blood' || chapterKey === 'finale') {
-      // 斜飞冥界冷雨 / 猩红血雨
-      const isBlood = chapterKey === 'blood' || chapterKey === 'finale';
-      ctx.strokeStyle = isBlood ? 'rgba(255,77,109,0.34)' : 'rgba(144,224,239,0.36)';
-      ctx.lineWidth = isBlood ? 1.5 : 1.2;
+    if (chapterKey === 'swarm') {
+      // 🌿 第1章：荧光孢子飘散 + 毒雾流风
+      ctx.strokeStyle = 'rgba(158,240,26,0.2)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      for (let i = 0; i < 42; i++) {
-        const rx = ((i * 53 + t * 190) % (w + 120)) - 60;
-        const ry = ((i * 37 + t * 520) % (h + 60)) - 30;
-        ctx.moveTo(rx, ry);
-        ctx.lineTo(rx - 9, ry + 24);
+      for (let i = 0; i < 16; i++) {
+        const wx = ((i * 89 + t * 185) % (w + 140)) - 70;
+        const wy = ((i * 43 + t * 55) % (gy + 20));
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + 24, wy + 5);
       }
       ctx.stroke();
-      // 地面雨滴水花涟漪
-      ctx.strokeStyle = isBlood ? 'rgba(255,117,143,0.28)' : 'rgba(114,239,221,0.3)';
-      for (let i = 0; i < 8; i++) {
-        const phase = (t * 2.2 + i * 0.43) % 1;
-        const sx = ((i * 131 + Math.floor(t * 2.2 + i) * 77) % (w - 80)) + 40;
-        const sy = gy + 12 + (i % 4) * 18;
-        ctx.globalAlpha = (1 - phase) * 0.5;
+      for (let i = 0; i < 34; i++) {
+        const sx = ((i * 67 + Math.sin(t * 1.1 + i) * 32 + t * 22) % (w + 40)) - 20;
+        const sy = h - ((i * 41 + t * (14 + (i % 4) * 5)) % (h + 20));
+        const pulse = 0.45 + 0.55 * Math.abs(Math.sin(t * 2.5 + i * 0.9));
+        const rad = 2.0 + (i % 3) * 1.3;
+        const g = ctx.createRadialGradient(sx, sy, 0.2, sx, sy, rad * 3.2);
+        g.addColorStop(0, `rgba(217,255,90,${(0.75 * pulse).toFixed(2)})`);
+        g.addColorStop(0.5, `rgba(158,240,26,${(0.28 * pulse).toFixed(2)})`);
+        g.addColorStop(1, 'rgba(158,240,26,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (chapterKey === 'ghost') {
+      // 🌧️ 第2章：幽冥斜风冷雨 + 石桥涟漪
+      ctx.strokeStyle = 'rgba(144,224,239,0.4)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      for (let i = 0; i < 54; i++) {
+        const rx = ((i * 47 + t * 210) % (w + 120)) - 60;
+        const ry = ((i * 31 + t * 560) % (h + 60)) - 30;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 10, ry + 26);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(114,239,221,0.34)';
+      for (let i = 0; i < 10; i++) {
+        const phase = (t * 2.4 + i * 0.37) % 1;
+        const sx = ((i * 117 + Math.floor(t * 2.4 + i) * 73) % (w - 80)) + 40;
+        const sy = gy + 10 + (i % 4) * 17;
+        ctx.globalAlpha = (1 - phase) * 0.55;
         ctx.beginPath();
         ctx.ellipse(sx, sy, 4 + phase * 18, 1.5 + phase * 5, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
     } else if (chapterKey === 'abyss') {
-      // 反重力逆流上升的紫黑碎石片
-      for (let i = 0; i < 16; i++) {
-        const sx = (i * 71 + Math.sin(t + i) * 20 + w) % w;
-        const sy = h - ((i * 49 + t * (48 + (i % 3) * 18)) % (h + 40));
-        ctx.fillStyle = i % 2 ? 'rgba(199,125,255,0.45)' : 'rgba(28,8,48,0.85)';
+      // ⚡ 第3章：反重力虚空碎石 + 密集深渊裂隙分叉闪电
+      for (let i = 0; i < 20; i++) {
+        const sx = (i * 67 + Math.sin(t * 1.2 + i) * 22 + w) % w;
+        const sy = h - ((i * 49 + t * (52 + (i % 3) * 18)) % (h + 40));
+        ctx.fillStyle = i % 2 ? 'rgba(199,125,255,0.52)' : 'rgba(28,8,48,0.88)';
         ctx.save();
         ctx.translate(sx, sy);
-        ctx.rotate(t * 1.6 + i);
-        ctx.fillRect(-3.5, -3.5, 7, 7);
+        ctx.rotate(t * 1.8 + i);
+        ctx.fillRect(-3.8, -3.8, 7.6, 7.6);
         ctx.restore();
       }
-    } else if (chapterKey === 'swarm') {
-      // 斜吹毒绿孢子风线
-      ctx.strokeStyle = 'rgba(158,240,26,0.24)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      for (let i = 0; i < 18; i++) {
-        const wx = ((i * 83 + t * 240) % (w + 140)) - 70;
-        const wy = ((i * 41 + t * 75) % (gy + 20));
-        ctx.moveTo(wx, wy);
-        ctx.lineTo(wx + 28, wy + 7);
+    } else if (chapterKey === 'blood') {
+      // ❄️ 第4章：血月绯红飘雪（苍白与猩红雪片随夜风旋落 + 零星火星）
+      for (let i = 0; i < 48; i++) {
+        const drift = Math.sin(t * 1.4 + i * 0.85) * 24;
+        const fx = ((i * 59 + drift - t * (28 + (i % 3) * 10)) % (w + 80) + (w + 80)) % (w + 80) - 40;
+        const fy = ((i * 43 + t * (48 + (i % 4) * 16)) % (h + 40)) - 20;
+        const sz = 1.8 + (i % 4) * 1.05;
+        const isCrimson = i % 3 === 0;
+        ctx.fillStyle = isCrimson ? 'rgba(255,95,126,0.72)' : 'rgba(255,235,240,0.68)';
+        ctx.beginPath();
+        ctx.arc(fx, fy, sz, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.stroke();
+    } else if (chapterKey === 'finale') {
+      // 🔥 第5章：末日金红与虚空紫余烬风暴
+      for (let i = 0; i < 46; i++) {
+        const ex = ((i * 53 + t * (95 + (i % 4) * 28)) % (w + 80)) - 40;
+        const ey = h - ((i * 39 + t * (62 + (i % 3) * 24)) % (h + 40));
+        const col = i % 3 === 0 ? 'rgba(255,209,102,0.82)' : i % 3 === 1 ? 'rgba(255,77,109,0.72)' : 'rgba(199,125,255,0.68)';
+        ctx.fillStyle = col;
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(-0.55);
+        ctx.fillRect(-4.5, -1.3, 9, 2.6);
+        ctx.restore();
+      }
     }
 
-    // 间歇性哥特天雷劈空（Ch.2 远空冷电 / Ch.3 虚空紫电 / Ch.5 末日天雷！）
+    // 间歇性分叉闪电（Ch.2 幽冥远空冷电 / Ch.3 深渊高频裂隙紫电 / Ch.5 末日圣金天雷！）
     if (chapterKey === 'ghost' || chapterKey === 'abyss' || chapterKey === 'finale') {
-      const cycle = (t * 0.42) % 3.7;
-      if (cycle < 0.14) {
-        const flashAlpha = (0.14 - cycle) / 0.14;
+      const period = chapterKey === 'abyss' ? 2.4 : chapterKey === 'finale' ? 2.9 : 4.2;
+      const cycle = (t * 0.55) % period;
+      if (cycle < 0.16) {
+        const flashAlpha = (0.16 - cycle) / 0.16;
         const boltColor = chapterKey === 'ghost' ? '#caf0f8' : chapterKey === 'abyss' ? '#e0aaff' : '#ffd166';
-        ctx.fillStyle = `rgba(255,255,255,${(flashAlpha * 0.14).toFixed(3)})`;
+        const tint = chapterKey === 'abyss' ? '199,125,255' : chapterKey === 'finale' ? '255,209,102' : '202,240,248';
+        ctx.fillStyle = `rgba(${tint},${(flashAlpha * 0.16).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
         ctx.strokeStyle = boltColor;
         ctx.shadowColor = boltColor;
-        ctx.shadowBlur = 18;
-        ctx.lineWidth = 2.6;
-        const bx = w * (0.28 + ((Math.floor(t) * 37) % 45) / 100);
+        ctx.shadowBlur = 20;
+        ctx.lineWidth = chapterKey === 'abyss' ? 2.8 : 2.3;
+        const seed = Math.floor(t * 0.55 / period);
+        const bx = w * (0.24 + ((seed * 41) % 52) / 100);
         ctx.beginPath();
         ctx.moveTo(bx, 0);
-        ctx.lineTo(bx - 18, h * 0.16);
-        ctx.lineTo(bx + 14, h * 0.3);
-        ctx.lineTo(bx - 12, h * 0.48);
-        ctx.lineTo(bx + 8, gy);
+        ctx.lineTo(bx - 22, h * 0.15);
+        ctx.lineTo(bx + 18, h * 0.29);
+        ctx.lineTo(bx - 16, h * 0.47);
+        ctx.lineTo(bx + 10, gy);
+        ctx.stroke();
+        // 分叉支脉闪电
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(bx + 18, h * 0.29);
+        ctx.lineTo(bx + 54, h * 0.42);
+        ctx.lineTo(bx + 42, h * 0.56);
         ctx.stroke();
       }
     }
