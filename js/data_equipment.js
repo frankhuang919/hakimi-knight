@@ -577,7 +577,14 @@ window.Hakimi.Loot = (function () {
     const subKind = subList[Math.floor(Math.random() * subList.length)];
     const epList = EPITHETS[rarityId] || ['古老'];
     const basePrefix = chosenSet.name.replace(/套$/, '');
-    const filteredEp = epList.filter((e) => !basePrefix.includes(e.replace(/[·的]/g, '')));
+    const hasOverlap = (a, b) => {
+      const clean = a.replace(/[·的]/g, '');
+      for (let i = 0; i <= clean.length - 2; i++) {
+        if (b.includes(clean.slice(i, i + 2))) return true;
+      }
+      return false;
+    };
+    const filteredEp = epList.filter((e) => !hasOverlap(e, basePrefix));
     const ep = (filteredEp.length > 0 ? filteredEp : epList)[Math.floor(Math.random() * (filteredEp.length || epList.length))];
     const richName = `${ep}${basePrefix}${subKind}`;
 
@@ -718,7 +725,14 @@ window.Hakimi.Loot = (function () {
     const subKind = subList[Math.floor(Math.random() * subList.length)];
     const epList = EPITHETS[rObj.id] || ['古老'];
     const basePrefix = chosenSet.name.replace(/套$/, '');
-    const filteredEp = epList.filter((e) => !basePrefix.includes(e.replace(/[·的]/g, '')));
+    const hasOverlap2 = (a, b) => {
+      const clean = a.replace(/[·的]/g, '');
+      for (let i = 0; i <= clean.length - 2; i++) {
+        if (b.includes(clean.slice(i, i + 2))) return true;
+      }
+      return false;
+    };
+    const filteredEp = epList.filter((e) => !hasOverlap2(e, basePrefix));
     const ep = (filteredEp.length > 0 ? filteredEp : epList)[Math.floor(Math.random() * (filteredEp.length || epList.length))];
 
     const stats = {};

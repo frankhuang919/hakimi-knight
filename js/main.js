@@ -1474,14 +1474,17 @@ window.Hakimi.App = (function () {
       card.className = 'enh-card' + (item.isArtifact ? ' is-artifact' : '');
       card.style.borderColor = r.color;
       card.innerHTML = `
+        <div class="enh-slot-tag" style="color:${r.color}">[${r.name} · ${slotObj.name}]</div>
         ${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-lg', 64)}
         <div class="enh-name" style="color:${r.color}">${item.name}</div>
         <div class="enh-cur-lv">${isMax ? '🌟 淬炼圆满 +10' : `当前 +${curLv} → +${curLv + 1}`}</div>
         <div class="enh-preview">${previewLines}</div>
-        ${isMax ? '' : `<div class="enh-cost">💰${cost.gold} · ✨${cost.dust}粉尘</div>`}
-        <button class="btn btn-sm ${canPay ? 'btn-gold' : 'btn-muted'} enh-do-btn" style="width:100%" ${canPay ? '' : 'disabled'}>
-          ${isMax ? '🌟 已达巅峰' : canPay ? `⚡ 淬炼至 +${curLv + 1}` : '金币或粉尘不足'}
-        </button>
+        <div class="enh-foot">
+          ${isMax ? '<div class="enh-cost" style="color:#ffd166">✨ 已达满级</div>' : `<div class="enh-cost">💰${cost.gold} · ✨${cost.dust}粉尘</div>`}
+          <button class="btn btn-sm ${canPay ? 'btn-gold' : 'btn-muted'} enh-do-btn" style="width:100%" ${canPay ? '' : 'disabled'}>
+            ${isMax ? '🌟 已达巅峰' : canPay ? `⚡ 淬炼至 +${curLv + 1}` : '金币或粉尘不足'}
+          </button>
+        </div>
       `;
       card.querySelector('.enh-do-btn').addEventListener('click', () => {
         if (!canPay) return;

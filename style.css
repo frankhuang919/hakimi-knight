@@ -1079,18 +1079,25 @@ html, body {
 
 .shop-tabs { display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #3c324a; padding-bottom: 10px; }
 
-/* 装备 +1~+10 强化 5 槽卡片网格 */
-.enhance-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 10px; }
+/* 装备 +1~+10 强化 5 槽卡片网格（等高对齐，按钮齐底！） */
+.enhance-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 10px; align-items: stretch; }
 .enh-card {
   background: linear-gradient(180deg, #221a30 0%, #110c1a 100%);
   border: 1.5px solid #4c3e62; border-radius: 12px; padding: 11px 9px;
   display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  height: 100%;
 }
-.enh-card.empty { opacity: 0.45; justify-content: center; min-height: 225px; }
-.enh-name { font-size: 12px; font-weight: 900; line-height: 1.25; min-height: 30px; display: flex; align-items: center; }
+.enh-card.empty { opacity: 0.45; justify-content: center; min-height: 245px; }
+.enh-slot-tag { font-size: 10px; font-weight: 800; opacity: 0.85; letter-spacing: 0.5px; }
+.enh-name { font-size: 12px; font-weight: 900; line-height: 1.3; min-height: 32px; display: flex; align-items: center; justify-content: center; }
 .enh-cur-lv { font-size: 11px; font-weight: 800; color: var(--gold); background: rgba(255, 209, 102, 0.12); padding: 2px 8px; border-radius: 99px; }
-.enh-preview { font-size: 10.5px; color: #b8acc9; line-height: 1.45; background: rgba(10, 7, 16, 0.72); border-radius: 7px; padding: 6px; width: 100%; }
+.enh-preview {
+  font-size: 10.5px; color: #b8acc9; line-height: 1.5;
+  background: rgba(10, 7, 16, 0.72); border-radius: 7px; padding: 7px 6px; width: 100%;
+  min-height: 62px; display: flex; flex-direction: column; justify-content: center;
+}
 .enh-preview b { color: #52b788; }
+.enh-foot { margin-top: auto; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 2px; }
 .enh-cost { font-size: 11px; color: #e2daec; font-weight: 800; }
 
 /* 套装定向重铸工作台 */
