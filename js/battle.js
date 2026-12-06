@@ -693,6 +693,11 @@ window.Hakimi.Battle = (function () {
         return;
       }
 
+      if (enemy.isBoss && window.Hakimi.Story && window.Hakimi.Story.BOSS_DRAMA[enemy.id]) {
+        const bd = window.Hakimi.Story.BOSS_DRAMA[enemy.id];
+        if (bd.death) addLog(`🕯️ 【${enemy.name} 临终遗言】${bd.death}`);
+      }
+
       const drops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss, state.dropBuff);
       if (state.dropBuff) state.dropBuff.extraGoldItem = false;
 
@@ -836,7 +841,10 @@ window.Hakimi.Battle = (function () {
         Audio.bossRoar();
         state.shake = 1.5;
         spawnBurst(enemy.x, enemy.y, '#ff0054', 30, 'ring');
-        addLog('🔥 哈基米暗影皇跌破半血！进入终焉二阶段：全属性暴涨并展开虚空护盾！');
+        const p2Line = (window.Hakimi.Story && window.Hakimi.Story.BOSS_DRAMA.boss_final_emperor && window.Hakimi.Story.BOSS_DRAMA.boss_final_emperor.phase2) || '“来吧！终结我这三百年的噩梦！”';
+        showBanner(`🔥 暗影皇二阶段：${p2Line}`, '#ff4d6d', true, true);
+        addLog(`🔥 【哈基米暗影皇 · 终焉二阶段】${p2Line}`);
+        syncMusicIntensity();
       }
 
       if (enemy.hp <= 0) {

@@ -503,10 +503,16 @@ window.Hakimi.App = (function () {
       completed: false,
     };
     if (!codex.unlockedClasses.includes(classId)) codex.unlockedClasses.push(classId);
+    const shouldShowPrologue = !codex.prologueSeen;
+    if (shouldShowPrologue) codex.prologueSeen = true;
     saveCodex();
     saveRun();
     showScreen('battle');
-    startStage(0);
+    if (shouldShowPrologue && window.Hakimi.Story) {
+      openPrologueCinema(() => startStage(0));
+    } else {
+      startStage(0);
+    }
   }
 
   function resumeRun() {
@@ -564,7 +570,64 @@ window.Hakimi.App = (function () {
     void ov.offsetWidth;
     ov.style.animation = '';
     if (!isBoss && chapterKey) Audio.chapterSting(chapterKey);
-    cinTimer = setTimeout(() => ov.classList.add('hidden'), 2450);
+    cinTimer = setTimeout(() => ov.classList.add('hidden'), isBoss ? 3600 : 2550);
+  }
+
+  // ---- 🎬 电影级开场序幕影院（4幕可随时点击/Space 推进或跳过） ----
+  let prologueIdx = 0;
+  let prologueOnDone = null;
+  function openPrologueCinema(onDone) {
+    const Story = window.Hakimi.Story;
+    const ov = $('prologue-overlay');
+    if (!Story || !ov) {
+      if (onDone) onDone();
+      return;
+    }
+    prologueIdx = 0;
+    prologueOnDone = onDone || null;
+    if (Audio.unlock) Audio.unlock();
+    Audio.chapterSting('blood');
+    renderPrologueSlide();
+    ov.classList.remove('hidden');
+  }
+
+  function renderPrologueSlide() {
+    const slides = (window.Hakimi.Story && window.Hakimi.Story.PROLOGUE_SLIDES) || [];
+    const s = slides[prologueIdx];
+    if (!s) return closePrologueCinema();
+    $('pro-kicker').textContent = s.kicker;
+    $('pro-title').textContent = s.title;
+    $('pro-text').textContent = s.text;
+    $('pro-quote').textContent = s.quote;
+    $('btn-pro-next').textContent = prologueIdx >= slides.length - 1 ? '⚔️ 踏入远征 (Space)' : '下一幕 ➔ (Space)';
+    $('pro-dots').innerHTML = slides
+      .map((_, i) => `<span class="pro-dot ${i === prologueIdx ? 'on' : i < prologueIdx ? 'done' : ''}"></span>`)
+      .join('');
+    const stageEl = document.querySelector('.prologue-stage');
+    if (stageEl) {
+      stageEl.style.animation = 'none';
+      void stageEl.offsetWidth;
+      stageEl.style.animation = '';
+    }
+  }
+
+  function advancePrologue() {
+    const slides = (window.Hakimi.Story && window.Hakimi.Story.PROLOGUE_SLIDES) || [];
+    Audio.click();
+    if (prologueIdx + 1 >= slides.length) {
+      closePrologueCinema();
+    } else {
+      prologueIdx++;
+      renderPrologueSlide();
+    }
+  }
+
+  function closePrologueCinema() {
+    const ov = $('prologue-overlay');
+    if (ov) ov.classList.add('hidden');
+    const cb = prologueOnDone;
+    prologueOnDone = null;
+    if (cb) cb();
   }
 
   // ---- 进入关卡 ----
@@ -609,11 +672,12 @@ window.Hakimi.App = (function () {
     });
     renderBattleControls(currentBattle.state);
 
-    // 电影级过场字幕触发：新章节第 1 关播章节黑幕，BOSS 关播 BOSS 登场特写台词！
+    // 电影级过场字幕触发：新章节第 1 关播章节黑幕，BOSS 关播 BOSS 战前灵魂独白！
     if (stage.isBoss) {
       const bossId = stage.enemies[0];
-      const bossQuote = (BOSS_QUOTES && BOSS_QUOTES[bossId]) || '“跪伏于我的威压之下吧！”';
-      playCinematicBanner(stage.bossType === 'final' ? 'FINAL BOSS · 终焉之战' : 'BOSS ENCOUNTER · 强敌现身', stage.name.replace(/【.*?】/, ''), bossQuote, true, chapter.key);
+      const drama = window.Hakimi.Story && window.Hakimi.Story.BOSS_DRAMA[bossId];
+      const bossQuote = (drama && drama.intro) || (BOSS_QUOTES && BOSS_QUOTES[bossId]) || '“跪伏于我的威压之下吧！”';
+      playCinematicBanner(stage.bossType === 'final' ? 'FINAL ACT · 终焉王座真相' : (drama && drama.role) || 'BOSS ENCOUNTER · 强敌现身', stage.name.replace(/【.*?】/, ''), bossQuote, true, chapter.key);
     } else if (groupIdx === 0 && stageIdx === 0 && CHAPTER_LORE && CHAPTER_LORE[chapter.key]) {
       const lore = CHAPTER_LORE[chapter.key];
       playCinematicBanner(lore.roman, lore.title, lore.quote, false, chapter.key);
@@ -885,6 +949,10 @@ window.Hakimi.App = (function () {
     if (stageNum + 1 > runState.maxUnlockedStage && stageNum + 1 <= 40) {
       runState.maxUnlockedStage = stageNum + 1;
     }
+    if ((stageNum + 1) > (codex.maxStageReached || 0)) {
+      codex.maxStageReached = stageNum + 1;
+      saveCodex();
+    }
 
     // 独立饰品无上限：爆出直接永久佩戴进饰品陈列柜！基础装备放入背包待穿/一键穿戴！
     (drops || []).forEach((item) => {
@@ -952,6 +1020,23 @@ window.Hakimi.App = (function () {
 
   function renderVictoryModal(stageNum, goldEarned, drops, willAscend, xpEarned, levelNotices, report, preXpPct) {
     $('result-aaa-body').classList.remove('hidden');
+    const epEl = $('result-story-epilogue');
+    if (epEl) {
+      const { chapterIdx, groupIdx, stageIdx } = stageIndexToCoords(stageNum);
+      const st = CHAPTERS[chapterIdx].groups[groupIdx].stages[stageIdx];
+      const bossId = st && st.isBoss ? st.enemies[0] : null;
+      const drama = bossId && window.Hakimi.Story && window.Hakimi.Story.BOSS_DRAMA[bossId];
+      if (drama && drama.death) {
+        epEl.classList.remove('hidden');
+        epEl.innerHTML = `
+          <div class="se-speaker">🕯️ ${drama.speaker} · 临终遗言</div>
+          <div class="se-death">${drama.death}</div>
+          ${drama.revelation ? `<div class="se-rev">📜 ${drama.revelation}</div>` : ''}
+        `;
+      } else {
+        epEl.classList.add('hidden');
+      }
+    }
     const seal = $('result-grade-seal');
     const grade = (report && report.grade) || 'S';
     seal.textContent = grade;
@@ -1148,6 +1233,8 @@ window.Hakimi.App = (function () {
     $('result-desc').textContent =
       '金币、5 槽装备、全部无上限独立饰品与升阶血统完好保留！可去换更强套装/药水或回前关刷神装再战。' + nemNote;
     $('result-telemetry').innerHTML = '';
+    const epEl = $('result-story-epilogue');
+    if (epEl) epEl.classList.add('hidden');
     $('result-aaa-body').classList.add('hidden');
     $('result-loot-list').innerHTML = '';
     $('btn-result-primary').textContent = '重战当前关卡 (Space)';
@@ -1894,9 +1981,46 @@ window.Hakimi.App = (function () {
   }
 
   function renderCodexContent() {
+    const storyTabBtn = $('tab-codex-story');
+    if (storyTabBtn) storyTabBtn.className = 'btn btn-sm ' + (codexTab === 'story' ? 'btn-gold' : 'btn-outline');
     $('tab-codex-tree').className = 'btn btn-sm ' + (codexTab === 'tree' ? 'btn-gold' : 'btn-outline');
     $('tab-codex-art').className = 'btn btn-sm ' + (codexTab === 'art' ? 'btn-gold' : 'btn-outline');
     const wrap = $('codex-content');
+
+    if (codexTab === 'story') {
+      const chrons = (window.Hakimi.Story && window.Hakimi.Story.CHRONICLES) || [];
+      const reached = Math.max(codex.maxStageReached || 0, runState ? runState.maxUnlockedStage || 0 : 0, (codex.wins || 0) > 0 ? 40 : 0);
+      const unlockedCnt = chrons.filter((c) => reached >= c.unlockStage).length;
+      let html = `
+        <div class="codex-story-head">
+          <div class="codex-summary" style="margin:0">圣殿编年史已解锁：<b>${unlockedCnt} / ${chrons.length} 幕</b>（随远征通关章节自动解锁完整三百年日蚀真相！）</div>
+          <button id="btn-codex-replay-pro" class="btn btn-gold btn-sm">🎬 重温开场序幕</button>
+        </div>
+        <div class="chronicle-list">
+      `;
+      chrons.forEach((c) => {
+        const isOpen = reached >= c.unlockStage;
+        html += `
+          <div class="chronicle-card ${isOpen ? 'open' : 'locked'}">
+            <div class="chron-top">
+              <span class="chron-act">${isOpen ? '📜' : '🔒'} ${c.act}</span>
+              <span class="chron-title">${isOpen ? c.title : '未解锁篇章'}</span>
+            </div>
+            <p class="chron-body">${isOpen ? c.body : `推进至第 ${c.unlockStage + 1} 关后自动解锁本幕圣殿密卷……`}</p>
+          </div>
+        `;
+      });
+      html += `</div>`;
+      wrap.innerHTML = html;
+      const repBtn = $('btn-codex-replay-pro');
+      if (repBtn) {
+        repBtn.onclick = () => {
+          $('modal-codex').classList.add('hidden');
+          openPrologueCinema();
+        };
+      }
+      return;
+    }
 
     if (codexTab === 'art') {
       const allArts = window.Hakimi.ARTIFACTS || [];
@@ -1964,10 +2088,15 @@ window.Hakimi.App = (function () {
   function openFinalVictoryModal(goldEarned) {
     const secs = Math.max(1, (Date.now() - (runState.startedAt || Date.now())) / 1000);
     const m = Math.floor(secs / 60), s = Math.floor(secs % 60);
+    const beats = (window.Hakimi.Story && window.Hakimi.Story.TRUE_ENDING_BEATS) || [];
+    const beatsHtml = beats.map((b) => `<p class="ending-beat">${b}</p>`).join('');
     $('final-summary').innerHTML = `
-      <p>你率领 <b>${runState.currentTitle}</b> 跨越虫巢、幽冥、15层深渊与血月魔殿，斩灭了终焉吞世魔王！</p>
-      <p><b>独立血统路线：</b>${runState.evolutionNames.join(' ➔ ')}</p>
-      <p><b>通关耗时：</b>${m}分${s}秒 ｜ <b>收集无上限饰品：</b>${runState.accessories.length} 件 ｜ <b>末战赏金：</b>+${goldEarned} 金</p>
+      <div class="ending-kicker">TRUE ENDING · 破晓传火</div>
+      ${beatsHtml}
+      <div class="ending-stats">
+        <div><b>神话血统传记：</b>${runState.evolutionNames.join(' ➔ ')}</div>
+        <div><b>通关耗时：</b>${m}分${s}秒 ｜ <b>无上限饰品：</b>${runState.accessories.length} 件 ｜ <b>终战赏金：</b>+${goldEarned} 金</div>
+      </div>
     `;
     const cls = CLASSES[runState.classId];
     Renderer.renderPreview($('final-knight-canvas'), {
@@ -2082,6 +2211,25 @@ window.Hakimi.App = (function () {
       btnTitleCodex.addEventListener('click', () => {
         if (Audio.unlock) Audio.unlock();
         openCodexModal();
+      });
+    }
+    const btnTitlePrologue = $('btn-title-prologue');
+    if (btnTitlePrologue) {
+      btnTitlePrologue.addEventListener('click', () => {
+        if (Audio.unlock) Audio.unlock();
+        openPrologueCinema();
+      });
+    }
+    const btnProNext = $('btn-pro-next');
+    if (btnProNext) btnProNext.addEventListener('click', advancePrologue);
+    const btnProSkip = $('btn-pro-skip');
+    if (btnProSkip) btnProSkip.addEventListener('click', () => { Audio.click(); closePrologueCinema(); });
+    const tabStory = $('tab-codex-story');
+    if (tabStory) {
+      tabStory.addEventListener('click', () => {
+        Audio.click();
+        codexTab = 'story';
+        renderCodexContent();
       });
     }
     const btnBackTitle = $('btn-back-title');
@@ -2232,6 +2380,17 @@ window.Hakimi.App = (function () {
     });
 
     window.addEventListener('keydown', (e) => {
+      const proOv = $('prologue-overlay');
+      if (proOv && !proOv.classList.contains('hidden')) {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          advancePrologue();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closePrologueCinema();
+        }
+        return;
+      }
       if ($('screen-battle').classList.contains('hidden')) return;
       if (!$('modal-result').classList.contains('hidden')) {
         if (e.code === 'Space' || e.code === 'Enter') {

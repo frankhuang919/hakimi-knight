@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>哈基米骑士 · 暗黑奇幻回合制远征</title>
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 <body>
   <!-- ==================== 场景零：3A 史诗开场标题封面页（Title Screen） ==================== -->
@@ -34,9 +34,10 @@
       <div class="title-menu-stack">
         <button id="btn-title-continue" class="title-menu-btn is-continue hidden">▶ 继续上次远征</button>
         <button id="btn-title-new" class="title-menu-btn is-primary">⚔️ 踏入圣殿 · 开启新征途</button>
-        <button id="btn-title-codex" class="title-menu-btn">📖 骑士典籍 · 进化树与神器</button>
+        <button id="btn-title-codex" class="title-menu-btn">📖 骑士典籍 · 编年史与神器</button>
+        <button id="btn-title-prologue" class="title-prologue-link">🎬 观看开场序幕 · 三百年日蚀之谜</button>
       </div>
-      <div class="title-hint-line">🔊 点击任意处唤醒《哈基米圣殿交响序曲》 ｜ 版本 v12.0 全端史诗版</div>
+      <div class="title-hint-line">🔊 点击任意处唤醒《哈基米圣殿交响序曲》 ｜ 版本 v13.0 灵魂叙事版</div>
     </div>
   </section>
 
@@ -224,6 +225,7 @@
         <div id="result-telemetry" class="victory-telemetry"></div>
       </div>
 
+      <div id="result-story-epilogue" class="story-epilogue-card hidden"></div>
       <div id="result-aaa-body" class="victory-aaa-grid">
         <!-- 左：实时换装骑士立绘 + 动态经验进度条 + 升级横幅 -->
         <div class="victory-hero-col">
@@ -423,8 +425,9 @@
   <div id="modal-codex" class="modal hidden">
     <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
-        <h2>📖 哈基米骑士典籍 · 独立进化树与 15 神器殿堂</h2>
+        <h2>📖 哈基米骑士典籍 · 圣殿编年史 / 进化树 / 15 神器</h2>
         <div class="modal-head-right">
+          <button id="tab-codex-story" class="btn btn-outline btn-sm">📜 圣殿编年史</button>
           <button id="tab-codex-tree" class="btn btn-gold btn-sm">👑 独立进化树</button>
           <button id="tab-codex-art" class="btn btn-outline btn-sm">🌟 15 大传说神器</button>
           <button class="btn btn-outline btn-sm" data-close-modal="modal-codex">关闭 ✕</button>
@@ -448,16 +451,37 @@
     </div>
   </div>
 
-  <script src="js/assets_manifest.js?v=12"></script>
-  <script src="js/audio.js?v=12"></script>
-  <script src="js/data_classes.js?v=12"></script>
-  <script src="js/data_equipment.js?v=12"></script>
-  <script src="js/data_stages.js?v=12"></script>
-  <script src="js/data_events.js?v=12"></script>
-  <script src="js/item_icons.js?v=12"></script>
-  <script src="js/renderer_bg.js?v=12"></script>
-  <script src="js/renderer_units.js?v=12"></script>
-  <script src="js/battle.js?v=12"></script>
-  <script src="js/main.js?v=12"></script>
+  <!-- ==================== 电影级开场序幕影院（可随时点击/Space 推进或跳过） ==================== -->
+  <div id="prologue-overlay" class="prologue-overlay hidden">
+    <div class="cinema-bar top-bar"></div>
+    <div class="prologue-stage">
+      <div id="pro-kicker" class="cin-kicker">PROLOGUE I</div>
+      <h2 id="pro-title" class="pro-title">星核铁球的诞生</h2>
+      <div class="cin-rule"></div>
+      <p id="pro-text" class="pro-text"></p>
+      <blockquote id="pro-quote" class="pro-quote"></blockquote>
+      <div class="pro-controls">
+        <div id="pro-dots" class="pro-dots"></div>
+        <div class="pro-btn-row">
+          <button id="btn-pro-skip" class="btn btn-outline btn-sm">跳过序幕 ✕</button>
+          <button id="btn-pro-next" class="btn btn-gold btn-sm">下一幕 ➔ (Space)</button>
+        </div>
+      </div>
+    </div>
+    <div class="cinema-bar bottom-bar"></div>
+  </div>
+
+  <script src="js/assets_manifest.js?v=13"></script>
+  <script src="js/audio.js?v=13"></script>
+  <script src="js/data_classes.js?v=13"></script>
+  <script src="js/data_equipment.js?v=13"></script>
+  <script src="js/data_stages.js?v=13"></script>
+  <script src="js/data_story.js?v=13"></script>
+  <script src="js/data_events.js?v=13"></script>
+  <script src="js/item_icons.js?v=13"></script>
+  <script src="js/renderer_bg.js?v=13"></script>
+  <script src="js/renderer_units.js?v=13"></script>
+  <script src="js/battle.js?v=13"></script>
+  <script src="js/main.js?v=13"></script>
 </body>
 </html>
