@@ -144,7 +144,7 @@ window.Hakimi.Events = (function () {
           apply(runState, ctx) {
             ensureExtras(runState);
             runState.gold -= 55;
-            const it = window.Hakimi.Loot.rollGuaranteedHighItem(ctx.chapterIdx, 3, 1.5);
+            const it = window.Hakimi.Loot.rollGuaranteedHighItem(ctx.chapterIdx, 3, 1.5, runState);
             runState.bag.unshift(it);
             return { title: `铸成【${it.name}】！`, outcome: '已放入战利品行囊，随时在军械库穿戴！', item: it };
           },
@@ -180,7 +180,7 @@ window.Hakimi.Events = (function () {
             ensureExtras(runState);
             const old = runState.bag.pop();
             const minR = Math.min(5, ((window.Hakimi.RARITIES[old.rarity] && window.Hakimi.RARITIES[old.rarity].rank) || 1) + 1);
-            const fresh = window.Hakimi.Loot.rollGuaranteedHighItem(ctx.chapterIdx, minR, 1.8);
+            const fresh = window.Hakimi.Loot.rollGuaranteedHighItem(ctx.chapterIdx, minR, 1.8, runState);
             runState.bag.unshift(fresh);
             return { title: `以旧换新！【${fresh.name}】`, outcome: `用【${old.name}】成功换得更高阶神装，已入行囊！`, item: fresh };
           },
@@ -313,7 +313,7 @@ window.Hakimi.Events = (function () {
           desc: '顶着诅咒强行开箱，立刻收获 1 件黄金及以上品质神装（有高概率突变为神器）！',
           apply(runState, ctx) {
             ensureExtras(runState);
-            const it = window.Hakimi.Loot.rollGuaranteedHighItem(ctx.chapterIdx, 4, 2.2);
+            const it = window.Hakimi.Loot.rollGuaranteedHighItem(ctx.chapterIdx, 4, 2.2, runState);
             runState.bag.unshift(it);
             runState.nextBattleBuff.startPoison = 2;
             return { title: `神装出箱！【${it.name}】`, outcome: '已收入战利品行囊！下战开局附带 2 回合中毒。', item: it };
@@ -328,7 +328,7 @@ window.Hakimi.Events = (function () {
           apply(runState, ctx) {
             ensureExtras(runState);
             runState.gold -= 40;
-            const it = window.Hakimi.Loot.rollGuaranteedHighItem(ctx.chapterIdx, 3, 1.2);
+            const it = window.Hakimi.Loot.rollGuaranteedHighItem(ctx.chapterIdx, 3, 1.2, runState);
             runState.bag.unshift(it);
             runState.dust += 45;
             return { title: `安全开箱！【${it.name}】`, outcome: '额外获得 ✨ 星魂粉尘 +45，零诅咒！', item: it };
@@ -460,7 +460,7 @@ window.Hakimi.Events = (function () {
           desc: '顶住深渊侵蚀强夺虚空神装（极高概率出钻石/星辰或神器！），代价是下战开局带 4 层侵蚀。',
           apply(runState, ctx) {
             ensureExtras(runState);
-            const it = window.Hakimi.Loot.rollGuaranteedHighItem(ctx.chapterIdx, 5, 2.8);
+            const it = window.Hakimi.Loot.rollGuaranteedHighItem(ctx.chapterIdx, 5, 2.8, runState);
             runState.bag.unshift(it);
             runState.nextBattleBuff.startErosion = 4;
             return { title: `虚空赐礼！【${it.name}】`, outcome: '已获得顶级神装并放入行囊！下战开局附带 4 层深渊侵蚀。', item: it };

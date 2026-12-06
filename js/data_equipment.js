@@ -520,6 +520,17 @@ window.Hakimi.Loot = (function () {
     };
   }
 
+  // 收集当前已穿戴、背包及附加列表中已拥有的神话神器名（全渠道防重底座）
+  function collectOwnedArtifactNames(runState, extraList) {
+    const owned = new Set();
+    if (runState) {
+      Object.values(runState.equipped || {}).forEach((it) => { if (it && it.isArtifact) owned.add(it.name); });
+      (runState.bag || []).forEach((it) => { if (it && it.isArtifact) owned.add(it.name); });
+    }
+    (extraList || []).forEach((it) => { if (it && it.isArtifact) owned.add(it.name); });
+    return owned;
+  }
+
   // 🌟 神器防重：若同局或背包/身上已有同名神话神器，自动替换为未拥有的神器（全拥有则转为星辰套装件）
   function dedupeArtifact(item, ownedNames, chapterIdx) {
     if (!item || !item.isArtifact) return item;
@@ -536,13 +547,14 @@ window.Hakimi.Loot = (function () {
     return buildSetPiece('star', null, null, chapterIdx);
   }
 
-  function rollBaseItem(chapterIdx, isBoss) {
+  function rollBaseItem(chapterIdx, isBoss, runState) {
     const rarityId = rollRarity(chapterIdx, isBoss);
 
-    // 🌟 神器突变！
+    // 🌟 神器突变（传入 runState 自动全渠道去重！）
     if (rarityId === 'artifact') {
       const tpl = ARTIFACTS[Math.floor(Math.random() * ARTIFACTS.length)];
-      return buildArtifactItem(tpl);
+      const art = buildArtifactItem(tpl);
+      return runState ? dedupeArtifact(art, collectOwnedArtifactNames(runState), chapterIdx) : art;
     }
 
     // 38% 概率爆出「独特独立散件装备」（单件强力特技），62% 概率爆出「18大同系列同品质套装」！
@@ -604,34 +616,32 @@ window.Hakimi.Loot = (function () {
     };
   }
 
-  // 击败一只敌人结算掉落（支持血祭坛掉率倍增 Buff！）
+  // 击败一只敌人结算掉落（少而精策略：普通怪 55% 出装防刷屏，Boss 必出 2 件高品，支持血祭坛掉率倍增！）
   function rollDropsForEnemy(chapterIdx, isBoss, dropBuff) {
     const drops = [];
-    drops.push(rollBaseItem(chapterIdx, isBoss));
     if (isBoss) {
       drops.push(rollBaseItem(chapterIdx, true));
+      drops.push(rollBaseItem(chapterIdx, true));
+    } else if (Math.random() < 0.55) {
+      drops.push(rollBaseItem(chapterIdx, false));
     }
     if (dropBuff && dropBuff.extraGoldItem) {
       drops.push(rollGuaranteedHighItem(chapterIdx, 4, dropBuff.artMult || 3));
     }
-    const accChance = isBoss ? 0.75 : 0.3;
+    const accChance = isBoss ? 0.55 : 0.2;
     if (Math.random() < accChance) {
       drops.push(rollAccessory(chapterIdx, isBoss));
     }
     return drops;
   }
 
-  // 保底高品质掉落（用于暗黑奇遇：堕落血祭坛 / 诅咒宝箱 / 深渊低语者等）
-  function rollGuaranteedHighItem(chapterIdx, minRank, artMult) {
+  // 保底高品质掉落（用于暗黑奇遇：堕落血祭坛 / 诅咒宝箱 / 深渊低语者等；传入 runState 自动全渠道神器防重！）
+  function rollGuaranteedHighItem(chapterIdx, minRank, artMult, runState) {
     const artChance = (0.04 + chapterIdx * 0.015) * (artMult || 1);
     if (Math.random() < artChance) {
       const tpl = ARTIFACTS[Math.floor(Math.random() * ARTIFACTS.length)];
-      return {
-        uid: nextUid(), kind: 'gear', rarity: 'artifact', isArtifact: true, slot: tpl.slot,
-        setId: '__wildcard__', setName: '神话突变 · 百搭套装+1', name: tpl.name,
-        stats: Object.assign({}, tpl.stats), skills: tpl.skills.map((s) => Object.assign({}, s)),
-        sell: RARITIES.artifact.sell, enhance: 0,
-      };
+      const art = buildArtifactItem(tpl);
+      return runState ? dedupeArtifact(art, collectOwnedArtifactNames(runState), chapterIdx) : art;
     }
     const order = ['iron', 'bronze', 'silver', 'gold', 'diamond', 'star'];
     const pool = order.slice(Math.max(0, (minRank || 3) - 1));
@@ -784,7 +794,7 @@ window.Hakimi.Loot = (function () {
 
   return {
     rollDropsForEnemy, rollBaseItem, rollAccessory, rollGuaranteedHighItem,
-    buildArtifactItem, dedupeArtifact,
+    buildArtifactItem, collectOwnedArtifactNames, dedupeArtifact,
     getDustYield, getEffectiveStats, getEnhanceCost, enhanceItem,
     getReforgeCost, reforgeSetItem, calcGearScore,
   };

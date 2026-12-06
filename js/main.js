@@ -1714,7 +1714,7 @@ window.Hakimi.App = (function () {
   function doForge(cost, isBossPool, isAcc, chapterIdx) {
     if (runState.gold < cost) return;
     runState.gold -= cost;
-    const item = isAcc ? Loot.rollAccessory(chapterIdx, true) : Loot.rollBaseItem(chapterIdx, isBossPool);
+    const item = isAcc ? Loot.rollAccessory(chapterIdx, true) : Loot.rollBaseItem(chapterIdx, isBossPool, runState);
     if (isAcc) {
       runState.accessories.push(item);
       Audio.loot();

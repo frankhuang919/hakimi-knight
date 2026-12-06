@@ -727,10 +727,9 @@ window.Hakimi.Battle = (function () {
       }
 
       // 🌟 神器防重：统计已穿戴/背包/本关已爆出的神话神器名，杜绝同战连出两把同名神器
-      const ownedArtNames = new Set();
-      Object.values(runState.equipped || {}).forEach((it) => { if (it && it.isArtifact) ownedArtNames.add(it.name); });
-      (runState.bag || []).forEach((it) => { if (it && it.isArtifact) ownedArtNames.add(it.name); });
-      (state.stageDrops || []).forEach((it) => { if (it && it.isArtifact) ownedArtNames.add(it.name); });
+      const ownedArtNames = Loot.collectOwnedArtifactNames
+        ? Loot.collectOwnedArtifactNames(runState, state.stageDrops)
+        : new Set();
       const drops = rawDrops.map((d) => (Loot.dedupeArtifact ? Loot.dedupeArtifact(d, ownedArtNames, chapterIdx) : d));
 
       drops.forEach((d) => {
@@ -1868,7 +1867,37 @@ window.Hakimi.Battle = (function () {
         setExpr(state.player, 'victory', 5);
         Audio.victory();
         spawnBurst(state.player.x, state.player.y, '#ffd166', 26);
-        addLog(`🏆 关卡胜利！缴获金币 +${state.totalGoldEarned}，爆出战利品 ${state.stageDrops.length} 件！`);
+
+        // 保底至少掉落 1 件装备（绝不空手而归），并执行“少而精”精选上限（最多保留最高品质 4 件，多余低品自动折算金币+星魂粉尘！）
+        if (state.stageDrops.length === 0) {
+          state.stageDrops.push(Loot.rollBaseItem(chapterIdx, !!state.isBossStage, runState));
+        }
+        const MAX_DISPLAY_DROPS = 4;
+        if (state.stageDrops.length > MAX_DISPLAY_DROPS) {
+          state.stageDrops.sort((a, b) => {
+            const ra = a.isArtifact ? 99 : ((RARITIES[a.rarity] && RARITIES[a.rarity].rank) || 0);
+            const rb = b.isArtifact ? 99 : ((RARITIES[b.rarity] && RARITIES[b.rarity].rank) || 0);
+            if (rb !== ra) return rb - ra;
+            return Loot.calcGearScore(b) - Loot.calcGearScore(a);
+          });
+          // 绝不丢弃任何神器或星辰品质
+          const keepCount = Math.max(
+            MAX_DISPLAY_DROPS,
+            state.stageDrops.filter((d) => d.isArtifact || d.rarity === 'star').length
+          );
+          const overflow = state.stageDrops.splice(keepCount);
+          let extraGold = 0;
+          let extraDust = 0;
+          overflow.forEach((it) => {
+            extraGold += it.sell || 18;
+            extraDust += Math.round((Loot.getDustYield ? Loot.getDustYield(it) : 12) * 0.6);
+          });
+          state.totalGoldEarned += extraGold;
+          if (runState) runState.dust = (runState.dust || 0) + extraDust;
+          addLog(`♻️ 多余的 ${overflow.length} 件低阶战利品已自动熔炼为 💰+${extraGold} 金币、✨+${extraDust} 星魂粉尘！`);
+        }
+
+        addLog(`🏆 关卡胜利！缴获金币 +${state.totalGoldEarned}，精选战利品 ${state.stageDrops.length} 件！`);
         if (callbacks.onUpdate) callbacks.onUpdate(state);
         const p = state.player;
         const hpRatio = p.maxHp > 0 ? p.hp / p.maxHp : 1;
