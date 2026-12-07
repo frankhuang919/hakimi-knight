@@ -150,6 +150,16 @@ window.Hakimi.computePlayerStats = function (runState) {
     stats.skillDmgBonus += acc.stats.skillDmg || 0;
   });
 
+  // 5. 🌌 叠加「永夜星盘」跨局永久传承星位加成！
+  try {
+    const rawCodex = JSON.parse(localStorage.getItem('hakimi_knight_v2_codex') || '{}');
+    const astLevels = (rawCodex && rawCodex.astrolabe) || {};
+    (window.Hakimi.ASTROLABE_NODES || []).forEach((node) => {
+      const lv = Math.max(0, Math.min(node.maxLv, astLevels[node.id] || 0));
+      if (lv > 0 && node.apply) node.apply(stats, passive, lv);
+    });
+  } catch {}
+
   return {
     maxHp: Math.round(stats.maxHp),
     atk: Math.round(stats.atk),
@@ -211,7 +221,7 @@ window.Hakimi.App = (function () {
   let selectedRushMode = false;
   let touchInspectMode = false;
 
-  // 方案 A：6 初始职业 + 4 隐藏职业按章节里程碑阶梯解封（1~4 章各解封 1 位；第 5 章解封隐藏第六章与极速远征！）
+  // 全通关统一解封规则：开局仅可使用旧日六锋（6 初始职业）；通关第 5 章（5-8 暗影皇）后统一解封 4 大隐藏职业 + 圣殿无损转职 + 隐藏第六章！
   function getBestStageReached() {
     const saved = loadRun();
     return Math.max(
@@ -225,10 +235,10 @@ window.Hakimi.App = (function () {
     if (codex.devUnlockAll) return true;
     const lockMeta = window.Hakimi.Story && window.Hakimi.Story.LOCKED_CLASS_LORE && window.Hakimi.Story.LOCKED_CLASS_LORE[cid];
     if (!lockMeta) return true;
-    return getBestStageReached() >= lockMeta.unlockStage;
+    return (codex.wins || 0) >= 1;
   }
   function isSanctumUnlocked() {
-    return !!codex.devUnlockAll || (codex.wins || 0) >= 1 || getBestStageReached() >= 40;
+    return !!codex.devUnlockAll || (codex.wins || 0) >= 1;
   }
   function getNextStageNum(stageNum) {
     const rush = window.Hakimi.RUSH_STAGE_INDICES || [];
@@ -292,9 +302,14 @@ window.Hakimi.App = (function () {
 
   function loadCodex() {
     try {
-      return JSON.parse(localStorage.getItem(CODEX_KEY)) || { unlockedClasses: [], unlockedEvos: [], artifactsFound: [], wins: 0 };
+      const c = JSON.parse(localStorage.getItem(CODEX_KEY)) || { unlockedClasses: [], unlockedEvos: [], artifactsFound: [], wins: 0 };
+      if (!c.astrolabe) c.astrolabe = {};
+      if (c.starShards === undefined) {
+        c.starShards = Math.max(15, (c.maxStageReached || 0) * 5 + (c.wins || 0) * 40);
+      }
+      return c;
     } catch {
-      return { unlockedClasses: [], unlockedEvos: [], artifactsFound: [], wins: 0 };
+      return { unlockedClasses: [], unlockedEvos: [], artifactsFound: [], wins: 0, starShards: 15, astrolabe: {} };
     }
   }
   function saveCodex() {
@@ -780,12 +795,31 @@ window.Hakimi.App = (function () {
       mechPill.onmouseenter = () => showTooltip(`📜 ${chapter.name} · 专属机制与反制`, chapter.subtitle, chapter.mechanicHint);
       mechPill.onmouseleave = hideTooltip;
     }
+
+    // 🌀 每关随机【日蚀异变】词条
+    const stageMut = window.Hakimi.pickStageMutation ? window.Hakimi.pickStageMutation(stageNum) : null;
+    const mutPill = $('hud-mutation-pill');
+    if (mutPill) {
+      if (stageMut) {
+        mutPill.classList.remove('hidden');
+        mutPill.textContent = `🌀 异变 · ${stageMut.icon} ${stageMut.name}：${stageMut.short}`;
+        mutPill.style.borderColor = stageMut.color;
+        mutPill.onmouseenter = () => showTooltip(`🌀 本关日蚀异变 · ${stageMut.icon} ${stageMut.name}`, stageMut.short, stageMut.desc);
+        mutPill.onmouseleave = hideTooltip;
+      } else {
+        mutPill.classList.add('hidden');
+      }
+    }
+    const jobBtn = $('btn-jobswap');
+    if (jobBtn) jobBtn.classList.toggle('hidden', !isSanctumUnlocked());
+
     updateTopBar();
     updateProgressDots(chapterIdx, groupIdx, stageIdx);
 
     currentBattle = Battle.createBattle($('battle-canvas'), runState, chapterIdx, groupIdx, stageIdx, {
+      mutation: stageMut,
       onUpdate: (bState) => renderBattleControls(bState),
-      onVictory: (gold, drops, xp, report) => handleStageVictory(stageNum, gold, drops, xp, report),
+      onVictory: (gold, drops, xp, report) => handleStageVictory(stageNum, gold, drops, xp, report, stageMut),
       onDefeat: () => handleStageDefeat(),
       onCutIn: (opts) => playPortraitCutIn(opts),
     });
@@ -1076,10 +1110,15 @@ window.Hakimi.App = (function () {
   }
 
   // ---- 关卡胜利：接收经验、战报、爆装并展示 3A 战利品光柱战报弹窗 ----
-  function handleStageVictory(stageNum, goldEarned, drops, xpEarned, battleReport) {
+  function handleStageVictory(stageNum, goldEarned, drops, xpEarned, battleReport, stageMut) {
     const preLv = runState.level || 1;
     const preXpPct = Math.min(100, ((runState.xp || 0) / xpForNextLevel(preLv)) * 100);
     runState.gold += goldEarned;
+    const { chapterIdx: winChIdx, groupIdx: winGrpIdx, stageIdx: winStIdx } = stageIndexToCoords(stageNum);
+    const winStageDef = CHAPTERS[winChIdx].groups[winGrpIdx].stages[winStIdx];
+    const shardGain = Math.round(((winStageDef && winStageDef.isBoss ? 14 : 6) + winChIdx * 3) * (stageMut && stageMut.shardMult ? stageMut.shardMult : 1));
+    codex.starShards = (codex.starShards || 0) + shardGain;
+    saveCodex();
     const levelNotices = grantExperience(xpEarned || 0);
     Audio.coin();
     const nextUnlocked = getNextStageNum(stageNum);
@@ -1193,7 +1232,9 @@ window.Hakimi.App = (function () {
     seal.className = `victory-grade-seal grade-${grade}`;
 
     $('result-title').textContent = drops.some((d) => d.isArtifact) ? '🌟 传说神器突变降世！' : '⚔️ 战斗胜利 · 战利品与战报结算';
-    $('result-desc').textContent = `缴获金币 +${goldEarned} ｜ 经验 +${xpEarned || 0} ｜ 爆出战利品 ${drops.length} 件`;
+    $('result-desc').textContent = `缴获金币 +${goldEarned} ｜ 经验 +${xpEarned || 0} ｜ ✨星辰碎片（星盘永久）已进账 ｜ 战利品 ${drops.length} 件`;
+    const rJob = $('btn-result-jobswap');
+    if (rJob) rJob.classList.toggle('hidden', !isSanctumUnlocked());
 
     // 战绩数据芯片条
     const hpPct = Math.round(((report && report.hpRatio) || 1) * 100);
@@ -1532,6 +1573,10 @@ window.Hakimi.App = (function () {
 
   function handleStageDefeat() {
     saveRun();
+    const { chapterIdx } = stageIndexToCoords((runState && runState.currentStage) || 0);
+    const consolShards = 4 + chapterIdx * 2;
+    codex.starShards = (codex.starShards || 0) + consolShards;
+    saveCodex();
     const seal = $('result-grade-seal');
     seal.textContent = '✕';
     seal.className = 'victory-grade-seal grade-F';
@@ -1541,12 +1586,14 @@ window.Hakimi.App = (function () {
         ? ` 🔥 击败你的敌人已晋升为【${runState.nemesis.title}】（血+25% 攻+15%），再战亲手斩杀必爆双倍金币与额外高阶神装！`
         : '';
     $('result-desc').textContent =
-      '金币、5 槽装备、全部无上限独立饰品与升阶血统完好保留！可去换更强套装/药水或回前关刷神装再战。' + nemNote;
+      `败而不馁！已获 ✨星辰碎片 +${consolShards}（可去【🌌永夜星盘】永久强化全职业）。金币、装备与饰品完好保留！` + nemNote;
     $('result-telemetry').innerHTML = '';
     const epEl = $('result-story-epilogue');
     if (epEl) epEl.classList.add('hidden');
     const posterBtn = $('btn-result-poster');
     if (posterBtn) posterBtn.classList.add('hidden');
+    const rJob = $('btn-result-jobswap');
+    if (rJob) rJob.classList.toggle('hidden', !isSanctumUnlocked());
     $('result-aaa-body').classList.add('hidden');
     $('result-loot-list').innerHTML = '';
     const alcBox = $('result-alchemy-furnace');
@@ -1554,6 +1601,206 @@ window.Hakimi.App = (function () {
     $('btn-result-primary').textContent = '重战当前关卡 (Space)';
     $('btn-result-primary').onclick = () => startStage(runState.currentStage);
     $('modal-result').classList.remove('hidden');
+  }
+
+  // ---- 🌌 永夜星盘（跨局永久传承星位弹窗） ----
+  let selectedAstNodeId = 'ast_atk';
+  function openAstrolabeModal() {
+    Audio.click();
+    renderAstrolabeModal();
+    $('modal-astrolabe').classList.remove('hidden');
+  }
+
+  function renderAstrolabeModal() {
+    const nodes = window.Hakimi.ASTROLABE_NODES || [];
+    if (!codex.astrolabe) codex.astrolabe = {};
+    const shards = codex.starShards || 0;
+    const totalLv = nodes.reduce((s, n) => s + (codex.astrolabe[n.id] || 0), 0);
+    const maxTotal = nodes.reduce((s, n) => s + n.maxLv, 0);
+    $('astrolabe-shards').textContent = `✨ 星辰碎片 ${shards}`;
+    $('astrolabe-summary').textContent = `已点亮星核等级：${totalLv} / ${maxTotal}（星盘加成永久跨局生效，战败亦得碎片，支持免费洗点返还！）`;
+
+    // 绘制连线星图 Canvas
+    const canvas = $('astrolabe-canvas');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      // 双层星轨圆环
+      ctx.save();
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.22)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(W / 2, H / 2, W * 0.39, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.arc(W / 2, H / 2, W * 0.22, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      // 7 外环星位连至中枢 + 相邻连线
+      const center = nodes.find((n) => n.id === 'ast_pen');
+      const outer = nodes.filter((n) => n.id !== 'ast_pen');
+      outer.forEach((n, i) => {
+        const nxt = outer[(i + 1) % outer.length];
+        const litA = (codex.astrolabe[n.id] || 0) > 0;
+        const litB = (codex.astrolabe[nxt.id] || 0) > 0;
+        ctx.strokeStyle = litA && litB ? 'rgba(255, 209, 102, 0.72)' : 'rgba(180, 165, 210, 0.2)';
+        ctx.lineWidth = litA && litB ? 2.4 : 1.2;
+        ctx.beginPath();
+        ctx.moveTo((n.x / 100) * W, (n.y / 100) * H);
+        ctx.lineTo((nxt.x / 100) * W, (nxt.y / 100) * H);
+        ctx.stroke();
+        if (center) {
+          const litC = (codex.astrolabe[center.id] || 0) > 0;
+          ctx.strokeStyle = litA && litC ? 'rgba(199, 125, 255, 0.78)' : 'rgba(180, 165, 210, 0.14)';
+          ctx.beginPath();
+          ctx.moveTo((n.x / 100) * W, (n.y / 100) * H);
+          ctx.lineTo((center.x / 100) * W, (center.y / 100) * H);
+          ctx.stroke();
+        }
+      });
+      ctx.restore();
+    }
+
+    const layer = $('astrolabe-nodes-layer');
+    layer.innerHTML = '';
+    nodes.forEach((n) => {
+      const lv = codex.astrolabe[n.id] || 0;
+      const btn = document.createElement('button');
+      btn.className = 'ast-star-btn' + (lv > 0 ? ' lit' : '') + (n.id === selectedAstNodeId ? ' selected' : '');
+      btn.style.left = `${n.x}%`;
+      btn.style.top = `${n.y}%`;
+      btn.style.setProperty('--sc', n.color);
+      btn.innerHTML = `<span class="ast-star-ico">${n.icon}</span><span class="ast-star-lv">${lv}/${n.maxLv}</span>`;
+      btn.onclick = () => {
+        selectedAstNodeId = n.id;
+        Audio.click();
+        renderAstrolabeModal();
+      };
+      layer.appendChild(btn);
+    });
+
+    const cur = nodes.find((n) => n.id === selectedAstNodeId) || nodes[0];
+    const curLv = codex.astrolabe[cur.id] || 0;
+    const isMax = curLv >= cur.maxLv;
+    const cost = window.Hakimi.getAstrolabeCost ? window.Hakimi.getAstrolabeCost(cur, curLv) : 15;
+    const canBuy = !isMax && shards >= cost;
+
+    const activeSummary = nodes
+      .filter((n) => (codex.astrolabe[n.id] || 0) > 0)
+      .map((n) => `${n.icon} <b>${n.name}</b> Lv.${codex.astrolabe[n.id]}`)
+      .join(' ｜ ') || '尚未点亮任何星位，点击星图升级永久强化！';
+
+    $('astrolabe-inspector').innerHTML = `
+      <div class="ast-ins-title">${cur.icon} ${cur.name}</div>
+      <div class="ast-ins-lv">当前等级：Lv.${curLv} / ${cur.maxLv} ${isMax ? '🌟 圆满' : ''}</div>
+      <div class="ast-ins-desc">${cur.desc}</div>
+      <button id="btn-ast-upgrade" class="btn ${canBuy ? 'btn-gold' : 'btn-muted'}" ${canBuy ? '' : 'disabled'}>
+        ${isMax ? '🌟 星位已满级' : canBuy ? `✨ 点亮至 Lv.${curLv + 1}（消耗 ${cost} 星辰碎片）` : `✨ 星辰碎片不足（需 ${cost}，当前 ${shards}）`}
+      </button>
+      <div class="ast-bonus-list"><b>当前已激活星盘总览：</b><br>${activeSummary}</div>
+    `;
+
+    const upBtn = $('btn-ast-upgrade');
+    if (upBtn && canBuy) {
+      upBtn.onclick = () => {
+        codex.starShards -= cost;
+        codex.astrolabe[cur.id] = curLv + 1;
+        saveCodex();
+        Audio.ascend();
+        if (runState) {
+          updateTopBar();
+          if (currentBattle && currentBattle.syncAppearance) currentBattle.syncAppearance(runState);
+        }
+        renderAstrolabeModal();
+      };
+    }
+
+    const resetBtn = $('btn-astrolabe-reset');
+    if (resetBtn) {
+      resetBtn.disabled = totalLv === 0;
+      resetBtn.onclick = () => {
+        let refund = 0;
+        nodes.forEach((n) => {
+          const l = codex.astrolabe[n.id] || 0;
+          for (let k = 0; k < l; k++) {
+            refund += window.Hakimi.getAstrolabeCost ? window.Hakimi.getAstrolabeCost(n, k) : 15;
+          }
+          codex.astrolabe[n.id] = 0;
+        });
+        codex.starShards = (codex.starShards || 0) + refund;
+        saveCodex();
+        Audio.coin();
+        if (runState) {
+          updateTopBar();
+          if (currentBattle && currentBattle.syncAppearance) currentBattle.syncAppearance(runState);
+        }
+        renderAstrolabeModal();
+      };
+    }
+  }
+
+  // ---- 🔄 圣殿无损转职（通关后随时切换 10 大职业，100% 保留等级、装备、饰品与素材！） ----
+  function openJobSwapModal() {
+    if (!runState || !isSanctumUnlocked()) return;
+    Audio.click();
+    const grid = $('jobswap-grid');
+    grid.innerHTML = '';
+    const portraits = window.Hakimi.HERO_PORTRAITS || {};
+    CLASS_ORDER.forEach((cid) => {
+      const cls = CLASSES[cid];
+      const isCur = runState.classId === cid;
+      const card = document.createElement('button');
+      card.className = 'jobswap-card' + (isCur ? ' is-current' : '');
+      card.disabled = isCur;
+      card.innerHTML = `
+        <img src="${portraits[cid] || ''}" alt="${cls.name}" />
+        <b>${cls.name}</b>
+        <small>${isCur ? '✅ 当前血脉' : cls.role}</small>
+      `;
+      card.onclick = () => {
+        if (isCur) return;
+        const keepTier = runState.tier || 1;
+        const keepDepth = Math.min(4, Math.max(0, keepTier - 1));
+        runState.classId = cid;
+        runState.pathIndices = [];
+        runState.evolutionNames = [cls.name];
+        runState.visual = {};
+        // 自动平滑承接对应阶数的主流血统，立即保持满战力！
+        for (let d = 0; d < keepDepth; d++) {
+          const opts = getEvolutionChoices(cid, runState.pathIndices);
+          if (opts && opts.length > 0) {
+            runState.pathIndices.push(0);
+            runState.evolutionNames.push(opts[0].name);
+            runState.currentTitle = opts[0].name;
+            if (opts[0].visual) Object.assign(runState.visual, opts[0].visual);
+          }
+        }
+        if (keepDepth === 0) runState.currentTitle = cls.name;
+        if (cid === 'alchemist') {
+          if (!runState.alchemyMats) runState.alchemyMats = {};
+          if (Object.values(runState.alchemyMats).every((v) => !v)) {
+            runState.alchemyMats = { stardust: 2, dragonblood: 1, glowherb: 2, voidember: 1, quicksilver: 1 };
+          }
+        }
+        if (cid === 'priest') {
+          runState.potions.heal = Math.max(runState.potions.heal || 0, 3);
+          runState.potions.shield = Math.max(runState.potions.shield || 0, 2);
+        }
+        if (!codex.unlockedClasses.includes(cid)) codex.unlockedClasses.push(cid);
+        saveCodex();
+        saveRun();
+        Audio.ascend();
+        $('modal-jobswap').classList.add('hidden');
+        updateTopBar();
+        if (currentBattle && currentBattle.state.phase === 'won') {
+          renderVictoryHeroPreview(true);
+          renderAlchemyFurnace(runState.currentStage, true);
+          $('modal-result').classList.remove('hidden');
+        } else if (currentBattle) {
+          startStage(runState.currentStage);
+        }
+      };
+      grid.appendChild(card);
+    });
+    $('modal-jobswap').classList.remove('hidden');
   }
 
   // ---- 穿戴 / 卸下 / 一键穿最强 / 装备与无上限饰品面板 ----
@@ -2531,7 +2778,7 @@ window.Hakimi.App = (function () {
 
   function closeAllModals() {
     hideTooltip();
-    ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final', 'modal-event'].forEach((id) => {
+    ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final', 'modal-event', 'modal-astrolabe', 'modal-jobswap'].forEach((id) => {
       const el = $(id);
       if (el) el.classList.add('hidden');
     });
@@ -2673,7 +2920,7 @@ window.Hakimi.App = (function () {
             toast.classList.remove('hidden');
             toast.textContent = codex.devUnlockAll
               ? '🔓 开发者全解封态已开启：10 职业 + 隐藏第六章《原初星庭》+ ⚡ 极速远征已全部解封！'
-              : '🔒 已恢复正常玩家阶梯解封进度（1~4章逐一解封隐藏职业，第5章解封第六章）。';
+              : '🔒 已恢复正常玩家进度（通关第5章后统一解封4大隐藏职业、第六章与无损换职）。';
             setTimeout(() => toast.classList.add('hidden'), 3600);
           }
         }
@@ -2744,6 +2991,34 @@ window.Hakimi.App = (function () {
       $('modal-result').classList.add('hidden');
       openShopModal('forge');
     });
+    const btnResTitle = $('btn-result-title');
+    if (btnResTitle) {
+      btnResTitle.addEventListener('click', () => {
+        Audio.click();
+        closeAllModals();
+        showScreen('title');
+      });
+    }
+    const btnResAst = $('btn-result-astrolabe');
+    if (btnResAst) {
+      btnResAst.addEventListener('click', () => {
+        $('modal-result').classList.add('hidden');
+        openAstrolabeModal();
+      });
+    }
+    const btnResJob = $('btn-result-jobswap');
+    if (btnResJob) {
+      btnResJob.addEventListener('click', () => {
+        $('modal-result').classList.add('hidden');
+        openJobSwapModal();
+      });
+    }
+    ['btn-title-astrolabe', 'btn-astrolabe-home', 'btn-astrolabe'].forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('click', openAstrolabeModal);
+    });
+    const btnJobHud = $('btn-jobswap');
+    if (btnJobHud) btnJobHud.addEventListener('click', openJobSwapModal);
     $('btn-map').addEventListener('click', openMapModal);
     $('btn-new-run').addEventListener('click', () => {
       Audio.click();
@@ -2816,7 +3091,7 @@ window.Hakimi.App = (function () {
       btn.addEventListener('click', () => {
         const target = btn.getAttribute('data-close-modal');
         $(target).classList.add('hidden');
-        if (['modal-shop', 'modal-equip', 'modal-skills', 'modal-map', 'modal-codex'].includes(target)) {
+        if (['modal-shop', 'modal-equip', 'modal-skills', 'modal-map', 'modal-codex', 'modal-astrolabe', 'modal-jobswap'].includes(target)) {
           restoreResultIfBattleEnded();
         }
       });
@@ -2865,7 +3140,9 @@ window.Hakimi.App = (function () {
         !$('modal-ascend').classList.contains('hidden') ||
         !$('modal-map').classList.contains('hidden') ||
         !$('modal-codex').classList.contains('hidden') ||
-        !$('modal-event').classList.contains('hidden')
+        !$('modal-event').classList.contains('hidden') ||
+        !$('modal-astrolabe').classList.contains('hidden') ||
+        !$('modal-jobswap').classList.contains('hidden')
       ) {
         if (e.key === 'Escape' && $('modal-ascend').classList.contains('hidden') && $('modal-event').classList.contains('hidden')) {
           closeAllModals();

@@ -2017,8 +2017,23 @@ window.Hakimi.Renderer = (function () {
     // 4. 玩家纯球体骑士
     const p = state.player;
     if (p) {
+      // 4.5 高速冲锋 3 层半透明残影（大幅强化速度感与打击爽感！）
+      if (Math.abs(p.lunge || 0) > 14) {
+        for (let g = 3; g >= 1; g--) {
+          ctx.save();
+          ctx.globalAlpha = 0.14 * (4 - g) * 0.55;
+          const gx = p.x + (p.lunge || 0) * (1 - g * 0.28);
+          drawKnightOrb(ctx, {
+            x: gx, y: p.y, radius: 43,
+            color: p.eyeColor || p.color, accent: p.accent, eyeColor: p.eyeColor,
+            helmet: p.helmet, weapon: p.weapon, expression: 'attack', facing: 1, t,
+            visual: p.visual || {}, tier: p.tier || 1, weaponSwing: (p.weaponSwing || 0) * 0.7,
+          });
+          ctx.restore();
+        }
+      }
       drawKnightOrb(ctx, {
-        x: p.x + (p.lunge || 0),
+        x: p.x + (p.lunge || 0) - (p.knockback || 0),
         y: p.y,
         radius: 43,
         color: p.color,
@@ -2083,8 +2098,9 @@ window.Hakimi.Renderer = (function () {
       ctx.save();
       ctx.globalAlpha = clamp(e.deadAlpha, 0, 1);
       const rad = Math.round(37 * (e.size || 1));
+      const ex = e.x + (e.lunge || 0) + (e.knockback || 0);
       drawKnightOrb(ctx, {
-        x: e.x + (e.lunge || 0),
+        x: ex,
         y: e.y,
         radius: rad,
         color: e.color,
@@ -2106,6 +2122,21 @@ window.Hakimi.Renderer = (function () {
         weaponSwing: e.weaponSwing || 0,
         castCharge: e.castCharge || 0,
       });
+      // 受击残留发光斩痕（打击感利器！）
+      if (e.woundTimer > 0 && e.hp > 0) {
+        ctx.save();
+        ctx.globalAlpha = clamp(e.woundTimer / 0.36, 0, 1);
+        ctx.strokeStyle = e.woundColor || '#fff3b0';
+        ctx.shadowColor = e.woundColor || '#ffd166';
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 4.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ex - rad * 0.72, e.y - rad * 0.62);
+        ctx.lineTo(ex + rad * 0.72, e.y + rad * 0.56);
+        ctx.stroke();
+        ctx.restore();
+      }
       if (e.hp > 0) drawUnitHUD(ctx, e, e.x, e.y, rad, false);
       ctx.restore();
     });
@@ -2488,6 +2519,140 @@ window.Hakimi.Renderer = (function () {
       ctx.beginPath();
       ctx.moveTo(v.tx - 190, v.ty - 140); ctx.lineTo(v.tx + 190, v.ty + 140);
       ctx.moveTo(v.tx + 190, v.ty - 140); ctx.lineTo(v.tx - 190, v.ty + 140);
+      ctx.stroke();
+    } else if (v.type === 'pope_judgement') {
+      // 👑 帝国教皇专属【天穹黄金审判】：苍穹裂金光 + 巨型垂直神圣审判光柱 + 旋转金色天平印记！
+      const colW = (44 + Math.sin(p * Math.PI) * 56) * fade;
+      ctx.shadowColor = '#ffd700';
+      ctx.shadowBlur = 32;
+      const g = ctx.createLinearGradient(v.tx - colW, 0, v.tx + colW, 0);
+      g.addColorStop(0, 'rgba(255,215,0,0)');
+      g.addColorStop(0.28, 'rgba(255,209,102,0.85)');
+      g.addColorStop(0.5, 'rgba(255,253,235,0.98)');
+      g.addColorStop(0.72, 'rgba(255,209,102,0.85)');
+      g.addColorStop(1, 'rgba(255,215,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(v.tx - colW, 0, colW * 2, v.ty + 65);
+      // 地面圣座审判星环
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(v.tx, v.ty + 46, 36 + p * 145, 11 + p * 34, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      // 头顶金色十字天平印记
+      ctx.strokeStyle = '#fffbeb';
+      ctx.lineWidth = 3.2;
+      const scY = v.ty - 92 - p * 18;
+      ctx.beginPath();
+      ctx.moveTo(v.tx, scY - 26); ctx.lineTo(v.tx, scY + 26);
+      ctx.moveTo(v.tx - 38, scY - 6); ctx.lineTo(v.tx + 38, scY - 6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(v.tx - 38, scY + 10, 10, 0, Math.PI);
+      ctx.arc(v.tx + 38, scY + 10, 10, 0, Math.PI);
+      ctx.stroke();
+    } else if (v.type === 'wuwang_rift') {
+      // 🗡️ 无妄骑士专属【青蓝次元真伤裂斩】：全屏斜切空间裂痕 + 碎晶能量爆散！
+      ctx.shadowColor = '#00f5d4';
+      ctx.shadowBlur = 28;
+      const len = 185 * Math.min(1, p * 2.4);
+      // 暗黑虚空裂口
+      ctx.strokeStyle = '#070b18';
+      ctx.lineWidth = 22 * fade;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(v.tx - len, v.ty + len * 0.45);
+      ctx.lineTo(v.tx + len, v.ty - len * 0.45);
+      ctx.stroke();
+      // 青蓝电光真伤刃锋
+      ctx.strokeStyle = '#00f5d4';
+      ctx.lineWidth = 10 * fade;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.6 * fade;
+      ctx.stroke();
+      // 空间菱形碎晶飞溅
+      for (let i = 0; i < 12; i++) {
+        const ang = (i / 12) * Math.PI * 2 + 0.3;
+        const dist = 20 + p * 135;
+        const sx = v.tx + Math.cos(ang) * dist;
+        const sy = v.ty + Math.sin(ang) * dist * 0.72;
+        ctx.fillStyle = i % 2 === 0 ? '#00f5d4' : '#e0fbfc';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 8); ctx.lineTo(sx + 5, sy); ctx.lineTo(sx, sy + 8); ctx.lineTo(sx - 5, sy);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (v.type === 'alchemy_bomb') {
+      // ⚗️ 炼金术士专属【翡翠炼金药瓶爆轰】：抛物线药瓶飞掷 + 地面旋转炼金法阵 + 翠绿酸液爆散！
+      ctx.shadowColor = '#9ef01a';
+      ctx.shadowBlur = 24;
+      if (p < 0.36) {
+        const fp = p / 0.36;
+        const fx = v.sx + (v.tx - v.sx) * fp;
+        const fy = v.sy + (v.ty - v.sy) * fp - Math.sin(fp * Math.PI) * 140;
+        ctx.fillStyle = '#9ef01a';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else {
+        const bp = (p - 0.36) / 0.64;
+        // 旋转黄金翡翠炼金阵
+        ctx.strokeStyle = '#9ef01a';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(v.tx, v.ty + 42, 34 + bp * 136, 12 + bp * 32, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(v.tx, v.ty + 42, 22 + bp * 92, 8 + bp * 22, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // 翡翠酸液飞溅气泡
+        for (let i = 0; i < 14; i++) {
+          const ang = (i / 14) * Math.PI * 2 + bp * 1.4;
+          const dist = 16 + bp * 125;
+          ctx.fillStyle = i % 3 === 0 ? '#ffd166' : '#9ef01a';
+          ctx.beginPath();
+          ctx.arc(v.tx + Math.cos(ang) * dist, v.ty + Math.sin(ang) * dist * 0.65 - bp * 38, (1 - bp) * 9 + 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (v.type === 'priest_seraph') {
+      // 🕊️ 牧师专属【天使圣羽神恩】：金青圣堂光幕 + 飘升圣羽 + 三重圣环扩散！
+      ctx.shadowColor = '#72efdd';
+      ctx.shadowBlur = 24;
+      for (let i = 0; i < 3; i++) {
+        ctx.strokeStyle = i % 2 === 0 ? '#72efdd' : '#ffd166';
+        ctx.lineWidth = 3.5 - i * 0.6;
+        ctx.beginPath();
+        ctx.arc(v.tx, v.ty, 24 + p * (85 + i * 42), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // 飘升金青圣羽
+      for (let i = 0; i < 10; i++) {
+        const fx = v.tx + Math.sin(i * 1.9 + p * 5) * (40 + i * 11);
+        const fy = v.ty + 45 - p * 170 - (i % 3) * 24;
+        ctx.fillStyle = i % 2 === 0 ? '#fffbeb' : '#72efdd';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, 4, 11, Math.sin(i + p * 4) * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (v.type === 'ult_shockwave') {
+      // 🌌 3号终极大招 & 战魂超载专属：全屏扩散双环星爆冲击波！
+      ctx.shadowColor = v.color || '#ffd166';
+      ctx.shadowBlur = 32;
+      ctx.strokeStyle = v.color || '#ffd166';
+      ctx.lineWidth = 8 * fade;
+      ctx.beginPath();
+      ctx.arc(v.tx, v.ty, 28 + p * 260, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.5 * fade;
+      ctx.beginPath();
+      ctx.arc(v.tx, v.ty, 16 + p * 185, 0, Math.PI * 2);
       ctx.stroke();
     }
 

@@ -10,12 +10,13 @@ window.Hakimi.Battle = (function () {
     const stage = group.stages[stageIdx];
     const cls = CLASSES[runState.classId];
     const computed = window.Hakimi.computePlayerStats(runState);
-    // 读取并消耗奇遇/篝火带入的下战 Buff（若有）
+    // 读取并消耗奇遇/篝火带入的下战 Buff（若有），并读取本关随机【日蚀异变】！
     const evBuff = Object.assign({}, runState.nextBattleBuff || {});
     runState.nextBattleBuff = {};
-    const buffAtk = Math.round(computed.atk * (1 + (evBuff.atkPct || 0)));
+    const mut = (callbacks && callbacks.mutation) || null;
+    const buffAtk = Math.round(computed.atk * (1 + (evBuff.atkPct || 0)) * (mut && mut.playerAtkMult ? mut.playerAtkMult : 1));
     const initHp = evBuff.startHpCostPct ? Math.max(10, Math.round(computed.maxHp * (1 - evBuff.startHpCostPct))) : computed.maxHp;
-    const initSoul = Math.min(5, evBuff.startSoul || 0);
+    const initSoul = Math.min(5, (evBuff.startSoul || 0) + (computed.passive.astStartSoul || 0) + (mut && mut.startFullSoul ? 5 : 0));
 
     const state = {
       running: true,
@@ -25,10 +26,11 @@ window.Hakimi.Battle = (function () {
       chapterIdx,
       chapterKey: chapter.key,
       stageName: stage.name,
+      mutation: mut,
       isBossStage: !!stage.isBoss,
       bossType: stage.bossType || null,
       dropBuff: evBuff.extraGoldItem ? { extraGoldItem: true, artMult: evBuff.artMult || 3 } : null,
-      enemyAtkMult: 1 + (evBuff.enemyAtkPct || 0),
+      enemyAtkMult: (1 + (evBuff.enemyAtkPct || 0)) * (mut && mut.enemyAtkMult ? mut.enemyAtkMult : 1),
       selectedEnemy: 0,
       shake: 0,
       hitstop: 0, // 暴雪级打击顿帧（55~110ms 极短定格，大幅增强暴击/破防/超载重量感！）
@@ -72,13 +74,14 @@ window.Hakimi.Battle = (function () {
         hp: initHp,
         atk: buffAtk,
         def: computed.def,
-        crit: computed.crit,
+        crit: computed.crit + (mut && mut.playerCritBonus ? mut.playerCritBonus : 0),
         dodge: computed.dodge,
-        shield: computed.startShield + Math.round(computed.maxHp * (evBuff.startShieldPct || 0)),
+        shield: computed.startShield + Math.round(computed.maxHp * (evBuff.startShieldPct || 0)) + (mut && mut.turnShieldBothPct ? Math.round(computed.maxHp * mut.turnShieldBothPct) : 0),
         x: 210,
         y: 256,
         lunge: 0,
         lungeTarget: 0,
+        knockback: 0,
         weaponSwing: 0,
         weaponSwingTarget: 0,
         castCharge: 0,
@@ -109,15 +112,18 @@ window.Hakimi.Battle = (function () {
       const endgameAdapt = (tpl.isBoss && chapterIdx >= 3 && computed.atk > 260)
         ? (1 + Math.min(1.4, (computed.atk - 260) / 340))
         : 1;
-      const baseHp = Math.round(tpl.hp * thrallScale * eggScale * endgameAdapt);
+      const baseHp = Math.round(tpl.hp * thrallScale * eggScale * endgameAdapt * (mut && mut.enemyHpMult ? mut.enemyHpMult : 1));
       const baseAtk = Math.round(tpl.atk * thrallScale * (state.enemyAtkMult || 1));
+      const baseDef = Math.round(tpl.def * (mut && mut.enemyDefMult ? mut.enemyDefMult : 1));
+      const poiseBase = tpl.isEgg ? 0 : tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6));
+      const poiseFinal = poiseBase > 0 ? Math.max(2, poiseBase + (mut && mut.enemyPoiseDelta ? mut.enemyPoiseDelta : 0)) : 0;
       const u = {
         id: eid,
         name: tpl.name,
         maxHp: baseHp,
         hp: baseHp,
         atk: baseAtk,
-        def: tpl.def,
+        def: baseDef,
         armorPen: tpl.armorPen || 0,
         maxSingleHitPct: tpl.maxSingleHitPct || 0,
         gold: tpl.gold,
@@ -144,8 +150,8 @@ window.Hakimi.Battle = (function () {
         traits: Object.assign({}, tpl.traits || {}),
         revivesUsed: 0,
         turnsAlive: 0,
-        maxStagger: tpl.isEgg ? 0 : tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6)),
-        stagger: tpl.isEgg ? 0 : tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6)),
+        maxStagger: poiseFinal,
+        stagger: poiseFinal,
         brokenTurns: 0,
         lootDropped: false,
         intents: tpl.intents,
@@ -153,11 +159,14 @@ window.Hakimi.Battle = (function () {
         skillCursor: 0,
         intentIdx: 0,
         nextIntent: null,
-        shield: 0,
+        shield: mut && mut.turnShieldBothPct && !tpl.isEgg ? Math.round(baseHp * mut.turnShieldBothPct) : 0,
         x,
         y,
         lunge: 0,
         lungeTarget: 0,
+        knockback: 0,
+        woundTimer: 0,
+        woundColor: '#ffd166',
         weaponSwing: 0,
         weaponSwingTarget: 0,
         castCharge: 0,
@@ -165,7 +174,7 @@ window.Hakimi.Battle = (function () {
         expr: 'normal',
         exprTimer: 0,
         deadAlpha: 1,
-        statuses: { vuln: 0, burn: 0, burnDmg: 0, bleed: 0, bleedDmg: 0, poison: 0, stun: 0, stunType: '', sin: 0 },
+        statuses: { vuln: 0, burn: 0, burnDmg: 0, bleed: 0, bleedDmg: 0, poison: (mut && mut.startEnemyPoison && !tpl.isEgg) ? mut.startEnemyPoison : 0, poisonDmg: Math.round(buffAtk * 0.35), stun: 0, stunType: '', sin: 0 },
       };
       rollIntent(u);
       return u;
@@ -333,6 +342,10 @@ window.Hakimi.Battle = (function () {
       const eff = sk.effect || {};
       if (eff.vfx) return eff.vfx;
       if (isGear && sk.isArtifact) return 'artifact_ult';
+      if (classId === 'pope' || eff.judgement) return 'pope_judgement';
+      if (classId === 'wuwang' || (eff.trueDmgPct && eff.trueDmgPct >= 0.5)) return 'wuwang_rift';
+      if (classId === 'alchemist') return 'alchemy_bomb';
+      if (classId === 'priest') return 'priest_seraph';
       if (eff.stunType === 'freeze') return 'frost_nova';
       if (eff.dot && eff.dot.type === 'burn' && !eff.aoe) return 'fire_blast';
       if (eff.hits && eff.hits >= 3 && eff.aoe) return 'meteor_rain';
@@ -344,6 +357,30 @@ window.Hakimi.Battle = (function () {
       if (classId === 'spear') return 'spear_flurry';
       if (classId === 'paladin') return 'holy_smite';
       return eff.aoe ? 'whirlwind' : 'heavy_cleave';
+    }
+
+    function pickBasicVfx(classId) {
+      if (classId === 'pope') return 'pope_judgement';
+      if (classId === 'wuwang') return 'wuwang_rift';
+      if (classId === 'alchemist') return 'alchemy_bomb';
+      if (classId === 'priest') return 'priest_seraph';
+      if (classId === 'spear') return 'spear_flurry';
+      if (classId === 'magic') return 'fire_blast';
+      if (classId === 'shield') return 'shield_slam';
+      if (classId === 'paladin') return 'holy_smite';
+      return 'heavy_cleave';
+    }
+
+    function punchImpactCamera(targetX, targetY, zoomVal, durationMs) {
+      state.cameraZoomTarget = zoomVal || 1.14;
+      state.cameraFocusXTarget = Math.max(360, Math.min(620, targetX - 70));
+      state.cameraFocusYTarget = targetY - 8;
+      setTimeout(() => {
+        if (!state.running) return;
+        state.cameraZoomTarget = 1;
+        state.cameraFocusXTarget = 460;
+        state.cameraFocusYTarget = 240;
+      }, Math.max(240, (durationMs || 480) / state.speed));
     }
 
     function spawnBurst(x, y, color, countNum, shape) {
@@ -708,8 +745,8 @@ window.Hakimi.Battle = (function () {
       state.hitstop = Math.max(state.hitstop, enemy.isBoss ? 0.11 : 0.068);
       spawnDeathDisintegration(enemy);
       syncVampireLiveVamp();
-      const goldMult = (1 + (state.player.passive.goldBonus || 0)) * (runState && runState.rushMode ? 1.8 : 1);
-      const xpRushMult = runState && runState.rushMode ? 2.5 : 1;
+      const goldMult = (1 + (state.player.passive.goldBonus || 0)) * (runState && runState.rushMode ? 1.8 : 1) * (mut && mut.goldMult ? mut.goldMult : 1);
+      const xpRushMult = (runState && runState.rushMode ? 2.5 : 1) * (1 + (state.player.passive.xpBonus || 0));
       const isMinorSummon = !!(enemy.isEgg || enemy.isThrall || enemy.isSummoned);
       const gGain = Math.round((enemy.isSummoned ? enemy.gold * 0.35 : enemy.gold) * goldMult);
       const xpGain = Math.round((enemy.isEgg
@@ -843,9 +880,9 @@ window.Hakimi.Battle = (function () {
 
       raw *= dmgMult;
 
-      // 🗡️ 无妄骑士 & 真伤技能：将一定比例的伤害直接转化为完全无视防御与护盾的【真实伤害】！
-      const baseTruePct = p.classId === 'wuwang' ? Math.min(1, 0.35 + (ps.trueDmgBonus || 0)) : Math.min(1, ps.trueDmgBonus || 0);
-      const truePct = Math.min(1, Math.max(baseTruePct, opts.trueDmgPct || 0));
+      // 🗡️ 无妄骑士 & 真伤技能 & 虚空异变：将一定比例的伤害直接转化为完全无视防御与护盾的【真实伤害】！
+      const baseTruePct = (p.classId === 'wuwang' ? 0.35 : 0) + (ps.trueDmgBonus || 0) + (mut && mut.trueDmgBonus ? mut.trueDmgBonus : 0);
+      const truePct = Math.min(1, Math.max(Math.min(1, baseTruePct), opts.trueDmgPct || 0));
       const basePen = p.classId === 'spear' ? 0.34 : 0;
       const pen = Math.min(1, Math.max(basePen, opts.armorPen || 0, ps.armorPen || 0));
 
@@ -911,7 +948,7 @@ window.Hakimi.Battle = (function () {
             state.stats.dmgDealt += finalDmg;
             if (finalDmg > state.stats.maxHit) state.stats.maxHit = finalDmg;
             spawnFloat(enemy.x, enemy.y - 38, '🩸眷族代伤!', '#ff758f', 18);
-            const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0);
+            const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0) + (mut && mut.playerLifesteal ? mut.playerLifesteal : 0);
             if (ls > 0 && finalDmg > 0) healPlayer(Math.max(2, Math.round(finalDmg * ls)));
             return finalDmg;
           }
@@ -937,10 +974,13 @@ window.Hakimi.Battle = (function () {
       enemy.hp = Math.max(0, enemy.hp - totalHpHit);
       state.stats.dmgDealt += totalHpHit;
       if (totalHpHit > state.stats.maxHit) state.stats.maxHit = totalHpHit;
-      enemy.hitFlash = 0.22;
+      enemy.hitFlash = 0.24;
+      enemy.knockback = Math.min(44, (enemy.knockback || 0) + (isCrit ? 32 : 16));
+      enemy.woundTimer = 0.36;
+      enemy.woundColor = trueToHp > 0 ? '#00f5d4' : p.eyeColor || '#ffd166';
       setExpr(enemy, enemy.hp <= 0 ? 'dead' : 'hurt', 0.55);
-      state.shake = Math.max(state.shake, isCrit ? 0.95 : 0.45);
-      if (isCrit) state.hitstop = Math.max(state.hitstop, 0.055);
+      state.shake = Math.max(state.shake, isCrit ? 1.05 : 0.48);
+      if (isCrit) state.hitstop = Math.max(state.hitstop, 0.06);
 
       if (hitCapped) {
         spawnFloat(enemy.x, enemy.y - 84, '🛡️首领韧壁限伤!', '#ffd166', 16);
@@ -977,7 +1017,7 @@ window.Hakimi.Battle = (function () {
         enemy.statuses.sin = Math.min(5, (enemy.statuses.sin || 0) + addSin);
       }
 
-      const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0);
+      const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0) + (mut && mut.playerLifesteal ? mut.playerLifesteal : 0);
       if (ls > 0 && finalDmg > 0) {
         healPlayer(Math.max(2, Math.round(finalDmg * ls)));
       }
@@ -1057,7 +1097,7 @@ window.Hakimi.Battle = (function () {
         showBanner(`⚡ BREAK 破防！${enemy.name} 行动被打断 · 易伤 +50%！`, '#ffd166', true, false);
         spawnFloat(enemy.x, enemy.y - 76, '⚡ BREAK 破防!', '#ffd166', 26);
         addLog(`⚡ 【BREAK 破防】击碎 ${enemy.name} 韧性！成功打断其蓄力技能并陷入 1 回合 50% 易伤！`);
-        gainSoul(2);
+        gainSoul(2 + (mut && mut.parryBonusSoul ? mut.parryBonusSoul : 0));
         syncMusicIntensity();
       }
     }
@@ -1166,8 +1206,11 @@ window.Hakimi.Battle = (function () {
         p.lungeTarget = 88;
         p.weaponSwingTarget = 1.15;
         if (!useOC) Audio[b.sfx || 'slash']();
-        spawnVFX(p.classId === 'spear' ? 'spear_flurry' : 'heavy_cleave', p.x, p.y, primaryTarget.x, primaryTarget.y, useOC ? '#ff9e00' : p.eyeColor, useOC ? 0.65 : 0.44);
-        if (useOC) spawnVFX('artifact_ult', p.x, p.y, primaryTarget.x, primaryTarget.y, '#ff9e00', 0.72);
+        spawnVFX(pickBasicVfx(p.classId), p.x, p.y, primaryTarget.x, primaryTarget.y, useOC ? '#ff9e00' : p.eyeColor, useOC ? 0.72 : 0.48);
+        if (useOC) {
+          spawnVFX('ult_shockwave', p.x, p.y, primaryTarget.x, primaryTarget.y, '#ff9e00', 0.75);
+          punchImpactCamera(primaryTarget.x, primaryTarget.y, 1.15, 480);
+        }
         await wait(240);
         if (useOC) {
           state.hitstop = Math.max(state.hitstop, 0.092);
@@ -1185,7 +1228,7 @@ window.Hakimi.Battle = (function () {
           lifesteal: useOC ? 0.12 : 0,
           poiseDmg: useOC ? 3 : 1,
         });
-        if (!useOC) gainSoul(1);
+        if (!useOC) gainSoul(1 + (mut && mut.extraSoul ? mut.extraSoul : 0));
         if (b.dot && primaryTarget.hp > 0 && (!b.dotChance || Math.random() < b.dotChance)) {
           if (b.dot.type === 'poison') {
             primaryTarget.statuses.poison = Math.max(primaryTarget.statuses.poison || 0, b.dot.turns);
@@ -1233,7 +1276,7 @@ window.Hakimi.Battle = (function () {
             addLog(`👁️ 【深渊禁咒逆转】高侵蚀引爆超载技能：额外增伤 +${Math.round(abyssBonus * 100)}%，强行净化 2 层深渊侵蚀！`);
           }
         }
-        const baseCd = Math.max(1, sk.cd - (ps.cdReduce || 0));
+        const baseCd = Math.max(1, sk.cd - (ps.cdReduce || 0) - (mut && mut.cdReduce ? mut.cdReduce : 0));
         if (isGear) p.gearCooldowns[skillIdx] = baseCd;
         else p.cooldowns[skillIdx] = baseCd;
 
@@ -1312,18 +1355,23 @@ window.Hakimi.Battle = (function () {
         }
 
         if (eff.dmgMult) {
-          // 2. 冲锋释放专属全屏级 2D 技能特效（超载附加神器级二段全屏冲击波 + 95ms 重顿帧！）
+          // 2. 冲锋释放专属全屏级 2D 技能特效（3 号终极大招 / 超载 / 神器附带动态推进镜头 + 震撼冲击波 + 重顿帧！）
+          const isUlt = (!isGear && skillIdx === 2) || useOC || (isGear && sk.isArtifact);
           const vfxType = pickSkillVfx(sk, p.classId, isGear);
           const vfxTx = eff.aoe ? 640 : primaryTarget.x;
           const vfxTy = eff.aoe ? 250 : primaryTarget.y;
-          p.lungeTarget = eff.aoe ? 62 : 108;
-          p.weaponSwingTarget = 1.32;
-          spawnVFX(vfxType, p.x, p.y, vfxTx, vfxTy, useOC || (isGear && sk.isArtifact) ? '#ff9e00' : p.eyeColor, useOC ? 0.92 : 0.78);
+          p.lungeTarget = eff.aoe ? 68 : 112;
+          p.weaponSwingTarget = 1.38;
+          spawnVFX(vfxType, p.x, p.y, vfxTx, vfxTy, useOC || (isGear && sk.isArtifact) ? '#ff9e00' : p.eyeColor, isUlt ? 0.96 : 0.78);
+          if (isUlt) {
+            spawnVFX('ult_shockwave', p.x, p.y, vfxTx, vfxTy, useOC ? '#ff9e00' : p.eyeColor, 0.86);
+            punchImpactCamera(vfxTx, vfxTy, useOC ? 1.18 : 1.13, 560);
+          }
           if (useOC) spawnVFX('artifact_ult', p.x, p.y, vfxTx, vfxTy, '#ff9e00', 0.85);
           await wait(300);
-          if (useOC) {
-            state.hitstop = Math.max(state.hitstop, 0.095);
-            state.shake = Math.max(state.shake, 1.65);
+          if (isUlt) {
+            state.hitstop = Math.max(state.hitstop, useOC ? 0.098 : 0.072);
+            state.shake = Math.max(state.shake, useOC ? 1.75 : 1.25);
           }
 
           const targets = eff.aoe ? aliveEnemies() : [primaryTarget];
@@ -1394,7 +1442,7 @@ window.Hakimi.Battle = (function () {
         }
 
         if (!useOC) {
-          gainSoul(1);
+          gainSoul(1 + (mut && mut.extraSoul ? mut.extraSoul : 0));
         }
 
         if (ps.cdResetChance && Math.random() < ps.cdResetChance) {
@@ -1720,11 +1768,16 @@ window.Hakimi.Battle = (function () {
       p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 1));
       p.guardCd = Math.max(0, (p.guardCd || 0) - 1);
 
-      const turnSh = (p.classId === 'shield' ? 0.14 : 0) + (ps.turnShieldPct || 0);
+      const turnSh = (p.classId === 'shield' ? 0.14 : 0) + (ps.turnShieldPct || 0) + (mut && mut.turnShieldBothPct ? mut.turnShieldBothPct : 0);
       if (turnSh > 0) {
         const g = Math.round(p.maxHp * turnSh);
         p.shield += g;
         spawnFloat(p.x, p.y - 54, `🛡️+${g}`, '#72efdd', 16);
+      }
+      if (mut && mut.turnShieldBothPct) {
+        aliveEnemies().forEach((e) => {
+          if (!e.isEgg) e.shield += Math.round(e.maxHp * mut.turnShieldBothPct);
+        });
       }
 
       state.turn++;
@@ -1836,6 +1889,7 @@ window.Hakimi.Battle = (function () {
       }
       p.hp = Math.max(0, p.hp - remain);
       p.hitFlash = didGuard ? 0.1 : 0.24;
+      p.knockback = didGuard ? 8 : Math.min(30, 14 + Math.round((remain / Math.max(1, p.maxHp)) * 40));
       setExpr(p, p.hp <= 0 ? 'dead' : didGuard ? 'attack' : 'hurt', 0.55);
       state.shake = Math.max(state.shake, kind === 'heavy' || kind === 'ultimate' ? 1.05 : 0.52);
       Audio[didGuard ? 'parryClang' : (e.traits && e.traits.vampire ? 'blood' : 'hurt')]();
@@ -1860,7 +1914,7 @@ window.Hakimi.Battle = (function () {
           showBanner('⚡ 弹反破神！精准铁壁震碎了原初星神的漆黑日蚀攻势（眩晕+破甲）！', '#ffd700', true, false);
           addLog('⚡ 【弹反破神】在漆黑日蚀态下精准弹反，震晕原初星神并附加 2 回合破甲！');
         }
-        gainSoul(2);
+        gainSoul(2 + (mut && mut.parryBonusSoul ? mut.parryBonusSoul : 0));
         await wait(180);
         p.lungeTarget = 0;
         p.weaponSwingTarget = 0;
@@ -1998,7 +2052,7 @@ window.Hakimi.Battle = (function () {
       let reflect = 0;
       if (p.classId === 'shield') reflect += Math.round(p.def * (1.8 + (ps.defReflectBonus || 0)));
       else if (ps.defReflectBonus) reflect += Math.round(p.def * ps.defReflectBonus);
-      const thornPct = (p.statuses.thorns > 0 ? 0.5 + (ps.thornsBonus || 0) : 0) + (ps.permanentThorns || 0);
+      const thornPct = (p.statuses.thorns > 0 ? 0.5 + (ps.thornsBonus || 0) : 0) + (ps.permanentThorns || 0) + (mut && mut.playerThorns ? mut.playerThorns : 0);
       if (thornPct > 0) reflect += Math.round(dmg * thornPct);
       if (reflect > 0 && e.hp > 0) {
         e.hp = Math.max(0, e.hp - reflect);
@@ -2038,13 +2092,14 @@ window.Hakimi.Battle = (function () {
       const p = state.player;
       runState.potions[potionId]--;
 
+      const potBoost = 1 + ((p.passive && p.passive.potionPowerBonus) || 0);
       if (potionId === 'heal') {
         Audio.heal();
-        healPlayer(Math.round(p.maxHp * 0.48));
+        healPlayer(Math.round(p.maxHp * 0.48 * potBoost));
         addLog('🧪 饮用【生命药水】，回复大量生命（不占回合）！');
       } else if (potionId === 'shield') {
         Audio.shield();
-        const sh = Math.round(p.maxHp * 0.42);
+        const sh = Math.round(p.maxHp * 0.42 * potBoost);
         p.shield += sh;
         spawnFloat(p.x, p.y - 52, `🛡️护盾 +${sh}`, '#72efdd', 21);
         spawnBurst(p.x, p.y, '#72efdd', 14, 'ring');
@@ -2201,6 +2256,7 @@ window.Hakimi.Battle = (function () {
 
       const lerpFactor = Math.min(1, dt * 14);
       state.player.lunge += ((state.player.lungeTarget || 0) - state.player.lunge) * lerpFactor;
+      state.player.knockback = (state.player.knockback || 0) * Math.max(0, 1 - dt * 11);
       state.player.weaponSwing += ((state.player.weaponSwingTarget || 0) - state.player.weaponSwing) * lerpFactor;
       if (state.player.hitFlash > 0) state.player.hitFlash = Math.max(0, state.player.hitFlash - dt);
       if (state.player.exprTimer > 0) {
@@ -2212,6 +2268,8 @@ window.Hakimi.Battle = (function () {
 
       state.enemies.forEach((e) => {
         e.lunge += ((e.lungeTarget || 0) - e.lunge) * lerpFactor;
+        e.knockback = (e.knockback || 0) * Math.max(0, 1 - dt * 11);
+        if (e.woundTimer > 0) e.woundTimer = Math.max(0, e.woundTimer - dt);
         e.weaponSwing += ((e.weaponSwingTarget || 0) - e.weaponSwing) * lerpFactor;
         if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
         if (e.exprTimer > 0) {

@@ -374,19 +374,20 @@ html, body {
 
 /* 顶部中央章节与 Boss 血条 */
 .hud-top-center {
-  position: absolute; top: 12px; left: 46%; transform: translateX(-50%);
-  z-index: 20; width: 350px; max-width: 34vw;
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  position: absolute; top: 12px; left: 40%; transform: translateX(-50%);
+  z-index: 20; width: 340px; max-width: 28vw;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
   pointer-events: none;
 }
 .stage-crest {
+  width: 100%; max-width: 100%; box-sizing: border-box;
   background: linear-gradient(180deg, rgba(16, 12, 24, 0.88), rgba(10, 8, 16, 0.72));
   border: 1px solid rgba(201, 151, 56, 0.55);
-  border-radius: 10px; padding: 5px 20px; text-align: center;
+  border-radius: 10px; padding: 5px 12px; text-align: center;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
 }
-.crest-chapter { font-size: 11px; color: var(--gold); font-weight: 800; letter-spacing: 1px; }
-.crest-stage { font-size: 14px; font-weight: 900; color: #fff; margin-top: 1px; }
+.crest-chapter { font-size: 11px; color: var(--gold); font-weight: 800; letter-spacing: 0.8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crest-stage { font-size: 13.5px; font-weight: 900; color: #fff; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage-dots { display: flex; justify-content: center; gap: 10px; margin-top: 4px; }
 .dot-group { display: flex; gap: 4px; }
 .stage-dot { width: 8px; height: 8px; border-radius: 50%; background: #372f45; border: 1px solid #675a7d; }
@@ -411,7 +412,9 @@ html, body {
 .abyss-fill { height: 100%; background: linear-gradient(90deg, #7b2cbf, #c77dff, #ff0054); transition: width 0.25s; }
 .ab-tick { position: absolute; top: -1px; transform: translateX(-50%); font-size: 8.5px; font-weight: 900; color: #fff; }
 
-.hud-top-right { position: absolute; top: 14px; right: 16px; z-index: 20; }
+.hud-top-right { position: absolute; top: 14px; right: 14px; z-index: 20; }
+.hud-top-right .top-icon-dock { gap: 4px; }
+.hud-top-right .game-icon-btn { width: 44px; }
 
 /* 左上角英雄框正下方：半透明战报浮动字幕（处于空旷天穹区，彻底不被底部技能栏遮挡！） */
 .floating-log {
@@ -1504,6 +1507,75 @@ html, body {
   pointer-events: auto; cursor: help; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
 .stage-rule-pill:hover { border-color: var(--gold); background: rgba(255, 209, 102, 0.22); }
+.stage-mut-pill {
+  margin-top: 4px; padding: 2px 10px; border-radius: 99px;
+  font-size: 10.5px; font-weight: 800; color: #e0aaff;
+  background: rgba(157, 78, 221, 0.18); border: 1px solid rgba(199, 125, 255, 0.5);
+  pointer-events: auto; cursor: help; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+.stage-mut-pill:hover { border-color: #e0aaff; background: rgba(157, 78, 221, 0.3); }
+
+/* ==================== 🌌 永夜星盘（Constellation Wheel）& 🔄 无损转职弹窗 ==================== */
+.astrolabe-layout {
+  display: grid; grid-template-columns: 440px 1fr; gap: 18px; align-items: center;
+}
+.astrolabe-wheel-stage {
+  position: relative; width: 440px; height: 440px; margin: 0 auto;
+  background: radial-gradient(circle, rgba(114, 9, 183, 0.16) 0%, rgba(10, 7, 18, 0.94) 72%);
+  border: 1.5px solid rgba(212, 175, 55, 0.42); border-radius: 50%;
+  box-shadow: 0 0 42px rgba(157, 78, 221, 0.22), inset 0 0 36px rgba(212, 175, 55, 0.12);
+}
+#astrolabe-canvas { width: 440px; height: 440px; display: block; border-radius: 50%; }
+.astrolabe-nodes-layer { position: absolute; inset: 0; }
+.ast-star-btn {
+  position: absolute; transform: translate(-50%, -50%);
+  width: 68px; height: 68px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(28, 20, 44, 0.96), rgba(10, 8, 18, 0.96));
+  border: 2px solid rgba(212, 175, 55, 0.4);
+  color: #e8e0f0; cursor: pointer; font-family: inherit;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  transition: transform 0.15s, box-shadow 0.18s, border-color 0.18s;
+}
+.ast-star-btn:hover { transform: translate(-50%, -50%) scale(1.1); border-color: var(--gold-bright); }
+.ast-star-btn.lit {
+  border-color: var(--sc, #ffd166);
+  box-shadow: 0 0 18px var(--sc, #ffd166);
+  background: radial-gradient(circle, rgba(64, 42, 22, 0.96), rgba(16, 11, 24, 0.96));
+}
+.ast-star-btn.selected {
+  transform: translate(-50%, -50%) scale(1.14);
+  border-color: #fff6dc;
+  box-shadow: 0 0 26px var(--sc, #ffd166);
+}
+.ast-star-ico { font-size: 20px; line-height: 1; }
+.ast-star-lv { font-size: 10px; font-weight: 900; color: var(--gold-bright); }
+.astrolabe-inspector {
+  background: rgba(14, 10, 22, 0.9); border: 1.5px solid rgba(212, 175, 55, 0.36);
+  border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
+}
+.ast-ins-title { font-family: var(--font-display); font-size: 22px; color: var(--gold-bright); letter-spacing: 2px; }
+.ast-ins-lv { font-size: 12.5px; color: var(--cyan); font-weight: 800; }
+.ast-ins-desc { font-size: 13.5px; color: #e2daec; line-height: 1.55; }
+.ast-bonus-list {
+  background: rgba(255, 255, 255, 0.04); border: 1px solid #3c324e;
+  border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #d4cae4; line-height: 1.65;
+}
+
+.jobswap-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+}
+.jobswap-card {
+  background: linear-gradient(180deg, rgba(24, 19, 36, 0.94), rgba(12, 9, 20, 0.96));
+  border: 1.5px solid rgba(212, 175, 55, 0.3); border-radius: 11px;
+  padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  cursor: pointer; color: #ece5f5; font-family: inherit; text-align: center;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.jobswap-card:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); box-shadow: 0 0 18px rgba(212, 175, 55, 0.32); }
+.jobswap-card.is-current { border-color: #72efdd; box-shadow: 0 0 16px rgba(114, 239, 221, 0.35); cursor: default; }
+.jobswap-card img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; border: 1.5px solid rgba(232, 199, 118, 0.5); }
+.jobswap-card b { font-size: 13px; color: var(--gold-bright); }
+.jobswap-card small { font-size: 10.5px; color: #b5abc2; }
 .sk-next-preview {
   font-size: 11.5px; line-height: 1.45; color: #95f2d8;
   background: rgba(72, 202, 228, 0.1); border: 1px dashed rgba(114, 239, 221, 0.4);
@@ -1784,6 +1856,10 @@ html, body {
   .dock-medallion canvas { width: 34px; height: 34px; }
   .dock-medallion span { font-size: 10px; }
   .alc-recipe-grid { grid-template-columns: 1fr !important; }
+  .astrolabe-layout { grid-template-columns: 1fr !important; }
+  .astrolabe-wheel-stage, #astrolabe-canvas { width: 310px !important; height: 310px !important; }
+  .ast-star-btn { width: 54px; height: 54px; }
+  .jobswap-grid { grid-template-columns: repeat(2, 1fr) !important; }
 
   /* 3. 战斗界面手机端零重叠 HUD + 双行全收束热键台 */
   .hud-hero-frame {

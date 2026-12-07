@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=18.0" />
+  <link rel="stylesheet" href="style.css?v=19.0" />
 </head>
 <body>
   <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
@@ -38,13 +38,16 @@
         <button id="btn-title-codex" class="title-blade-item">
           <span class="tb-main">圣 殿 典 籍</span>
         </button>
+        <button id="btn-title-astrolabe" class="title-blade-item">
+          <span class="tb-main">永 夜 星 盘</span>
+        </button>
         <button id="btn-title-prologue" class="title-blade-item is-quiet">
           <span class="tb-main">重 温 序 幕</span>
         </button>
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 18.0</div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 19.0</div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -66,6 +69,7 @@
       <div class="hud-icon-dock">
         <button id="btn-resume" class="game-pill-btn gold hidden">继续征途</button>
         <button id="btn-back-title" class="game-icon-btn" title="返回标题封面">🏛️<span>封面</span></button>
+        <button id="btn-astrolabe-home" class="game-icon-btn gold-edge" title="永夜星盘 · 跨局永久天赋">🌌<span>星盘</span></button>
         <button id="btn-codex-home" class="game-icon-btn" title="圣殿典籍">📖<span>典籍</span></button>
         <button id="btn-bgm-home" class="game-icon-btn" title="背景音乐">🎵<span>音乐</span></button>
         <button id="btn-mute-home" class="game-icon-btn" title="总音效">🔊<span>音效</span></button>
@@ -136,6 +140,7 @@
         <div id="hud-stage" class="crest-stage">第 1/40 关 · 虫卵异动</div>
         <div id="stage-dots" class="stage-dots"></div>
         <div id="hud-mechanic-pill" class="stage-rule-pill" title="悬停查看本章机制与化学反制">🥚 拍卵引爆酸爆 · 每2回合产卵</div>
+        <div id="hud-mutation-pill" class="stage-mut-pill hidden" title="悬停查看本关随机日蚀异变">🌀 日蚀异变</div>
       </div>
 
       <div id="boss-epic-bar" class="boss-epic-bar hidden">
@@ -171,7 +176,9 @@
         <em id="equip-count-badge" class="icon-badge">0</em>
       </button>
       <button id="btn-shop" class="game-icon-btn" title="暗黑神炉锻造与炼金药水">⚒️<span>神炉</span></button>
-      <button id="btn-map" class="game-icon-btn" title="5 章 40 关远征地图">🗺️<span>地图</span></button>
+      <button id="btn-astrolabe" class="game-icon-btn gold-edge" title="永夜星盘 · 消耗星辰碎片永久强化全职业">🌌<span>星盘</span></button>
+      <button id="btn-jobswap" class="game-icon-btn gold-edge hidden" title="通关后解封：保留装备与等级无损切换 10 大职业">🔄<span>换职</span></button>
+      <button id="btn-map" class="game-icon-btn" title="远征地图">🗺️<span>地图</span></button>
       <button id="btn-codex-battle" class="game-icon-btn" title="进化树与神器图鉴">📖<span>图鉴</span></button>
       <button id="btn-speed" class="game-icon-btn" title="切换战斗动画速度">⏩<span id="speed-txt">1x</span></button>
       <button id="btn-bgm" class="game-icon-btn" title="切换中世纪背景音乐">🎵<span id="bgm-txt">音乐</span></button>
@@ -283,9 +290,12 @@
       </div>
 
       <div class="modal-actions">
-        <button id="btn-result-equip" class="btn btn-outline">🛡️ 打开军械库/套装</button>
-        <button id="btn-result-shop" class="btn btn-outline">⚒️ 神炉锻造/买药</button>
-        <button id="btn-result-poster" class="btn btn-outline">📸 保存荣耀战绩海报</button>
+        <button id="btn-result-title" class="btn btn-outline">🏛️ 返回初始页面</button>
+        <button id="btn-result-astrolabe" class="btn btn-outline">🌌 永夜星盘</button>
+        <button id="btn-result-jobswap" class="btn btn-outline hidden">🔄 无损转职</button>
+        <button id="btn-result-equip" class="btn btn-outline">🛡️ 军械库/套装</button>
+        <button id="btn-result-shop" class="btn btn-outline">⚒️ 神炉/买药</button>
+        <button id="btn-result-poster" class="btn btn-outline">📸 荣耀海报</button>
         <button id="btn-result-primary" class="btn btn-gold">继续下一关 (Space)</button>
       </div>
     </div>
@@ -526,19 +536,58 @@
     <div class="cinema-bar bottom-bar"></div>
   </div>
 
+  <!-- ==================== 弹窗：🌌 永夜星盘（跨局永久传承天赋） ==================== -->
+  <div id="modal-astrolabe" class="modal hidden">
+    <div class="modal-card modal-xl aaa-panel">
+      <div class="modal-head">
+        <div>
+          <h2>🌌 永夜星盘 · 星核永久传承（跨局生效 · 永不丢失）</h2>
+          <div id="astrolabe-summary" class="equip-summary-bar"></div>
+        </div>
+        <div class="modal-head-right">
+          <span id="astrolabe-shards" class="dust-counter">✨ 星辰碎片 0</span>
+          <button id="btn-astrolabe-reset" class="btn btn-outline btn-sm">♻️ 免费洗点返还</button>
+          <button class="btn btn-outline btn-sm" data-close-modal="modal-astrolabe">返回 ✕</button>
+        </div>
+      </div>
+      <div class="astrolabe-layout">
+        <div class="astrolabe-wheel-stage">
+          <canvas id="astrolabe-canvas" width="440" height="440"></canvas>
+          <div id="astrolabe-nodes-layer" class="astrolabe-nodes-layer"></div>
+        </div>
+        <div id="astrolabe-inspector" class="astrolabe-inspector"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：🔄 圣殿无损转职（通关解封自由切换 10 职业） ==================== -->
+  <div id="modal-jobswap" class="modal hidden">
+    <div class="modal-card modal-xl aaa-panel">
+      <div class="modal-head">
+        <div>
+          <h2>🔄 圣殿血脉轮换 · 100% 无损转职（保留等级、神装、饰品与素材！）</h2>
+          <div class="equip-summary-bar">无需从头练级！点击任意已解封职业立刻切换血脉，在隐藏第六章与终局尽情体验全部职业！</div>
+        </div>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-jobswap">返回 ✕</button>
+      </div>
+      <div id="jobswap-grid" class="jobswap-grid"></div>
+    </div>
+  </div>
+
   <script src="js/assets_manifest.js?v=18.0"></script>
   <script src="js/audio.js?v=15"></script>
   <script src="js/data_classes.js?v=16.0"></script>
   <script src="js/data_equipment.js?v=15.2"></script>
   <script src="js/data_stages.js?v=18.0"></script>
-  <script src="js/data_story.js?v=18.0"></script>
+  <script src="js/data_story.js?v=19.0"></script>
+  <script src="js/data_astrolabe.js?v=19.0"></script>
   <script src="js/data_events.js?v=15.2"></script>
   <script src="js/item_icons.js?v=15"></script>
   <script src="js/renderer_bg.js?v=15"></script>
-  <script src="js/renderer_units.js?v=18.0"></script>
+  <script src="js/renderer_units.js?v=19.0"></script>
   <script src="js/intro_cinema.js?v=18.0"></script>
   <script src="js/poster.js?v=15"></script>
-  <script src="js/battle.js?v=18.0"></script>
-  <script src="js/main.js?v=18.0"></script>
+  <script src="js/battle.js?v=19.0"></script>
+  <script src="js/main.js?v=19.0"></script>
 </body>
 </html>
