@@ -412,9 +412,11 @@ html, body {
 .abyss-fill { height: 100%; background: linear-gradient(90deg, #7b2cbf, #c77dff, #ff0054); transition: width 0.25s; }
 .ab-tick { position: absolute; top: -1px; transform: translateX(-50%); font-size: 8.5px; font-weight: 900; color: #fff; }
 
-.hud-top-right { position: absolute; top: 14px; right: 14px; z-index: 20; }
+.hud-top-right { position: absolute; top: 14px; right: 14px; z-index: 25; }
 .hud-top-right .top-icon-dock { gap: 4px; }
 .hud-top-right .game-icon-btn { width: 44px; }
+.mobile-menu-toggle { display: none; }
+.hud-secondary-dock { display: flex; align-items: center; gap: 4px; }
 
 /* 左上角英雄框正下方：半透明战报浮动字幕（处于空旷天穹区，彻底不被底部技能栏遮挡！） */
 .floating-log {
@@ -1916,30 +1918,45 @@ html, body {
   .astrolabe-wheel-stage, #astrolabe-canvas { width: 310px !important; height: 310px !important; }
   .ast-star-btn { width: 54px; height: 54px; }
 
-  /* 3. 战斗界面手机端零重叠 HUD + 双行全收束热键台（适配 11 枚功能按钮 390×844 绝不挤出第 3 行！） */
+  /* 3. 战斗界面手机端大热区 HUD：4 高频大键 + ☰ 折叠抽屉（38×38px 舒适大拇指热区，彻底零误触！） */
   .hud-hero-frame {
-    top: 6px; left: 6px; padding: 4px 7px 4px 4px; gap: 5px; max-width: 49vw;
+    top: 6px; left: 6px; padding: 4px 7px 4px 4px; gap: 5px; max-width: 46vw;
     border-radius: 26px 10px 10px 26px;
   }
-  .hero-portrait-ring { width: 36px; height: 36px; }
-  #hud-avatar-canvas { width: 32px; height: 32px; }
+  .hero-portrait-ring { width: 34px; height: 34px; }
+  #hud-avatar-canvas { width: 30px; height: 30px; }
   .tier-orb { font-size: 8px; padding: 0 3px; }
-  .hero-title-txt { font-size: 11.5px; }
-  .gold-counter { font-size: 10px; padding: 1px 5px; }
-  .hero-stats-line { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw; }
-  .hero-xp-track { width: 64px; }
+  .hero-title-txt { font-size: 11px; }
+  .gold-counter { font-size: 9.5px; padding: 1px 4px; }
+  .hero-stats-line { font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32vw; }
+  .hero-xp-track { width: 58px; }
   .hero-passive-mini { display: none; }
 
   .hud-top-right {
-    top: 6px; right: 6px; max-width: 47vw;
-    flex-wrap: wrap; justify-content: flex-end; gap: 3px;
+    top: 6px; right: 6px; max-width: 52vw;
+    flex-wrap: nowrap; justify-content: flex-end; gap: 3px;
   }
-  .hud-top-right .top-icon-dock { gap: 3px; }
-  .hud-top-right .game-icon-btn { width: 27px; height: 27px; font-size: 12px; border-radius: 6px; }
-  .hud-top-right .game-icon-btn span { display: none; }
+  .hud-top-right > .game-icon-btn { width: 36px; height: 38px; font-size: 15px; border-radius: 8px; }
+  .hud-top-right > .game-icon-btn span { display: none; }
+  .mobile-menu-toggle { display: flex !important; }
+  .hud-secondary-dock {
+    display: none;
+    position: absolute; top: 44px; right: 0; z-index: 40;
+    width: 248px; padding: 10px;
+    grid-template-columns: repeat(4, 1fr); gap: 8px;
+    background: linear-gradient(180deg, rgba(20, 14, 32, 0.97), rgba(10, 7, 18, 0.98));
+    border: 1.5px solid rgba(212, 175, 55, 0.55); border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85), 0 0 22px rgba(212, 175, 55, 0.16);
+  }
+  .hud-secondary-dock.is-open { display: grid; }
+  .hud-secondary-dock .game-icon-btn {
+    width: 100%; height: 48px; font-size: 16px; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .hud-secondary-dock .game-icon-btn span { display: block !important; font-size: 10px; }
 
   .hud-top-center {
-    top: 70px; left: 50%; transform: translateX(-50%);
+    top: 64px; left: 50%; transform: translateX(-50%);
     width: 94vw; max-width: 94vw; gap: 3px;
   }
   .stage-crest { padding: 4px 8px; width: 100%; }

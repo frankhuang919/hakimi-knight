@@ -1872,6 +1872,33 @@ window.Hakimi.App = (function () {
     return 'HKM1:' + btoa(bin);
   }
 
+  // 🛡️ 递归安全清洗外部导入存档（剥离全部 HTML 标签字符 + 防原型链污染 + 数值合法边界，彻底免疫 DOM-XSS！）
+  function sanitizeSaveValue(val, depth) {
+    if ((depth || 0) > 8) return null;
+    if (val === null || val === undefined) return val;
+    const t = typeof val;
+    if (t === 'string') {
+      return val.replace(/[<>'"`]/g, '').slice(0, 120);
+    }
+    if (t === 'number') {
+      return Number.isFinite(val) ? val : 0;
+    }
+    if (t === 'boolean') return val;
+    if (Array.isArray(val)) {
+      return val.slice(0, 260).map((item) => sanitizeSaveValue(item, (depth || 0) + 1));
+    }
+    if (t === 'object') {
+      const clean = {};
+      Object.keys(val).forEach((k) => {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+        const safeKey = String(k).replace(/[<>'"`]/g, '').slice(0, 48);
+        clean[safeKey] = sanitizeSaveValue(val[k], (depth || 0) + 1);
+      });
+      return clean;
+    }
+    return null;
+  }
+
   function decodeSaveCode(raw) {
     const str = String(raw || '').trim();
     if (!str.startsWith('HKM1:')) throw new Error('存档码必须以 HKM1: 开头');
@@ -1880,12 +1907,23 @@ window.Hakimi.App = (function () {
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const json = new TextDecoder().decode(bytes);
-    const data = JSON.parse(json);
+    const rawData = JSON.parse(json);
+    const data = sanitizeSaveValue(rawData, 0);
     if (!data || typeof data !== 'object' || !data.codex || typeof data.codex !== 'object') {
       throw new Error('存档内容结构不完整');
     }
     if (data.run && (!data.run.classId || !CLASSES[data.run.classId])) {
       throw new Error('存档职业信息无效');
+    }
+    // 关键数值边界安全钳制
+    data.codex.wins = Math.max(0, Math.min(999, Math.floor(Number(data.codex.wins) || 0)));
+    data.codex.trueWins = Math.max(0, Math.min(999, Math.floor(Number(data.codex.trueWins) || 0)));
+    data.codex.starShards = Math.max(0, Math.min(999999, Math.floor(Number(data.codex.starShards) || 0)));
+    if (data.run) {
+      data.run.level = Math.max(1, Math.min(99, Math.floor(Number(data.run.level) || 1)));
+      data.run.gold = Math.max(0, Math.min(9999999, Math.floor(Number(data.run.gold) || 0)));
+      data.run.currentStage = Math.max(0, Math.min(43, Math.floor(Number(data.run.currentStage) || 0)));
+      data.run.maxUnlockedStage = Math.max(0, Math.min(43, Math.floor(Number(data.run.maxUnlockedStage) || 0)));
     }
     return data;
   }
@@ -3126,6 +3164,26 @@ window.Hakimi.App = (function () {
       const el = $(id);
       if (el) el.addEventListener('click', openSaveCodeModal);
     });
+    // 📱 手机竖屏顶栏折叠抽屉控制（点 ☰ 展开，点菜单项或外部区域自动收起）
+    const mobileMenuBtn = $('btn-mobile-menu');
+    const secDock = $('hud-secondary-dock');
+    if (mobileMenuBtn && secDock) {
+      mobileMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        Audio.click();
+        secDock.classList.toggle('is-open');
+      });
+      secDock.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => {
+          secDock.classList.remove('is-open');
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (secDock.classList.contains('is-open') && !secDock.contains(e.target) && e.target !== mobileMenuBtn) {
+          secDock.classList.remove('is-open');
+        }
+      });
+    }
     const btnCopySave = $('btn-savecode-copy');
     if (btnCopySave) {
       btnCopySave.addEventListener('click', async () => {

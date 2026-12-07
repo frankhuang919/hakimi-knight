@@ -82,19 +82,19 @@ window.Hakimi.IntroCinema = (function () {
 
   // 预加载全部高精 3A 油画原画
   const imgPaths = {
-    title: 'assets/bg_title.jpg',
-    swarm: 'assets/bg_swarm.jpg',
-    ghost: 'assets/bg_ghost.jpg',
-    abyss: 'assets/bg_abyss.jpg',
-    blood: 'assets/bg_blood.jpg',
-    altar: 'assets/bg_altar.jpg',
-    boss: 'assets/boss_final_emperor.jpg',
-    heavy: 'assets/hero_heavy.jpg',
-    magic: 'assets/hero_magic.jpg',
-    commander: 'assets/hero_commander.jpg',
-    shield: 'assets/hero_shield.jpg',
-    spear: 'assets/hero_spear.jpg',
-    paladin: 'assets/hero_paladin.jpg',
+    title: 'assets/bg_title.webp',
+    swarm: 'assets/bg_swarm.webp',
+    ghost: 'assets/bg_ghost.webp',
+    abyss: 'assets/bg_abyss.webp',
+    blood: 'assets/bg_blood.webp',
+    altar: 'assets/bg_altar.webp',
+    boss: 'assets/boss_final_emperor.webp',
+    heavy: 'assets/hero_heavy.webp',
+    magic: 'assets/hero_magic.webp',
+    commander: 'assets/hero_commander.webp',
+    shield: 'assets/hero_shield.webp',
+    spear: 'assets/hero_spear.webp',
+    paladin: 'assets/hero_paladin.webp',
   };
   const imgs = {};
   Object.entries(imgPaths).forEach(([k, src]) => {

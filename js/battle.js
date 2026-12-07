@@ -293,6 +293,18 @@ window.Hakimi.Battle = (function () {
         }, 1850);
       }
       state.logs.unshift(`⚠️ 遭遇强敌【${stage.name}】！打空金色韧性条可触发 BREAK 破防打断大招！`);
+    }
+    // 💬 10 职业专属性格开战吐槽（按章节语境自动匹配，让每个骑士有血有肉！）
+    const openBanter = window.Hakimi.Story && window.Hakimi.Story.pickClassBanter
+      ? window.Hakimi.Story.pickClassBanter(cls.id, chapter.key, 'open')
+      : '';
+    if (openBanter) {
+      state.logs.unshift(`💬 【${cls.name}】${openBanter}`);
+      setTimeout(() => {
+        if (state.running && state.phase === 'player') {
+          spawnFloat(state.player.x + 12, state.player.y - 84, openBanter, '#ffe8a3', 14);
+        }
+      }, state.isBossStage ? 1200 : 320);
     } else {
       state.logs.unshift(`⚔️ ${stage.name} — ${chapter.mechanicHint}`);
     }
@@ -1041,7 +1053,7 @@ window.Hakimi.Battle = (function () {
         if (callbacks.onCutIn) {
           callbacks.onCutIn({
             kind: 'boss',
-            img: 'assets/boss_final_emperor.jpg',
+            img: 'assets/boss_final_emperor.webp',
             kicker: 'FINAL PHASE II · 终焉解放',
             title: '哈基米暗影皇 · 封印尽碎！',
             accent: '#ff0054',
@@ -1314,7 +1326,16 @@ window.Hakimi.Battle = (function () {
           Audio.overchargeCast();
         }
         else Audio[eff.sfx || 'magic']();
-        await wait(360);
+        if ((!isGear && skillIdx === 2) || useOC) {
+          const ultLine = window.Hakimi.Story && window.Hakimi.Story.pickClassBanter
+            ? window.Hakimi.Story.pickClassBanter(p.classId, chapter.key, 'ult')
+            : '';
+          if (ultLine) {
+            spawnFloat(p.x + 10, p.y - 92, ultLine, '#ffd166', 15);
+            addLog(`💬 【${p.name}】${ultLine}`);
+          }
+        }
+        await wait(340);
         p.castCharge = 0;
 
         const ocSupportMult = useOC ? 1.5 : 1;
@@ -1754,7 +1775,7 @@ window.Hakimi.Battle = (function () {
         rollIntent(e);
         if (callbacks.onUpdate) callbacks.onUpdate(state);
         if (checkVictory()) return;
-        await wait(240);
+        await wait(e.isBoss ? 220 : 165);
       }
 
       // 3. 玩家持续异常伤害结算（毒/烧/流血）
@@ -1839,14 +1860,15 @@ window.Hakimi.Battle = (function () {
         showBanner(`${sk.icon} ${e.name} · ${sk.name}！`, sk.color || '#ff4d6d', kind === 'ultimate', true);
         if (e.isBoss || kind === 'ultimate') state.screenDim = 0.65;
       }
-      await wait(300);
+      const isFastMob = !e.isBoss && kind !== 'ultimate';
+      await wait(isFastMob ? 225 : 285);
       e.castCharge = 0;
 
       e.lungeTarget = -86;
       e.weaponSwingTarget = 1.1;
       const vfxType = (sk && sk.vfx) || (kind === 'ultimate' ? 'artifact_ult' : 'heavy_cleave');
       spawnVFX(vfxType, e.x, e.y, p.x, p.y, (sk && sk.color) || '#ff4d6d', 0.65);
-      await wait(270);
+      await wait(isFastMob ? 205 : 260);
 
       // 技能护盾粉碎特性（如腐蚀酸液 / 裂隙碾压 / 终焉灭世）
       if (sk && sk.shredShield && p.shield > 0) {

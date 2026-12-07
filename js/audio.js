@@ -909,3 +909,18 @@ window.Hakimi.Audio = (function () {
     },
   };
 })();
+
+// 📱 iOS Safari / 微信切后台自动唤醒 AudioContext，杜绝锁屏切回后游戏无声！
+(function bindAudioResumeLifecycle() {
+  const wake = () => {
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    if (window.Hakimi && window.Hakimi.Audio && !window.Hakimi.Audio.isMuted()) {
+      try {
+        window.Hakimi.Audio.unlock();
+      } catch {}
+    }
+  };
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('pageshow', wake);
+  window.addEventListener('focus', wake);
+})();

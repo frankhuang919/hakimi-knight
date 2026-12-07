@@ -42,7 +42,7 @@ window.Hakimi.Poster = (function () {
     const ctx = canvas.getContext('2d');
 
     const [bgImg, heroImg] = await Promise.all([
-      loadImage('assets/bg_title.jpg'),
+      loadImage('assets/bg_title.webp'),
       loadImage(HERO_PORTRAITS && HERO_PORTRAITS[runState.classId]),
     ]);
 
