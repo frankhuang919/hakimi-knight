@@ -1183,18 +1183,12 @@ window.Hakimi.App = (function () {
     const cls = CLASSES[runState.classId];
     const comp = window.Hakimi.computePlayerStats(runState);
     $('result-hero-title').textContent = `${runState.currentTitle}（⚔️${comp.atk} · ❤️${comp.maxHp}）`;
-    Renderer.renderHeroPortrait(canvas, runState.classId, {
-      t: 0.7,
-      rimColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
-      large: false,
-      circle: false,
-      fallback: {
-        color: cls.color, accent: cls.accent,
-        eyeColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
-        helmet: cls.helmet, weapon: cls.weapon,
-        visual: runState.visual || {}, gearVisual: Renderer.buildGearVisual(runState),
-        tier: runState.tier || 1, setAura: comp.activeSetAura || null, expression: 'victory', t: 0.7,
-      },
+    Renderer.renderPreview(canvas, {
+      color: cls.color, accent: cls.accent,
+      eyeColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
+      helmet: cls.helmet, weapon: cls.weapon,
+      visual: runState.visual || {}, gearVisual: Renderer.buildGearVisual(runState),
+      tier: runState.tier || 1, setAura: comp.activeSetAura || null, expression: 'victory', t: 0.7,
     });
     if (flash) {
       const stage = $('result-hero-stage');
