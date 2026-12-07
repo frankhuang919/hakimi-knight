@@ -191,7 +191,7 @@ window.Hakimi.Battle = (function () {
           } else if (n === 2) {
             e.x = 615 + i * 168; e.y = 252 + (i % 2) * 14;
           } else {
-            e.x = 560 + i * 134; e.y = i === 1 ? 236 : 262;
+            e.x = 574 + i * 130; e.y = e.isBoss ? 238 : (i === 1 ? 232 : 254);
           }
         });
         return;
@@ -1335,7 +1335,18 @@ window.Hakimi.Battle = (function () {
           p.statuses.curse = 0;
           p.statuses.sleep = 0;
           p.statuses.grievous = 0;
-          spawnFloat(p.x, p.y - 78, '✨净化全部异常(含沉睡/重伤)!', '#fff3b0', 17);
+          if (state.erosionStacks > 0) {
+            state.erosionStacks = Math.max(0, state.erosionStacks - 1);
+            spawnFloat(p.x, p.y - 96, '✨净化异常 · 深渊侵蚀 -1层!', '#fff3b0', 17);
+            addLog(`✨ 【圣光净化】驱散全部异常，并顺势压制 1 层深渊侵蚀（当前 ${state.erosionStacks}/15 层）！`);
+          } else {
+            spawnFloat(p.x, p.y - 78, '✨净化全部异常(含沉睡/重伤)!', '#fff3b0', 17);
+          }
+        }
+        if (p.classId === 'shield' && (eff.selfShieldPct || 0) >= 0.35 && state.erosionStacks > 0) {
+          state.erosionStacks = Math.max(0, state.erosionStacks - 1);
+          spawnFloat(p.x, p.y - 96, '🛡️铁壁压制深渊 -1层!', '#72efdd', 16);
+          addLog(`🛡️ 【钢铁壁垒】重盾稳固心神，压制 1 层深渊侵蚀（当前 ${state.erosionStacks}/15 层）！`);
         }
         if (eff.buff) {
           p.statuses[eff.buff.type] = Math.max(p.statuses[eff.buff.type] || 0, eff.buff.turns + (useOC ? 1 : 0));
@@ -2217,8 +2228,13 @@ window.Hakimi.Battle = (function () {
 
       addLog('💀 骑士力竭倒下……金币、装备与全部无上限饰品完整保留，随时重战！');
       if (callbacks.onUpdate) callbacks.onUpdate(state);
+      const nonEggs = state.enemies.filter((e) => !e.isEgg);
+      const maxEnemyLostRatio = nonEggs.length > 0
+        ? Math.max(0, ...nonEggs.map((e) => (e.maxHp - Math.max(0, e.hp)) / Math.max(1, e.maxHp)))
+        : 0;
+      const defeatInfo = { turns: state.turn || 1, maxEnemyLostRatio, dmgDealt: state.stats.dmgDealt || 0 };
       setTimeout(() => {
-        if (state.running && callbacks.onDefeat) callbacks.onDefeat();
+        if (state.running && callbacks.onDefeat) callbacks.onDefeat(defeatInfo);
       }, 720);
     }
 

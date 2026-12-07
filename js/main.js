@@ -814,7 +814,7 @@ window.Hakimi.App = (function () {
       mutation: stageMut,
       onUpdate: (bState) => renderBattleControls(bState),
       onVictory: (gold, drops, xp, report) => handleStageVictory(stageNum, gold, drops, xp, report, stageMut),
-      onDefeat: () => handleStageDefeat(stageMut),
+      onDefeat: (defeatInfo) => handleStageDefeat(stageMut, defeatInfo),
       onCutIn: (opts) => playPortraitCutIn(opts),
     });
     renderBattleControls(currentBattle.state);
@@ -1124,8 +1124,18 @@ window.Hakimi.App = (function () {
       saveCodex();
     }
 
+    // 👑 职业核心神器保底机制：击败 4-8 血月魔祖（31）或 5-8 暗影皇（39）时，若本局尚未获得本职业专属核心神器则 100% 保底必掉！
+    const finalDrops = (drops || []).slice();
+    if ((stageNum === 31 || stageNum === 39) && Loot.buildClassSignatureArtifactIfMissing) {
+      const pityArt = Loot.buildClassSignatureArtifactIfMissing(runState, finalDrops);
+      if (pityArt) {
+        pityArt.isPitySignature = true;
+        finalDrops.unshift(pityArt);
+      }
+    }
+
     // 独立饰品无上限：爆出直接永久佩戴进饰品陈列柜！基础装备放入背包待穿/一键穿戴！
-    (drops || []).forEach((item) => {
+    finalDrops.forEach((item) => {
       if (item.kind === 'accessory') {
         runState.accessories.push(item);
       } else {
@@ -1142,7 +1152,7 @@ window.Hakimi.App = (function () {
 
     const { chapterIdx, groupIdx, stageIdx } = stageIndexToCoords(stageNum);
 
-    // 第 5 章第 40 关（表结局）：解封隐藏第六章《原初星庭》与二周目极速远征！
+    // 第 5 章第 40 关（表结局）：解封 4 大隐藏职业、隐藏第六章《原初星庭》与多周目日蚀异变！
     if (stageNum === 39) {
       codex.wins = (codex.wins || 0) + 1;
       codex.maxStageReached = Math.max(codex.maxStageReached || 0, 40);
@@ -1171,7 +1181,7 @@ window.Hakimi.App = (function () {
     }
 
     renderVictoryModal(
-      stageNum, goldEarned, drops || [],
+      stageNum, goldEarned, finalDrops,
       isChapterEnd && runState.pendingAscensionDepth !== null,
       xpEarned || 0, levelNotices, battleReport || { turns: 1, maxHit: 0, breaks: 0, parries: 0, hpRatio: 1, grade: 'S' }, preXpPct
     );
@@ -1570,14 +1580,18 @@ window.Hakimi.App = (function () {
     });
   }
 
-  function handleStageDefeat(stageMut) {
+  function handleStageDefeat(stageMut, defeatInfo) {
     saveRun();
     const curStage = (runState && runState.currentStage) || 0;
     const { chapterIdx } = stageIndexToCoords(curStage);
     const mult = stageMut && stageMut.shardMult ? stageMut.shardMult : 1;
-    const consolShards = Math.round((4 + chapterIdx * 2) * mult);
-    codex.starShards = (codex.starShards || 0) + consolShards;
-    saveCodex();
+    // 防 1 秒送死白刷星盘：至少坚持满 2 回合，或削减任一非虫卵敌方 ≥ 15% 血量才发放安慰星辰碎片！
+    const qualified = !defeatInfo || (defeatInfo.turns || 0) >= 2 || (defeatInfo.maxEnemyLostRatio || 0) >= 0.15;
+    const consolShards = qualified ? Math.round((4 + chapterIdx * 2) * mult) : 0;
+    if (consolShards > 0) {
+      codex.starShards = (codex.starShards || 0) + consolShards;
+      saveCodex();
+    }
     const seal = $('result-grade-seal');
     seal.textContent = '✕';
     seal.className = 'victory-grade-seal grade-F';
@@ -1587,9 +1601,11 @@ window.Hakimi.App = (function () {
     const cls = CLASSES[runState.classId];
     const cyc = getCycleCount();
     const cycTag = cyc >= 2 ? `第 ${cyc + 1} 周目 · 双重异变` : cyc === 1 ? '二周目 · 日蚀异变' : '一周目 · 经典征途';
-    $('result-desc').textContent = `【${cls.name} · Lv.${runState.level || 1}】${cycTag} — 金币、装备与饰品 100% 保留，已获安慰 ✨星辰碎片 +${consolShards}！`;
+    $('result-desc').textContent = qualified
+      ? `【${cls.name} · Lv.${runState.level || 1}】${cycTag} — 金币、装备与饰品 100% 保留，已获安慰 ✨星辰碎片 +${consolShards}！`
+      : `【${cls.name} · Lv.${runState.level || 1}】${cycTag} — 本场未满 2 回合且削血不足 15%，未发放安慰星辰碎片（坚持作战即可领取！金币装备仍 100% 保留）`;
     $('result-telemetry').innerHTML = `
-      <span class="vt-chip">✨ 本场碎片 <b>+${consolShards}</b></span>
+      <span class="vt-chip">✨ 本场碎片 <b>${consolShards > 0 ? `+${consolShards}` : '0（未满2回合）'}</b></span>
       <span class="vt-chip">🌌 累计碎片 <b>${codex.starShards}</b></span>
       <span class="vt-chip">💰 保留金币 <b>${runState.gold || 0}</b></span>
     `;
@@ -1774,6 +1790,61 @@ window.Hakimi.App = (function () {
         renderAstrolabeModal();
       };
     }
+  }
+
+  // ---- 💾 战斗实时存档与跨设备存档码（HKM1: UTF-8 安全 Base64，带完整校验防坏档！） ----
+  function encodeSaveCode() {
+    if (runState) saveRun();
+    saveCodex();
+    const activeRun = runState || loadRun();
+    const payload = { v: 21, ts: Date.now(), codex, run: activeRun || null };
+    const json = JSON.stringify(payload);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return 'HKM1:' + btoa(bin);
+  }
+
+  function decodeSaveCode(raw) {
+    const str = String(raw || '').trim();
+    if (!str.startsWith('HKM1:')) throw new Error('存档码必须以 HKM1: 开头');
+    const b64 = str.slice(5).replace(/\s+/g, '');
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const json = new TextDecoder().decode(bytes);
+    const data = JSON.parse(json);
+    if (!data || typeof data !== 'object' || !data.codex || typeof data.codex !== 'object') {
+      throw new Error('存档内容结构不完整');
+    }
+    if (data.run && (!data.run.classId || !CLASSES[data.run.classId])) {
+      throw new Error('存档职业信息无效');
+    }
+    return data;
+  }
+
+  function openSaveCodeModal() {
+    Audio.click();
+    const code = encodeSaveCode();
+    const expEl = $('savecode-export-area');
+    const impEl = $('savecode-import-area');
+    const copyMsg = $('savecode-copy-msg');
+    const impMsg = $('savecode-import-msg');
+    const sumEl = $('savecode-summary');
+    if (expEl) expEl.value = code;
+    if (impEl) impEl.value = '';
+    if (copyMsg) { copyMsg.textContent = '✅ 已同步保存当前战斗进度！'; copyMsg.classList.remove('is-err'); }
+    if (impMsg) { impMsg.textContent = ''; impMsg.classList.remove('is-err'); }
+    const activeRun = runState || loadRun();
+    if (sumEl) {
+      if (activeRun && CLASSES[activeRun.classId]) {
+        const stInfo = stageIndexToCoords(activeRun.currentStage || 0);
+        sumEl.textContent = `已实时封存：${CLASSES[activeRun.classId].name} Lv.${activeRun.level || 1}（第 ${stInfo.chapterIdx + 1}-${stInfo.groupIdx * 4 + stInfo.stageIdx + 1} 关）｜ 通关 ${codex.wins || 0} 次 ｜ ✨星辰碎片 ${codex.starShards || 0}`;
+      } else {
+        sumEl.textContent = `已封存局外进度：通关 ${codex.wins || 0} 次 ｜ ✨星辰碎片 ${codex.starShards || 0} ｜ 神器 ${codex.artifactsFound.length} 件`;
+      }
+    }
+    $('modal-savecode').classList.remove('hidden');
   }
 
   // ---- 穿戴 / 卸下 / 一键穿最强 / 装备与无上限饰品面板 ----
@@ -2752,7 +2823,7 @@ window.Hakimi.App = (function () {
 
   function closeAllModals() {
     hideTooltip();
-    ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final', 'modal-event', 'modal-astrolabe'].forEach((id) => {
+    ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final', 'modal-event', 'modal-astrolabe', 'modal-savecode'].forEach((id) => {
       const el = $(id);
       if (el) el.classList.add('hidden');
     });
@@ -2984,6 +3055,68 @@ window.Hakimi.App = (function () {
       const el = $(id);
       if (el) el.addEventListener('click', openAstrolabeModal);
     });
+    ['btn-savecode', 'btn-savecode-title'].forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('click', openSaveCodeModal);
+    });
+    const btnCopySave = $('btn-savecode-copy');
+    if (btnCopySave) {
+      btnCopySave.addEventListener('click', async () => {
+        const expEl = $('savecode-export-area');
+        const msgEl = $('savecode-copy-msg');
+        if (!expEl) return;
+        expEl.select();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(expEl.value);
+          } else {
+            document.execCommand('copy');
+          }
+          Audio.coin();
+          if (msgEl) { msgEl.textContent = '✅ 存档码已复制到剪贴板，可发给手机或其他电脑！'; msgEl.classList.remove('is-err'); }
+        } catch (err) {
+          if (msgEl) { msgEl.textContent = '⚠️ 请手动按 Ctrl+C 复制上方文本框内容'; msgEl.classList.add('is-err'); }
+        }
+      });
+    }
+    const btnImpSave = $('btn-savecode-import');
+    if (btnImpSave) {
+      btnImpSave.addEventListener('click', () => {
+        const impEl = $('savecode-import-area');
+        const msgEl = $('savecode-import-msg');
+        try {
+          const parsed = decodeSaveCode(impEl ? impEl.value : '');
+          codex = Object.assign(
+            { unlockedClasses: ['heavy'], unlockedEvos: [], artifactsFound: [], wins: 0, trueWins: 0, maxStageReached: 0, devUnlockAll: false, starShards: 0, astrolabe: {} },
+            parsed.codex
+          );
+          if (!codex.astrolabe) codex.astrolabe = {};
+          saveCodex();
+          if (parsed.run) {
+            runState = parsed.run;
+            if (runState.rushMode) runState.rushMode = false;
+            saveRun();
+          } else {
+            runState = null;
+            clearRun();
+          }
+          Audio.ascend();
+          closeAllModals();
+          if (runState) {
+            showScreen('battle');
+            startStage(runState.currentStage || 0);
+          } else {
+            showScreen('title');
+          }
+        } catch (err) {
+          Audio.hit();
+          if (msgEl) {
+            msgEl.textContent = `❌ 导入失败：${err.message || '存档码无效'}`;
+            msgEl.classList.add('is-err');
+          }
+        }
+      });
+    }
     $('btn-map').addEventListener('click', openMapModal);
     $('btn-new-run').addEventListener('click', () => {
       Audio.click();
@@ -3056,7 +3189,7 @@ window.Hakimi.App = (function () {
       btn.addEventListener('click', () => {
         const target = btn.getAttribute('data-close-modal');
         $(target).classList.add('hidden');
-        if (['modal-shop', 'modal-equip', 'modal-skills', 'modal-map', 'modal-codex', 'modal-astrolabe'].includes(target)) {
+        if (['modal-shop', 'modal-equip', 'modal-skills', 'modal-map', 'modal-codex', 'modal-astrolabe', 'modal-savecode'].includes(target)) {
           restoreResultIfBattleEnded();
         }
       });
@@ -3106,7 +3239,8 @@ window.Hakimi.App = (function () {
         !$('modal-map').classList.contains('hidden') ||
         !$('modal-codex').classList.contains('hidden') ||
         !$('modal-event').classList.contains('hidden') ||
-        !$('modal-astrolabe').classList.contains('hidden')
+        !$('modal-astrolabe').classList.contains('hidden') ||
+        !$('modal-savecode').classList.contains('hidden')
       ) {
         if (e.key === 'Escape' && $('modal-ascend').classList.contains('hidden') && $('modal-event').classList.contains('hidden')) {
           closeAllModals();

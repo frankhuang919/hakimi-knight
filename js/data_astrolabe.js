@@ -204,17 +204,32 @@ window.Hakimi.mergeStageMutations = function (list, cycleCount) {
   return merged;
 };
 
-// 一周目（cycleCount === 0）：严格 0 异变；二周目（1）：每关 1 条异变；三周目+（>=2）：每关 2 条不重复异变！
+// 一周目（cycleCount === 0）：严格 0 异变；二周目（1）：每关 1 条异变；三周目+（>=2）：每关 2 条不重复且无死局冲突的异变！
 window.Hakimi.pickStageMutations = function (stageNum, cycleCount) {
   const cyc = Number(cycleCount) || 0;
   if (cyc <= 0) return null;
   const pool = (window.Hakimi.STAGE_MUTATIONS || []).slice();
   if (pool.length === 0) return null;
   const count = cyc >= 2 ? 2 : 1;
+  // 禁止同时抽中「极寒回响（敌防+22%）+ 圣盾共振（双方每回合+12%盾）」以免非真伤职业在 6-4 刮痧卡死
+  const forbiddenPairs = [['mut_frost', 'mut_aegis']];
   const picked = [];
   for (let i = 0; i < count && pool.length > 0; i++) {
-    const idx = Math.floor(Math.random() * pool.length);
-    picked.push(pool.splice(idx, 1)[0]);
+    let candidates = pool;
+    if (picked.length > 0) {
+      const firstId = picked[0].id;
+      const blocked = new Set();
+      forbiddenPairs.forEach(([a, b]) => {
+        if (firstId === a) blocked.add(b);
+        if (firstId === b) blocked.add(a);
+      });
+      const filtered = pool.filter((m) => !blocked.has(m.id));
+      if (filtered.length > 0) candidates = filtered;
+    }
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    picked.push(chosen);
+    const pIdx = pool.indexOf(chosen);
+    if (pIdx >= 0) pool.splice(pIdx, 1);
   }
   return window.Hakimi.mergeStageMutations(picked, cyc);
 };

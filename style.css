@@ -1597,6 +1597,21 @@ html, body {
 @media (max-width: 820px) {
   .def-grid { grid-template-columns: 1fr; }
 }
+.savecode-body { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+.savecode-section {
+  background: rgba(14, 10, 22, 0.88); border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.savecode-textarea {
+  width: 100%; box-sizing: border-box; resize: vertical;
+  background: rgba(8, 6, 14, 0.94); color: #e8def5; border: 1px solid #3c324e;
+  border-radius: 8px; padding: 9px 10px; font-family: Consolas, monospace; font-size: 11.5px;
+  line-height: 1.45; word-break: break-all;
+}
+.savecode-textarea:focus { outline: none; border-color: var(--gold); }
+.savecode-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.savecode-status { font-size: 12px; color: #72efdd; font-weight: 700; }
+.savecode-status.is-err { color: #ff5d73; }
 .sk-next-preview {
   font-size: 11.5px; line-height: 1.45; color: #95f2d8;
   background: rgba(72, 202, 228, 0.1); border: 1px dashed rgba(114, 239, 221, 0.4);

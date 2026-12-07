@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20.0" />
+  <link rel="stylesheet" href="style.css?v=21.0" />
 </head>
 <body>
   <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
@@ -17,6 +17,7 @@
     <div class="title-vignette"></div>
 
     <div class="title-corner-dock">
+      <button id="btn-savecode-title" class="title-ghost-icon" title="跨设备存档码导入 / 导出">💾</button>
       <button id="btn-bgm-title" class="title-ghost-icon" title="背景音乐">♪</button>
       <button id="btn-mute-title" class="title-ghost-icon" title="总音效">◈</button>
     </div>
@@ -47,7 +48,7 @@
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 20.1</div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 21.0</div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -173,6 +174,7 @@
       </button>
       <button id="btn-shop" class="game-icon-btn" title="暗黑神炉锻造与炼金药水">⚒️<span>神炉</span></button>
       <button id="btn-astrolabe" class="game-icon-btn gold-edge" title="永夜星盘 · 消耗星辰碎片永久强化全职业">🌌<span>星盘</span></button>
+      <button id="btn-savecode" class="game-icon-btn" title="战斗中随时保存并导出/导入跨设备存档码">💾<span>存档</span></button>
       <button id="btn-map" class="game-icon-btn" title="远征地图">🗺️<span>地图</span></button>
       <button id="btn-codex-battle" class="game-icon-btn" title="进化树与神器图鉴">📖<span>图鉴</span></button>
       <button id="btn-speed" class="game-icon-btn" title="切换战斗动画速度">⏩<span id="speed-txt">1x</span></button>
@@ -555,20 +557,51 @@
     </div>
   </div>
 
+  <!-- ==================== 弹窗：💾 战斗实时存档与跨设备存档码导入 / 导出 ==================== -->
+  <div id="modal-savecode" class="modal hidden">
+    <div class="modal-card modal-lg aaa-panel">
+      <div class="modal-head">
+        <div>
+          <h2>💾 圣殿封存 · 战斗实时存档与跨设备迁移</h2>
+          <div id="savecode-summary" class="equip-summary-bar">随时在战斗中封存当前战局、永夜星盘、25 神器图鉴与多周目进度！</div>
+        </div>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-savecode">返回 ✕</button>
+      </div>
+      <div class="savecode-body">
+        <div class="savecode-section">
+          <div class="pane-label">📤 当前实时存档码（打开即已自动保存当前战斗进度，点击一键复制！）</div>
+          <textarea id="savecode-export-area" class="savecode-textarea" readonly rows="4"></textarea>
+          <div class="savecode-row">
+            <button id="btn-savecode-copy" class="btn btn-gold btn-sm">📋 一键复制存档码</button>
+            <span id="savecode-copy-msg" class="savecode-status"></span>
+          </div>
+        </div>
+        <div class="savecode-section">
+          <div class="pane-label">📥 导入其他设备的存档码（粘贴以 HKM1: 开头的存档串并导入）</div>
+          <textarea id="savecode-import-area" class="savecode-textarea" rows="4" placeholder="在此粘贴 HKM1:... 存档码"></textarea>
+          <div class="savecode-row">
+            <button id="btn-savecode-import" class="btn btn-outline btn-sm">⚡ 校验并导入存档</button>
+            <span id="savecode-import-msg" class="savecode-status"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="js/assets_manifest.js?v=18.0"></script>
   <script src="js/audio.js?v=15"></script>
-  <script src="js/data_classes.js?v=16.0"></script>
-  <script src="js/data_equipment.js?v=20.0"></script>
+  <script src="js/data_classes.js?v=21.0"></script>
+  <script src="js/data_equipment.js?v=21.0"></script>
   <script src="js/data_stages.js?v=18.0"></script>
   <script src="js/data_story.js?v=19.0"></script>
-  <script src="js/data_astrolabe.js?v=20.0"></script>
+  <script src="js/data_astrolabe.js?v=21.0"></script>
   <script src="js/data_events.js?v=15.2"></script>
   <script src="js/item_icons.js?v=15"></script>
   <script src="js/renderer_bg.js?v=15"></script>
-  <script src="js/renderer_units.js?v=20.1"></script>
+  <script src="js/renderer_units.js?v=21.0"></script>
   <script src="js/intro_cinema.js?v=18.0"></script>
   <script src="js/poster.js?v=15"></script>
-  <script src="js/battle.js?v=20.0"></script>
-  <script src="js/main.js?v=20.1"></script>
+  <script src="js/battle.js?v=21.0"></script>
+  <script src="js/main.js?v=21.0"></script>
 </body>
 </html>

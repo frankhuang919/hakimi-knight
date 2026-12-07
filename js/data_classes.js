@@ -245,12 +245,12 @@ window.Hakimi.CLASSES = {
     eyeColor: '#72efdd',
     helmet: 'bascinet',
     weapon: 'towershield',
-    stats: { hp: 162, atk: 20, def: 14, crit: 8, dodge: 3 },
+    stats: { hp: 162, atk: 23, def: 14, crit: 8, dodge: 3 },
     passive: {
       name: '钢铁壁垒',
-      desc: '每回合自动获 14% 最大生命护盾；受击反弹自身【防御×1.8】点反伤。',
+      desc: '每回合自动获 14% 最大生命护盾；受击反弹自身【防御×1.8】点反伤；施放高额护盾技可压制 1 层深渊侵蚀。',
     },
-    basic: { name: '重锤敲击', icon: '🔨', desc: '95% 攻击 + 110% 防御力附加伤害。', mult: 0.95, defToDmg: 1.1, sfx: 'heavyHit' },
+    basic: { name: '重锤敲击', icon: '🔨', desc: '102% 攻击 + 125% 防御力附加伤害。', mult: 1.02, defToDmg: 1.25, sfx: 'heavyHit' },
     skills: [
       {
         id: 'shd_s1', name: '绝对防御', icon: '🛡️', cd: 2, target: 'self',
@@ -553,22 +553,22 @@ window.Hakimi.CLASSES = {
     eyeColor: '#72efdd',
     helmet: 'priestmitre',
     weapon: 'holystaff',
-    stats: { hp: 138, atk: 22, def: 10, crit: 10, dodge: 8 },
+    stats: { hp: 138, atk: 25, def: 10, crit: 10, dodge: 8 },
     passive: {
       name: '圣泉加护',
-      desc: '开局自带丰厚药水（生命×3、铁壁×2、狂怒×1，上限提升至 6 瓶）；每回合自愈 6%，溢出治疗 100% 转为护盾！',
+      desc: '开局自带丰厚药水（生命×3、铁壁×2、狂怒×1，上限提升至 6 瓶）；每回合自愈 6%，溢出治疗 100% 转为护盾；净化技额外压制 1 层深渊侵蚀！',
     },
-    basic: { name: '圣光惩击', icon: '✨', desc: '挥动圣典杖轰出 102% 圣光伤害，并回复自身 6% 最大生命。', mult: 1.02, healPct: 0.06, sfx: 'magic' },
+    basic: { name: '圣光惩击', icon: '✨', desc: '挥动圣典杖轰出 110% 圣光伤害，并回复自身 6% 最大生命。', mult: 1.1, healPct: 0.06, sfx: 'magic' },
     skills: [
       {
         id: 'pri_s1', name: '圣光治愈', icon: '💚', cd: 2, target: 'self',
-        desc: '回复 38% 最大生命 + 获得 14% 护盾 + 净化全部常规异常（含沉睡/重伤/诅咒）！',
+        desc: '回复 38% 最大生命 + 获得 14% 护盾 + 净化常规异常（含沉睡/重伤/诅咒）并压制 1 层深渊侵蚀！',
         effect: { healPct: 0.38, selfShieldPct: 0.14, cleanse: true, sfx: 'heal' },
       },
       {
         id: 'pri_s2', name: '神圣祈祷', icon: '🕊️', cd: 3, target: 'all',
-        desc: '降下圣歌冲击全体 140% 伤害 + 回复自身 20% 生命 + 附加 2 回合【破甲】。',
-        effect: { dmgMult: 1.4, aoe: true, healPct: 0.2, debuff: { type: 'vuln', turns: 2 }, sfx: 'magic' },
+        desc: '降下圣歌冲击全体 155% 伤害 + 回复自身 20% 生命 + 附加 2 回合【破甲】。',
+        effect: { dmgMult: 1.55, aoe: true, healPct: 0.2, debuff: { type: 'vuln', turns: 2 }, sfx: 'magic' },
       },
       {
         id: 'pri_s3', name: '天使神恩', icon: '👼', cd: 4, target: 'all',

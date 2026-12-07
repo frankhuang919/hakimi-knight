@@ -1026,9 +1026,21 @@ window.Hakimi.Loot = (function () {
     );
   }
 
+  // 👑 职业核心神器保底（4-8 / 5-8 击败大 Boss 时，若本局尚未获得本职业专属核心神器则 100% 保底必掉！）
+  function buildClassSignatureArtifactIfMissing(runState, extraDrops) {
+    const prof = getClassLootProfile(runState);
+    if (!prof || !prof.signatureArtifactId) return null;
+    const tpl = ARTIFACTS.find((a) => a.id === prof.signatureArtifactId);
+    if (!tpl) return null;
+    const owned = collectOwnedArtifactNames(runState, extraDrops);
+    if (owned.has(tpl.name)) return null;
+    return buildArtifactItem(tpl);
+  }
+
   return {
     rollDropsForEnemy, rollBaseItem, rollAccessory, rollGuaranteedHighItem,
     buildArtifactItem, collectOwnedArtifactNames, dedupeArtifact, getClassLootProfile,
+    buildClassSignatureArtifactIfMissing,
     getDustYield, getEffectiveStats, getEnhanceCost, enhanceItem,
     getReforgeCost, reforgeSetItem, calcGearScore,
   };
