@@ -3109,7 +3109,7 @@ window.Hakimi.App = (function () {
             showScreen('title');
           }
         } catch (err) {
-          Audio.hit();
+          if (Audio.click) Audio.click();
           if (msgEl) {
             msgEl.textContent = `❌ 导入失败：${err.message || '存档码无效'}`;
             msgEl.classList.add('is-err');
