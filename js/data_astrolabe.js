@@ -79,6 +79,20 @@ window.Hakimi.getAstrolabeCost = function (node, curLv) {
   return node.baseCost + curLv * node.stepCost;
 };
 
+// 终局碎片回收口：8 颗星核全满（40/40）后解锁无限叠层【✨ 星穹余烬】（每 30 碎片永久全攻 +2%、全血 +2%）
+window.Hakimi.ASTROLABE_EMBER_COST = 30;
+window.Hakimi.isAstrolabeCoreMaxed = function (astMap) {
+  const nodes = window.Hakimi.ASTROLABE_NODES || [];
+  if (!astMap || nodes.length === 0) return false;
+  return nodes.every((n) => (astMap[n.id] || 0) >= n.maxLv);
+};
+window.Hakimi.applyAstrolabeEmber = function (stats, lv) {
+  const n = Math.max(0, Math.floor(lv || 0));
+  if (n <= 0) return;
+  stats.atk = Math.round(stats.atk * (1 + n * 0.02));
+  stats.maxHp = Math.round(stats.maxHp * (1 + n * 0.02));
+};
+
 // =====================================================================
 // 2. 🌀 多周目专属【日蚀异变】（一周目纯净 0 异变；二周目每关 1 条；三周目+每关 2 条叠加！）
 // =====================================================================

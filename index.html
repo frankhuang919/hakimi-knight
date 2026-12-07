@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=21.0" />
+  <link rel="stylesheet" href="style.css?v=22.0" />
 </head>
 <body>
   <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
@@ -48,7 +48,7 @@
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 21.0</div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 22.0</div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -193,6 +193,12 @@
         <div id="tt-title" class="tt-title"></div>
         <div id="tt-meta" class="tt-meta"></div>
         <div id="tt-desc" class="tt-desc"></div>
+      </div>
+
+      <!-- 1-1 首回合 5 秒极简新手引导气泡（一生仅弹一次，点任意技能/气泡立刻消失） -->
+      <div id="battle-ftue-tip" class="battle-ftue-tip hidden" role="button" title="点击关闭提示">
+        <span>💡 新手秘诀：先按 <b>1 / 2</b> 出招攒战魂；见敌方头顶亮红字大招时按 <b>G 铁壁弹反</b> 可打断破防，满 5 魂按 <b>V 超载</b> 爆发！</span>
+        <em class="ftue-close">知道了 ✕</em>
       </div>
 
       <!-- 5 格骑士战魂槽 + 战魂超载开关（居中悬浮在热键台正上方空隙，零遮挡！） -->
@@ -562,14 +568,14 @@
     <div class="modal-card modal-lg aaa-panel">
       <div class="modal-head">
         <div>
-          <h2>💾 圣殿封存 · 战斗实时存档与跨设备迁移</h2>
-          <div id="savecode-summary" class="equip-summary-bar">随时在战斗中封存当前战局、永夜星盘、25 神器图鉴与多周目进度！</div>
+          <h2>💾 圣殿封存 · 战斗存档与跨设备迁移</h2>
+          <div id="savecode-summary" class="equip-summary-bar">封存当前关卡入口、全部神装、永夜星盘、25 神器图鉴与多周目进度（导入后从本关开局满血重战）</div>
         </div>
         <button class="btn btn-outline btn-sm" data-close-modal="modal-savecode">返回 ✕</button>
       </div>
       <div class="savecode-body">
         <div class="savecode-section">
-          <div class="pane-label">📤 当前实时存档码（打开即已自动保存当前战斗进度，点击一键复制！）</div>
+          <div class="pane-label">📤 当前存档码（打开即自动封存当前关卡入口、神装、星盘与周目；导入后从本关开局重战）</div>
           <textarea id="savecode-export-area" class="savecode-textarea" readonly rows="4"></textarea>
           <div class="savecode-row">
             <button id="btn-savecode-copy" class="btn btn-gold btn-sm">📋 一键复制存档码</button>
@@ -594,14 +600,14 @@
   <script src="js/data_equipment.js?v=21.0"></script>
   <script src="js/data_stages.js?v=18.0"></script>
   <script src="js/data_story.js?v=19.0"></script>
-  <script src="js/data_astrolabe.js?v=21.0"></script>
+  <script src="js/data_astrolabe.js?v=22.0"></script>
   <script src="js/data_events.js?v=15.2"></script>
   <script src="js/item_icons.js?v=15"></script>
   <script src="js/renderer_bg.js?v=15"></script>
-  <script src="js/renderer_units.js?v=21.0"></script>
+  <script src="js/renderer_units.js?v=22.0"></script>
   <script src="js/intro_cinema.js?v=18.0"></script>
   <script src="js/poster.js?v=15"></script>
-  <script src="js/battle.js?v=21.0"></script>
-  <script src="js/main.js?v=21.0"></script>
+  <script src="js/battle.js?v=22.0"></script>
+  <script src="js/main.js?v=22.0"></script>
 </body>
 </html>

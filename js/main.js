@@ -158,6 +158,9 @@ window.Hakimi.computePlayerStats = function (runState) {
       const lv = Math.max(0, Math.min(node.maxLv, astLevels[node.id] || 0));
       if (lv > 0 && node.apply) node.apply(stats, passive, lv);
     });
+    if (window.Hakimi.applyAstrolabeEmber && (astLevels.ast_ember || 0) > 0) {
+      window.Hakimi.applyAstrolabeEmber(stats, astLevels.ast_ember);
+    }
   } catch {}
 
   return {
@@ -819,6 +822,24 @@ window.Hakimi.App = (function () {
     });
     renderBattleControls(currentBattle.state);
 
+    // 💡 1-1 首回合 5 秒极简新手气泡（一生仅弹出一次，点击或出招后自动永久消散，绝不打扰老玩家！）
+    const ftueEl = $('battle-ftue-tip');
+    if (ftueEl) {
+      if (stageNum === 0 && !codex.seenBattleTip && (codex.wins || 0) === 0) {
+        ftueEl.classList.remove('hidden');
+        const dismissFtue = () => {
+          ftueEl.classList.add('hidden');
+          if (!codex.seenBattleTip) {
+            codex.seenBattleTip = true;
+            saveCodex();
+          }
+        };
+        ftueEl.onclick = dismissFtue;
+      } else {
+        ftueEl.classList.add('hidden');
+      }
+    }
+
     // 电影级过场字幕触发：新章节第 1 关播章节黑幕，BOSS 关播 BOSS 战前灵魂独白！
     if (stage.isBoss) {
       const bossId = stage.enemies[0];
@@ -891,6 +912,16 @@ window.Hakimi.App = (function () {
     updateTopBar();
     const p = bState.player;
     const cls = CLASSES[runState.classId];
+    if (bState.phase === 'animating' || (bState.turn || 1) > 1) {
+      const fTip = $('battle-ftue-tip');
+      if (fTip && !fTip.classList.contains('hidden')) {
+        fTip.classList.add('hidden');
+        if (!codex.seenBattleTip) {
+          codex.seenBattleTip = true;
+          saveCodex();
+        }
+      }
+    }
     const isPlayerTurn = bState.phase === 'player';
     if (!isPlayerTurn) hideTooltip();
 
@@ -1743,6 +1774,22 @@ window.Hakimi.App = (function () {
       .map((n) => `${n.icon} <b>${n.name}</b> Lv.${codex.astrolabe[n.id]}`)
       .join(' ｜ ') || '尚未点亮任何星位，点击星图升级永久强化！';
 
+    const coreMaxed = window.Hakimi.isAstrolabeCoreMaxed ? window.Hakimi.isAstrolabeCoreMaxed(codex.astrolabe) : totalLv >= maxTotal;
+    const emberLv = codex.astrolabe.ast_ember || 0;
+    const emberCost = window.Hakimi.ASTROLABE_EMBER_COST || 30;
+    const canBuyEmber = coreMaxed && shards >= emberCost;
+    const emberHtml = coreMaxed
+      ? `
+        <div class="ast-ember-box">
+          <div class="ast-ember-head"><span>✨ 终局无限节点 · 星穹余烬</span><span>当前 Lv.${emberLv}（攻/血 +${emberLv * 2}%）</span></div>
+          <div class="ast-ember-desc">8 大星核已圆满！消耗多余碎片无限淬炼星穹余烬（每次 +2% 全攻与 +2% 最大生命，支持免费洗点全额返还）。</div>
+          <button id="btn-ast-ember" class="btn btn-sm ${canBuyEmber ? 'btn-gold' : 'btn-muted'}" ${canBuyEmber ? '' : 'disabled'}>
+            ${canBuyEmber ? `🔥 淬炼星穹余烬 Lv.${emberLv + 1}（消耗 ${emberCost} 碎片）` : `✨ 需 ${emberCost} 碎片（当前 ${shards}）`}
+          </button>
+        </div>
+      `
+      : `<div class="ast-ember-box"><div class="ast-ember-head"><span>🔒 终局无限节点 · 星穹余烬</span><span>${totalLv} / ${maxTotal}</span></div><div class="ast-ember-desc">点满全部 8 颗星核（40/40）后解锁无限叠层淬炼，多余星辰碎片永不浪费！</div></div>`;
+
     $('astrolabe-inspector').innerHTML = `
       <div class="ast-ins-title">${cur.icon} ${cur.name}</div>
       <div class="ast-ins-lv">当前等级：Lv.${curLv} / ${cur.maxLv} ${isMax ? '🌟 圆满' : ''}</div>
@@ -1750,7 +1797,8 @@ window.Hakimi.App = (function () {
       <button id="btn-ast-upgrade" class="btn ${canBuy ? 'btn-gold' : 'btn-muted'}" ${canBuy ? '' : 'disabled'}>
         ${isMax ? '🌟 星位已满级' : canBuy ? `✨ 点亮至 Lv.${curLv + 1}（消耗 ${cost} 星辰碎片）` : `✨ 星辰碎片不足（需 ${cost}，当前 ${shards}）`}
       </button>
-      <div class="ast-bonus-list"><b>当前已激活星盘总览：</b><br>${activeSummary}</div>
+      ${emberHtml}
+      <div class="ast-bonus-list"><b>当前已激活星盘总览：</b><br>${activeSummary}${emberLv > 0 ? ` ｜ ✨ <b>星穹余烬</b> Lv.${emberLv}` : ''}</div>
     `;
 
     const upBtn = $('btn-ast-upgrade');
@@ -1768,9 +1816,24 @@ window.Hakimi.App = (function () {
       };
     }
 
+    const emberBtn = $('btn-ast-ember');
+    if (emberBtn && canBuyEmber) {
+      emberBtn.onclick = () => {
+        codex.starShards -= emberCost;
+        codex.astrolabe.ast_ember = emberLv + 1;
+        saveCodex();
+        Audio.ascend();
+        if (runState) {
+          updateTopBar();
+          if (currentBattle && currentBattle.syncAppearance) currentBattle.syncAppearance(runState);
+        }
+        renderAstrolabeModal();
+      };
+    }
+
     const resetBtn = $('btn-astrolabe-reset');
     if (resetBtn) {
-      resetBtn.disabled = totalLv === 0;
+      resetBtn.disabled = totalLv === 0 && emberLv === 0;
       resetBtn.onclick = () => {
         let refund = 0;
         nodes.forEach((n) => {
@@ -1780,6 +1843,10 @@ window.Hakimi.App = (function () {
           }
           codex.astrolabe[n.id] = 0;
         });
+        if (codex.astrolabe.ast_ember > 0) {
+          refund += codex.astrolabe.ast_ember * emberCost;
+          codex.astrolabe.ast_ember = 0;
+        }
         codex.starShards = (codex.starShards || 0) + refund;
         saveCodex();
         Audio.coin();
@@ -1839,7 +1906,7 @@ window.Hakimi.App = (function () {
     if (sumEl) {
       if (activeRun && CLASSES[activeRun.classId]) {
         const stInfo = stageIndexToCoords(activeRun.currentStage || 0);
-        sumEl.textContent = `已实时封存：${CLASSES[activeRun.classId].name} Lv.${activeRun.level || 1}（第 ${stInfo.chapterIdx + 1}-${stInfo.groupIdx * 4 + stInfo.stageIdx + 1} 关）｜ 通关 ${codex.wins || 0} 次 ｜ ✨星辰碎片 ${codex.starShards || 0}`;
+        sumEl.textContent = `已封存：${CLASSES[activeRun.classId].name} Lv.${activeRun.level || 1}（第 ${stInfo.chapterIdx + 1}-${stInfo.groupIdx * 4 + stInfo.stageIdx + 1} 关入口，导入后从本关满血重战）｜ 通关 ${codex.wins || 0} 次 ｜ ✨碎片 ${codex.starShards || 0}`;
       } else {
         sumEl.textContent = `已封存局外进度：通关 ${codex.wins || 0} 次 ｜ ✨星辰碎片 ${codex.starShards || 0} ｜ 神器 ${codex.artifactsFound.length} 件`;
       }

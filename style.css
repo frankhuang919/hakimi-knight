@@ -1612,6 +1612,26 @@ html, body {
 .savecode-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .savecode-status { font-size: 12px; color: #72efdd; font-weight: 700; }
 .savecode-status.is-err { color: #ff5d73; }
+.ast-ember-box {
+  margin-top: 6px; padding: 11px 13px; border-radius: 9px;
+  background: linear-gradient(135deg, rgba(114, 9, 183, 0.2), rgba(212, 175, 55, 0.14));
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.ast-ember-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 900; color: #ffe8a3; }
+.ast-ember-desc { font-size: 11.5px; color: #dcd0ec; line-height: 1.45; }
+.battle-ftue-tip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  max-width: 720px; padding: 7px 14px; border-radius: 99px;
+  background: linear-gradient(90deg, rgba(24, 16, 40, 0.94), rgba(40, 26, 14, 0.94));
+  border: 1px solid rgba(255, 209, 102, 0.65);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65), 0 0 16px rgba(255, 209, 102, 0.18);
+  font-size: 12px; color: #f6ecd4; cursor: pointer; pointer-events: auto;
+  animation: ftuePulse 2.2s ease-in-out infinite;
+}
+.battle-ftue-tip b { color: #ffd166; }
+.battle-ftue-tip .ftue-close { font-style: normal; font-size: 11px; color: #72efdd; white-space: nowrap; font-weight: 800; }
+@keyframes ftuePulse { 0%, 100% { border-color: rgba(255, 209, 102, 0.55); } 50% { border-color: rgba(114, 239, 221, 0.85); } }
 .sk-next-preview {
   font-size: 11.5px; line-height: 1.45; color: #95f2d8;
   background: rgba(72, 202, 228, 0.1); border: 1px dashed rgba(114, 239, 221, 0.4);
@@ -1895,39 +1915,40 @@ html, body {
   .astrolabe-layout { grid-template-columns: 1fr !important; }
   .astrolabe-wheel-stage, #astrolabe-canvas { width: 310px !important; height: 310px !important; }
   .ast-star-btn { width: 54px; height: 54px; }
-  .jobswap-grid { grid-template-columns: repeat(2, 1fr) !important; }
 
-  /* 3. 战斗界面手机端零重叠 HUD + 双行全收束热键台 */
+  /* 3. 战斗界面手机端零重叠 HUD + 双行全收束热键台（适配 11 枚功能按钮 390×844 绝不挤出第 3 行！） */
   .hud-hero-frame {
-    top: 6px; left: 6px; padding: 4px 8px 4px 4px; gap: 6px; max-width: 56vw;
+    top: 6px; left: 6px; padding: 4px 7px 4px 4px; gap: 5px; max-width: 49vw;
     border-radius: 26px 10px 10px 26px;
   }
-  .hero-portrait-ring { width: 38px; height: 38px; }
-  #hud-avatar-canvas { width: 34px; height: 34px; }
-  .tier-orb { font-size: 8.5px; padding: 0 4px; }
-  .hero-title-txt { font-size: 12px; }
-  .gold-counter { font-size: 10.5px; padding: 1px 6px; }
-  .hero-stats-line { font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
-  .hero-xp-track { width: 70px; }
+  .hero-portrait-ring { width: 36px; height: 36px; }
+  #hud-avatar-canvas { width: 32px; height: 32px; }
+  .tier-orb { font-size: 8px; padding: 0 3px; }
+  .hero-title-txt { font-size: 11.5px; }
+  .gold-counter { font-size: 10px; padding: 1px 5px; }
+  .hero-stats-line { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw; }
+  .hero-xp-track { width: 64px; }
   .hero-passive-mini { display: none; }
 
   .hud-top-right {
-    top: 6px; right: 6px; max-width: 41vw;
-    flex-wrap: wrap; justify-content: flex-end; gap: 4px;
+    top: 6px; right: 6px; max-width: 47vw;
+    flex-wrap: wrap; justify-content: flex-end; gap: 3px;
   }
-  .hud-top-right .game-icon-btn { width: 32px; height: 32px; font-size: 13px; border-radius: 7px; }
+  .hud-top-right .top-icon-dock { gap: 3px; }
+  .hud-top-right .game-icon-btn { width: 27px; height: 27px; font-size: 12px; border-radius: 6px; }
   .hud-top-right .game-icon-btn span { display: none; }
 
   .hud-top-center {
-    top: 82px; left: 50%; transform: translateX(-50%);
-    width: 94vw; max-width: 94vw; gap: 4px;
+    top: 70px; left: 50%; transform: translateX(-50%);
+    width: 94vw; max-width: 94vw; gap: 3px;
   }
-  .stage-crest { padding: 4px 10px; width: 100%; }
-  .crest-chapter { font-size: 10px; }
-  .crest-stage { font-size: 12.5px; }
-  .stage-rule-pill { font-size: 9.5px; padding: 1px 8px; }
+  .stage-crest { padding: 4px 8px; width: 100%; }
+  .crest-chapter { font-size: 9.5px; }
+  .crest-stage { font-size: 12px; }
+  .stage-rule-pill, .stage-mut-pill { font-size: 9px; padding: 1px 7px; }
 
-  .floating-log { top: 158px; left: 6px; width: 64vw; max-height: 50px; }
+  .floating-log { display: none; }
+  .battle-ftue-tip { font-size: 10.5px; padding: 6px 10px; border-radius: 12px; }
   .log-line { font-size: 9.5px; padding: 2px 6px; }
 
   .hud-bottom-dock { bottom: 6px; width: 96vw; gap: 4px; }

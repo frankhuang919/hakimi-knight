@@ -191,7 +191,14 @@ window.Hakimi.Battle = (function () {
           } else if (n === 2) {
             e.x = 615 + i * 168; e.y = 252 + (i % 2) * 14;
           } else {
-            e.x = 574 + i * 130; e.y = e.isBoss ? 238 : (i === 1 ? 232 : 254);
+            // 3 怪编队：Boss 靠前居中偏上、中间小怪上提右移、后翼小怪舒展站位，彻底消除徽章蹭边！
+            if (e.isBoss) {
+              e.x = 548; e.y = 236;
+            } else if (i === 1) {
+              e.x = 716; e.y = 214;
+            } else {
+              e.x = 838; e.y = 254;
+            }
           }
         });
         return;
