@@ -114,14 +114,75 @@ window.Hakimi.Audio = (function () {
     return ctx;
   }
 
-  // 🎚️ 广播/3A电影级侧链闪避：音效触发瞬间 20ms 内丝滑压低 BGM，结束后 320ms 自然浮回！
+  // 🎵 真实交响 MP3 混合引擎状态（有真 MP3 自动无缝淡入淡出播放 + 侧链闪避；缺文件自动秒切合成器兜底！）
+  const trackAudioCache = {};
+  const missingTrackUrls = new Set();
+  let activeRealAudio = null;
+  let activeRealUrl = null;
+  let realDuckFactor = 1.0;
+  let realDuckTimer = null;
+  let fadeTimers = [];
+
+  function getDesiredTrackUrl() {
+    const map = (window.Hakimi && window.Hakimi.BGM_TRACKS) || {};
+    const key = scene.mode === 'menu' ? 'menu' : (scene.chapter || 'swarm');
+    return map[key] || null;
+  }
+
+  function getRealTargetVol() {
+    if (muted || !bgmEnabled) return 0;
+    if (scene.mode === 'menu') return 0.38;
+    return scene.mode === 'boss' ? 0.5 : 0.42;
+  }
+
+  function syncRealVolume() {
+    if (activeRealAudio) {
+      activeRealAudio.volume = Math.max(0, Math.min(1, getRealTargetVol() * realDuckFactor));
+    }
+  }
+
+  function fadeAudioElement(el, toVol, durMs, pauseAtZero) {
+    if (!el) return;
+    const steps = Math.max(4, Math.round(durMs / 35));
+    const startVol = el.volume;
+    let step = 0;
+    const id = setInterval(() => {
+      step++;
+      const ratio = step / steps;
+      const v = startVol + (toVol - startVol) * ratio;
+      el.volume = Math.max(0, Math.min(1, v));
+      if (step >= steps) {
+        clearInterval(id);
+        if (pauseAtZero && toVol <= 0.005) {
+          try { el.pause(); } catch {}
+        }
+      }
+    }, 35);
+    fadeTimers.push(id);
+  }
+
+  // 🎚️ 广播/3A电影级侧链闪避：音效触发瞬间 20ms 内丝滑压低 BGM（同时兼容真 MP3 与合成器！），结束后自然浮回！
   function duckBGM(holdMs = 240, depth = 0.36) {
-    if (!ctx || !bgmDuckGain || !bgmEnabled || muted) return;
-    const now = ctx.currentTime;
-    const g = bgmDuckGain.gain;
-    g.cancelScheduledValues(now);
-    g.setTargetAtTime(Math.max(0.18, Math.min(0.8, depth)), now, 0.018);
-    g.setTargetAtTime(1.0, now + Math.max(0.08, holdMs / 1000), 0.16);
+    if (!bgmEnabled || muted) return;
+    const clampedDepth = Math.max(0.18, Math.min(0.8, depth));
+    if (ctx && bgmDuckGain) {
+      const now = ctx.currentTime;
+      const g = bgmDuckGain.gain;
+      g.cancelScheduledValues(now);
+      g.setTargetAtTime(clampedDepth, now, 0.018);
+      g.setTargetAtTime(1.0, now + Math.max(0.08, holdMs / 1000), 0.16);
+    }
+    if (activeRealAudio && !activeRealAudio.paused) {
+      realDuckFactor = clampedDepth;
+      syncRealVolume();
+      if (realDuckTimer) clearTimeout(realDuckTimer);
+      realDuckTimer = setTimeout(() => {
+        realDuckFactor = 1.0;
+        if (activeRealAudio && !activeRealAudio.paused) {
+          fadeAudioElement(activeRealAudio, getRealTargetVol(), 260, false);
+        }
+      }, Math.max(90, holdMs));
+    }
   }
 
   function routePan(c, dest, pan) {
@@ -667,6 +728,23 @@ window.Hakimi.Audio = (function () {
       return;
     }
 
+    // 第 6 章 隐藏境《原初星庭》：神圣天界高音合唱 + 黄金管风琴弑神圣咏
+    if (ch === 'sanctum') {
+      const chord = CHORD_FINALE[bar];
+      if (idx % 8 === 0) {
+        pipeOrgan(chord[0] * 2, 2.2, 0.12, 0, bgmBus);
+        gothicChoir(chord[3] * 4, 2.2, 0.12 + intensity * 0.015, 0, bgmBus);
+      }
+      if (idx % 2 === 0) {
+        lutePluck(chord[(idx / 2) % 4] * 4, 0.72, 0.06, 'celesta', 0, ((idx % 4) - 1.5) * 0.3, bgmBus);
+        warTimpani(idx % 4 === 0 ? 92 : 72, 0.17, 0, bgmBus);
+      }
+      if (idx % 4 === 2) percHit('cym', 0.04, 0, 0.2, bgmBus);
+      const mel = MEL_FINALE[idx];
+      if (mel) soloLead(mel * 1.5, 0.72, 0.1, 'violin', 0, 0.1, bgmBus);
+      return;
+    }
+
     // 第 5 章 终局：《末日经》与《英雄主题》史诗全编交响
     const chord = CHORD_FINALE[bar];
     if (idx % 8 === 0) {
@@ -691,11 +769,12 @@ window.Hakimi.Audio = (function () {
     if (scene.chapter === 'blood') return isBoss ? 255 : 285; // 华尔兹 3/4 优雅拍速
     if (scene.chapter === 'ghost') return isBoss ? 275 : 315;
     if (scene.chapter === 'abyss') return Math.max(210, (isBoss ? 265 : 295) - (scene.erosion || 0) * 3.5);
+    if (scene.chapter === 'sanctum') return isBoss ? 185 : 205;
     if (scene.chapter === 'finale') return isBoss ? 195 : 215;
     return isBoss ? 205 : 228; // swarm
   }
 
-  function startBGM() {
+  function startSynthFallback() {
     if (bgmTimer) {
       clearInterval(bgmTimer);
       bgmTimer = null;
@@ -704,18 +783,95 @@ window.Hakimi.Audio = (function () {
     bgmTimer = setInterval(tickOrchestra, getTempoMs());
   }
 
+  function startBGM() {
+    if (!bgmEnabled || muted) {
+      stopBGM();
+      return;
+    }
+    const url = getDesiredTrackUrl();
+    if (url && !missingTrackUrls.has(url)) {
+      if (activeRealUrl === url && activeRealAudio) {
+        if (activeRealAudio.paused) {
+          activeRealAudio.play().catch(() => {});
+        }
+        syncRealVolume();
+        if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+        return;
+      }
+      let el = trackAudioCache[url];
+      if (!el) {
+        el = new Audio();
+        el.loop = true;
+        el.preload = 'auto';
+        el.volume = 0;
+        el.addEventListener('error', () => {
+          missingTrackUrls.add(url);
+          if (activeRealUrl === url) {
+            activeRealUrl = null;
+            activeRealAudio = null;
+          }
+          startSynthFallback();
+        });
+        el.src = url;
+        trackAudioCache[url] = el;
+      }
+      const prevEl = activeRealAudio && activeRealAudio !== el ? activeRealAudio : null;
+      activeRealAudio = el;
+      activeRealUrl = url;
+      el.volume = 0;
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(() => {
+          if (activeRealAudio !== el || !bgmEnabled || muted) {
+            try { el.pause(); } catch {}
+            return;
+          }
+          if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+          if (prevEl) fadeAudioElement(prevEl, 0, 850, true);
+          fadeAudioElement(el, getRealTargetVol() * realDuckFactor, 950, false);
+        }).catch(() => {
+          // 浏览器首次点击前若拦截自动播放或资源缺失，平滑兜底至合成器
+          if (activeRealAudio === el) {
+            activeRealAudio = null;
+            activeRealUrl = null;
+          }
+          if (!missingTrackUrls.has(url)) {
+            startSynthFallback();
+          }
+        });
+      }
+      return;
+    }
+    if (activeRealAudio) {
+      fadeAudioElement(activeRealAudio, 0, 600, true);
+      activeRealAudio = null;
+      activeRealUrl = null;
+    }
+    startSynthFallback();
+  }
+
   function stopBGM() {
     if (bgmTimer) {
       clearInterval(bgmTimer);
       bgmTimer = null;
     }
+    fadeTimers.forEach((id) => clearInterval(id));
+    fadeTimers = [];
+    if (activeRealAudio) {
+      try {
+        activeRealAudio.volume = 0;
+        activeRealAudio.pause();
+      } catch {}
+    }
   }
 
-  // ==================== 对外接口（100% 兼容原有调用 + 新增动态强度/解锁接口） ====================
+  // ==================== 对外接口（100% 兼容原有调用 + 支持真 MP3 混合交响与动态强度） ====================
   return {
     unlock() {
       const c = ensure();
-      if (c && bgmEnabled && !muted && !bgmTimer) startBGM();
+      if (c && bgmEnabled && !muted && (!bgmTimer && (!activeRealAudio || activeRealAudio.paused))) {
+        startBGM();
+      }
     },
     isMuted: () => muted,
     isBgmOn: () => bgmEnabled,

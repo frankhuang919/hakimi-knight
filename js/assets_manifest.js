@@ -25,3 +25,13 @@ window.Hakimi.HERO_PORTRAITS = {
 window.Hakimi.BOSS_PORTRAITS = {
   boss_final_emperor: 'assets/boss_final_emperor.webp',
 };
+// 电影级真交响配乐清单（放入对应 MP3 即可自动无缝淡入淡出播放；未放文件自动无缝回退内置合成器！）
+window.Hakimi.BGM_TRACKS = {
+  menu: 'assets/bgm/bgm_menu.mp3',
+  swarm: 'assets/bgm/bgm_battle_early.mp3',
+  ghost: 'assets/bgm/bgm_battle_early.mp3',
+  abyss: 'assets/bgm/bgm_abyss.mp3',
+  blood: 'assets/bgm/bgm_blood.mp3',
+  finale: 'assets/bgm/bgm_boss_finale.mp3',
+  sanctum: 'assets/bgm/bgm_sanctum.mp3',
+};
