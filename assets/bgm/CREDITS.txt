@@ -1,0 +1,13 @@
+=== 《哈基米骑士 · 日蚀圣殿》管弦乐原声配乐版权署名（Music Credits） ===
+
+本游戏内置的 6 首暗黑中世纪管弦乐配乐均采用合法免费的 Creative Commons: By Attribution 4.0 (CC BY 4.0) 协议授权，可安全用于公开网页版与商业/非商业展示：
+
+1. bgm_menu.mp3         — "Oppressive Gloom" by Kevin MacLeod (incompetech.com)
+2. bgm_battle_early.mp3 — "Clash Defiant" by Kevin MacLeod (incompetech.com)
+3. bgm_abyss.mp3        — "Dark Fog" by Kevin MacLeod (incompetech.com)
+4. bgm_blood.mp3        — "Danse Macabre" by Kevin MacLeod (incompetech.com)
+5. bgm_boss_finale.mp3  — "Final Battle of the Dark Wizards" by Kevin MacLeod (incompetech.com)
+6. bgm_sanctum.mp3      — "Crossing the Chasm" by Kevin MacLeod (incompetech.com)
+
+Licensed under Creative Commons: By Attribution 4.0 License
+http://creativecommons.org/licenses/by/4.0/
