@@ -2891,6 +2891,8 @@ window.Hakimi.App = (function () {
         if (lv + 1 === 4) perks.push(sk.cd > 2 ? '基础冷却 -1 回合 + 高阶特效' : '解锁宗师高阶特效');
         if (lv + 1 === 5) perks.push('🌟 圆满质变：必定暴击 + 特效倍增');
         nextPreviewHtml = `<div class="sk-next-preview"><b>升至 Lv.${lv + 1} 预览：</b>${perks.join(' · ')}</div>`;
+      } else if (isMax) {
+        nextPreviewHtml = `<div class="sk-next-preview is-max-preview"><b>🌟 体系圆满：</b>技能威力与专属质变特效已全面觉醒！</div>`;
       }
       card.innerHTML = `
         <div class="sk-rune-orb">${locked ? '🔒' : sk.icon}</div>
