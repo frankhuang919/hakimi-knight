@@ -80,7 +80,7 @@ window.Hakimi.getAstrolabeCost = function (node, curLv) {
 };
 
 // =====================================================================
-// 2. 🌀 每关随机【日蚀异变】（10 套战术局内词条，打破重复乏味！）
+// 2. 🌀 多周目专属【日蚀异变】（一周目纯净 0 异变；二周目每关 1 条；三周目+每关 2 条叠加！）
 // =====================================================================
 window.Hakimi.STAGE_MUTATIONS = [
   {
@@ -103,7 +103,7 @@ window.Hakimi.STAGE_MUTATIONS = [
   },
   {
     id: 'mut_bloodmoon', icon: '🩸', name: '猩红满月', color: '#ff4d6d',
-    short: '你获 18% 全伤吸血 · 治疗+20%',
+    short: '你获 18% 全伤吸血 · 敌血量+12%',
     desc: '血月照耀圣桥：你所有攻击附带 18% 生命偷取，但敌人血量 +12%！',
     playerLifesteal: 0.18, enemyHpMult: 1.12,
   },
@@ -145,10 +145,80 @@ window.Hakimi.STAGE_MUTATIONS = [
   },
 ];
 
-window.Hakimi.pickStageMutation = function (stageNum) {
-  const pool = window.Hakimi.STAGE_MUTATIONS || [];
+// 将 1~2 条异变合成为统一的战斗数值配置对象
+window.Hakimi.mergeStageMutations = function (list, cycleCount) {
+  if (!list || list.length === 0) return null;
+  const cyc = Math.max(1, cycleCount || 1);
+  const cycleName = cyc === 1 ? '二周目' : cyc === 2 ? '三周目' : `第${cyc + 1}周目`;
+  const cycleShardBonus = cyc >= 2 ? 1.5 : 1.25;
+  const merged = {
+    id: list.map((m) => m.id).join('+'),
+    list: list.slice(),
+    isDouble: list.length >= 2,
+    cycle: cyc,
+    cycleName,
+    icon: list.length >= 2 ? `${list[0].icon}${list[1].icon}` : list[0].icon,
+    name: list.map((m) => m.name).join(' × '),
+    color: list.length >= 2 ? '#ffd166' : list[0].color,
+    short: list.length >= 2 ? list.map((m) => `${m.icon}${m.name}`).join(' + ') : `${list[0].icon} ${list[0].name}：${list[0].short}`,
+    desc:
+      list.map((m, idx) => `${list.length >= 2 ? `【异变${idx + 1}】` : ''}${m.icon} ${m.name}：${m.desc}`).join('\n') +
+      `\n✨ ${cycleName}奖励加成：星辰碎片额外 ×${cycleShardBonus.toFixed(2)}`,
+    playerAtkMult: 1,
+    enemyAtkMult: 1,
+    enemyHpMult: 1,
+    enemyDefMult: 1,
+    playerCritBonus: 0,
+    extraSoul: 0,
+    enemyPoiseDelta: 0,
+    turnShieldBothPct: 0,
+    playerLifesteal: 0,
+    cdReduce: 0,
+    goldMult: 1,
+    shardMult: cycleShardBonus,
+    startEnemyPoison: 0,
+    playerThorns: 0,
+    parryBonusSoul: 0,
+    trueDmgBonus: 0,
+    startFullSoul: false,
+  };
+  list.forEach((m) => {
+    if (m.playerAtkMult) merged.playerAtkMult *= m.playerAtkMult;
+    if (m.enemyAtkMult) merged.enemyAtkMult *= m.enemyAtkMult;
+    if (m.enemyHpMult) merged.enemyHpMult *= m.enemyHpMult;
+    if (m.enemyDefMult) merged.enemyDefMult *= m.enemyDefMult;
+    if (m.playerCritBonus) merged.playerCritBonus += m.playerCritBonus;
+    if (m.extraSoul) merged.extraSoul += m.extraSoul;
+    if (m.enemyPoiseDelta) merged.enemyPoiseDelta += m.enemyPoiseDelta;
+    if (m.turnShieldBothPct) merged.turnShieldBothPct += m.turnShieldBothPct;
+    if (m.playerLifesteal) merged.playerLifesteal += m.playerLifesteal;
+    if (m.cdReduce) merged.cdReduce += m.cdReduce;
+    if (m.goldMult) merged.goldMult *= m.goldMult;
+    if (m.shardMult) merged.shardMult *= m.shardMult;
+    if (m.startEnemyPoison) merged.startEnemyPoison = Math.max(merged.startEnemyPoison, m.startEnemyPoison);
+    if (m.playerThorns) merged.playerThorns += m.playerThorns;
+    if (m.parryBonusSoul) merged.parryBonusSoul += m.parryBonusSoul;
+    if (m.trueDmgBonus) merged.trueDmgBonus += m.trueDmgBonus;
+    if (m.startFullSoul) merged.startFullSoul = true;
+  });
+  return merged;
+};
+
+// 一周目（cycleCount === 0）：严格 0 异变；二周目（1）：每关 1 条异变；三周目+（>=2）：每关 2 条不重复异变！
+window.Hakimi.pickStageMutations = function (stageNum, cycleCount) {
+  const cyc = Number(cycleCount) || 0;
+  if (cyc <= 0) return null;
+  const pool = (window.Hakimi.STAGE_MUTATIONS || []).slice();
   if (pool.length === 0) return null;
-  // 第 1 关新手引导保持纯净无异变，第 2 关起每关随机抽取 1 条日蚀异变！
-  if (stageNum === 0) return null;
-  return pool[Math.floor(Math.random() * pool.length)];
+  const count = cyc >= 2 ? 2 : 1;
+  const picked = [];
+  for (let i = 0; i < count && pool.length > 0; i++) {
+    const idx = Math.floor(Math.random() * pool.length);
+    picked.push(pool.splice(idx, 1)[0]);
+  }
+  return window.Hakimi.mergeStageMutations(picked, cyc);
+};
+
+window.Hakimi.pickStageMutation = function (stageNum, cycleCount) {
+  return window.Hakimi.pickStageMutations(stageNum, cycleCount || 0);
 };

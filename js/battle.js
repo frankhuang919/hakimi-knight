@@ -794,14 +794,14 @@ window.Hakimi.Battle = (function () {
         if (bd.death) addLog(`🕯️ 【${enemy.name} 临终遗言】${bd.death}`);
       }
 
-      const rawDrops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss, state.dropBuff);
+      const rawDrops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss, state.dropBuff, runState);
       if (state.dropBuff) state.dropBuff.extraGoldItem = false;
 
       // 🔥 斩杀宿敌终极复仇赏金：清除宿敌印记 + 立即回血 35% + 必爆额外 1 件高阶装备！
       if (enemy.isNemesis) {
         runState.nemesis = null;
         healPlayer(Math.round(state.player.maxHp * 0.35));
-        const nemDrop = Loot.rollGuaranteedHighItem(chapterIdx, Math.min(5, chapterIdx + 3), 2.5);
+        const nemDrop = Loot.rollGuaranteedHighItem(chapterIdx, Math.min(5, chapterIdx + 3), 2.5, runState);
         if (nemDrop) rawDrops.push(nemDrop);
         showBanner(`🔥 复仇雪耻！斩杀【${enemy.name}】· 回血35% + 必爆高阶装备！`, '#ffd166', true, false);
         addLog(`🔥 【宿敌复仇达成】你亲手斩杀了【${enemy.name}】！恢复 35% 生命，缴获双倍金币并额外爆出高阶战利品！`);
@@ -811,7 +811,7 @@ window.Hakimi.Battle = (function () {
       const ownedArtNames = Loot.collectOwnedArtifactNames
         ? Loot.collectOwnedArtifactNames(runState, state.stageDrops)
         : new Set();
-      const drops = rawDrops.map((d) => (Loot.dedupeArtifact ? Loot.dedupeArtifact(d, ownedArtNames, chapterIdx) : d));
+      const drops = rawDrops.map((d) => (Loot.dedupeArtifact ? Loot.dedupeArtifact(d, ownedArtNames, chapterIdx, runState) : d));
 
       drops.forEach((d) => {
         state.stageDrops.push(d);

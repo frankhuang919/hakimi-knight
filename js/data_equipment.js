@@ -359,7 +359,166 @@ window.Hakimi.ARTIFACTS = [
       { id: 'as_sb_3', type: 'passive', name: '影步绝杀', desc: '【神器被动】闪避反击 140% 伤，全伤 +30%。', passive: { dodgeCounter: 1.4, allDmgBonus: 0.3 } },
     ],
   },
+
+  // --- 10 款【职业专属核心神话神器】（智能掉落优先定向爆出，各职业流派毕业核心！） ---
+  {
+    id: 'art_sig_heavy', slot: 'weapon', name: '猩红断罪巨剑', signatureFor: 'heavy', signatureLabel: '重骑士专属核心',
+    stats: { atk: 168, hp: 360, crit: 26, def: 18 },
+    skills: [
+      { id: 'as_sh_1', type: 'active', name: '断罪霸王裂空斩', icon: '⚔️', cd: 3, desc: '【专属神技】必爆 390% 重剑处刑，目标半血以下额外 +90% 真伤并获 30% 护盾！', effect: { dmgMult: 3.9, armorPen: 0.85, forceCrit: true, executePct: 0.5, executeBonus: 0.9, selfShieldPct: 0.3, sfx: 'heavyHit' } },
+      { id: 'as_sh_2', type: 'passive', name: '巨剑霸体', desc: '【专属被动】全伤 +40%，暴伤 +65%，普攻附带重流血。', passive: { allDmgBonus: 0.4, critMultBonus: 0.65, basicBleed: true } },
+      { id: 'as_sh_3', type: 'passive', name: '血战不屈', desc: '【专属被动】全攻击附带 24% 生命偷取，每次出招稳固护盾。', passive: { lifesteal: 0.24, turnShieldPct: 0.14 } },
+    ],
+  },
+  {
+    id: 'art_sig_magic', slot: 'helmet', name: '秘法星轨魔冠', signatureFor: 'magic', signatureLabel: '魔法骑士专属核心',
+    stats: { atk: 122, hp: 430, crit: 24, def: 26 },
+    skills: [
+      { id: 'as_sm_1', type: 'active', name: '冰火双星坍缩', icon: '🔮', cd: 3, desc: '【专属神技】全体 325% 元素爆裂 + 100% 冻结 + 3 回合烈焰灼烧！', effect: { dmgMult: 3.25, aoe: true, armorPen: 0.85, stunChance: 1.0, stunType: 'freeze', dot: { type: 'burn', turns: 3, mult: 0.75 }, sfx: 'magic' } },
+      { id: 'as_sm_2', type: 'passive', name: '奥术回流', desc: '【专属被动】全主动技能冷却 -1，释放技能 45% 概率瞬间刷新全冷却！', passive: { cdReduce: 1, cdResetChance: 0.45 } },
+      { id: 'as_sm_3', type: 'passive', name: '星焰共鸣', desc: '【专属被动】每回合自动灼烧全场，全伤害 +36%。', passive: { turnAoeBurn: true, allDmgBonus: 0.36 } },
+    ],
+  },
+  {
+    id: 'art_sig_commander', slot: 'armor', name: '帝国元帅金铠', signatureFor: 'commander', signatureLabel: '骑士指挥官专属核心',
+    stats: { hp: 640, atk: 98, def: 52, crit: 20 },
+    skills: [
+      { id: 'as_sc_1', type: 'active', name: '皇室禁军齐射', icon: '👑', cd: 3, desc: '【专属神技】全体 305% 联军破甲冲锋 + 获 40% 军团护盾 + 破甲 3 回合！', effect: { dmgMult: 3.05, aoe: true, armorPen: 0.75, selfShieldPct: 0.4, debuff: { type: 'vuln', turns: 3 }, sfx: 'heavyHit' } },
+      { id: 'as_sc_2', type: 'passive', name: '统帅号令', desc: '【专属被动】全伤害 +42%，每回合自动获 22% 护盾并回血 12%。', passive: { allDmgBonus: 0.42, turnShieldPct: 0.22, turnRegenPct: 0.12 } },
+      { id: 'as_sc_3', type: 'passive', name: '不灭军魂', desc: '【专属被动】获得 1 次致命伤军魂复苏 + 全冷却 -1。', passive: { cheatDeath: true, cdReduce: 1 } },
+    ],
+  },
+  {
+    id: 'art_sig_shield', slot: 'weapon', name: '苍穹叹息塔盾', signatureFor: 'shield', signatureLabel: '盾卫专属核心',
+    stats: { hp: 720, def: 86, atk: 76 },
+    skills: [
+      { id: 'as_ss_1', type: 'active', name: '叹息壁垒震爆', icon: '🛡️', cd: 3, desc: '【专属神技】立即获 60% 护盾 + 造成 当前护盾 210% + 防御 320% 全体眩晕猛击！', effect: { selfShieldPct: 0.6, dmgMult: 1.4, shieldToDmg: 2.1, defToDmg: 3.2, aoe: true, stunChance: 0.9, sfx: 'shield' } },
+      { id: 'as_ss_2', type: 'passive', name: '绝对荆棘', desc: '【专属被动】常驻反弹 110% 伤害 + 额外反弹 防御×3.5！', passive: { permanentThorns: 1.1, defReflectBonus: 3.5 } },
+      { id: 'as_ss_3', type: 'passive', name: '铁壁永恒', desc: '【专属被动】每回合自动获 34% 最大生命护盾 + 攻击附加 18% 生命真伤！', passive: { turnShieldPct: 0.34, hpToDmgPct: 0.18 } },
+    ],
+  },
+  {
+    id: 'art_sig_spear', slot: 'weapon', name: '白银苍穹长枪', signatureFor: 'spear', signatureLabel: '长矛骑士专属核心',
+    stats: { atk: 164, hp: 270, crit: 34, dodge: 20 },
+    skills: [
+      { id: 'as_sp_1', type: 'active', name: '九星破穹连刺', icon: '🔱', cd: 3, desc: '【专属神技】9 段必爆银枪穿刺共 400% 完全无视防御与护盾 + 2 回合高闪避！', effect: { dmgMult: 4.0, hits: 9, armorPen: 1.0, ignoreShield: true, forceCrit: true, buff: { type: 'evade', turns: 2 }, sfx: 'pierce' } },
+      { id: 'as_sp_2', type: 'passive', name: '疾风破阵', desc: '【专属被动】闪避反击 170% 伤害，全攻击无视 100% 防御！', passive: { dodgeCounter: 1.7, armorPen: 1.0 } },
+      { id: 'as_sp_3', type: 'passive', name: '银枪追影', desc: '【专属被动】暴伤 +75%，释放技能 50% 刷新冷却！', passive: { critMultBonus: 0.75, cdResetChance: 0.5 } },
+    ],
+  },
+  {
+    id: 'art_sig_paladin', slot: 'armor', name: '黎明圣契战铠', signatureFor: 'paladin', signatureLabel: '圣骑士专属核心',
+    stats: { hp: 690, def: 62, atk: 88, crit: 18 },
+    skills: [
+      { id: 'as_pa_1', type: 'active', name: '圣契黎明审判', icon: '☀️', cd: 3, desc: '【专属神技】全体 300% 圣光真伤 + 净化异常 + 回复 40% 血与 40% 护盾！', effect: { dmgMult: 3.0, aoe: true, armorPen: 0.8, cleanse: true, healPct: 0.4, selfShieldPct: 0.4, sfx: 'heal' } },
+      { id: 'as_pa_2', type: 'passive', name: '黎明不死圣体', desc: '【专属被动】致命伤圣光重生 + 每回合回复 16% 生命与 20% 护盾！', passive: { cheatDeath: true, turnRegenPct: 0.16, turnShieldPct: 0.2 } },
+      { id: 'as_pa_3', type: 'passive', name: '圣辉反震', desc: '【专属被动】攻击附加 16% 最大生命真伤，全伤 +30%。', passive: { hpToDmgPct: 0.16, allDmgBonus: 0.3 } },
+    ],
+  },
+  {
+    id: 'art_sig_alchemist', slot: 'weapon', name: '贤者熔炉秘瓶', signatureFor: 'alchemist', signatureLabel: '炼金术士专属核心',
+    stats: { atk: 150, hp: 360, crit: 24, def: 22 },
+    skills: [
+      { id: 'as_al_1', type: 'active', name: '贤者之石连锁爆', icon: '⚗️', cd: 3, desc: '【专属神技】全体 320% 炼金酸焰轰炸 + 3 回合重灼烧 + 3 回合破甲 + 35% 吸血！', effect: { dmgMult: 3.2, aoe: true, armorPen: 0.85, lifesteal: 0.35, dot: { type: 'burn', turns: 3, mult: 0.85 }, debuff: { type: 'vuln', turns: 3 }, sfx: 'magic' } },
+      { id: 'as_al_2', type: 'passive', name: '永动蒸馏炉', desc: '【专属被动】全技能冷却 -1，每回合自动灼烧全场并回血 14%！', passive: { cdReduce: 1, turnAoeBurn: true, turnRegenPct: 0.14 } },
+      { id: 'as_al_3', type: 'passive', name: '贤者点金术', desc: '【专属被动】金币收益 +45%，全伤害 +38%！', passive: { goldBonus: 0.45, allDmgBonus: 0.38 } },
+    ],
+  },
+  {
+    id: 'art_sig_priest', slot: 'helmet', name: '炽天使祈祷冠', signatureFor: 'priest', signatureLabel: '牧师专属核心',
+    stats: { hp: 620, def: 52, atk: 96, crit: 18 },
+    skills: [
+      { id: 'as_pr_1', type: 'active', name: '天国圣泉洗礼', icon: '✝️', cd: 3, desc: '【专属神技】净化全异常 + 回复 50% 血与 45% 护盾 + 全体 270% 圣光真伤！', effect: { dmgMult: 2.7, aoe: true, armorPen: 1.0, ignoreShield: true, cleanse: true, healPct: 0.5, selfShieldPct: 0.45, sfx: 'heal' } },
+      { id: 'as_pr_2', type: 'passive', name: '圣泉永生', desc: '【专属被动】致命伤复活 + 每回合自愈 20% 血 + 24% 护盾！', passive: { cheatDeath: true, turnRegenPct: 0.2, turnShieldPct: 0.24 } },
+      { id: 'as_pr_3', type: 'passive', name: '慈悲真伤转化', desc: '【专属被动】所有攻击附加 20% 自身最大生命真伤，冷却 -1！', passive: { hpToDmgPct: 0.2, cdReduce: 1 } },
+    ],
+  },
+  {
+    id: 'art_sig_wuwang', slot: 'weapon', name: '无妄断空魔刃', signatureFor: 'wuwang', signatureLabel: '无妄骑士专属核心',
+    stats: { atk: 172, hp: 310, crit: 32, dodge: 18 },
+    skills: [
+      { id: 'as_ww_1', type: 'active', name: '维度坍缩一闪', icon: '🌌', cd: 3, desc: '【专属神技】必爆 410% 完全无视防御与护盾的空间绝斩 + 40% 吸血！', effect: { dmgMult: 4.1, armorPen: 1.0, ignoreShield: true, forceCrit: true, lifesteal: 0.4, sfx: 'abyss' } },
+      { id: 'as_ww_2', type: 'passive', name: '断空真伤', desc: '【专属被动】所有攻击无视 100% 防御与护盾，深渊抗性 +45%！', passive: { armorPen: 1.0, ignoreShield: true, abyssResist: 0.45 } },
+      { id: 'as_ww_3', type: 'passive', name: '虚空瞬发', desc: '【专属被动】暴伤 +75%，释放技能 55% 清空全冷却！', passive: { critMultBonus: 0.75, cdResetChance: 0.55 } },
+    ],
+  },
+  {
+    id: 'art_sig_pope', slot: 'weapon', name: '帝国圣座天秤', signatureFor: 'pope', signatureLabel: '帝国教皇专属核心',
+    stats: { atk: 158, hp: 460, def: 38, crit: 24 },
+    skills: [
+      { id: 'as_pp_1', type: 'active', name: '终末圣座大律令', icon: '⚖️', cd: 3, desc: '【专属神技】全体 340% 无视防盾黄金审判 + 100% 眩晕 + 获 45% 圣座护盾！', effect: { dmgMult: 3.4, aoe: true, armorPen: 1.0, ignoreShield: true, stunChance: 1.0, selfShieldPct: 0.45, sfx: 'magic' } },
+      { id: 'as_pp_2', type: 'passive', name: '帝国神权', desc: '【专属被动】全伤害 +45%，全技能冷却 -1，无视 85% 防御！', passive: { allDmgBonus: 0.45, cdReduce: 1, armorPen: 0.85 } },
+      { id: 'as_pp_3', type: 'passive', name: '不朽教冠', desc: '【专属被动】每回合回 15% 血与 22% 护盾 + 致命伤圣座重生！', passive: { turnRegenPct: 0.15, turnShieldPct: 0.22, cheatDeath: true } },
+    ],
+  },
 ];
+
+// =====================================================================
+// 10 大职业「智能掉落倾斜（Smart Loot）」画像表
+// 65% 概率优先掉落契合本职业流派的套装/散件/饰品；抽到神器时 55% 优先出本职业核心神器！
+// =====================================================================
+window.Hakimi.CLASS_LOOT_PROFILES = {
+  heavy: {
+    label: '重骑士·破甲爆发',
+    signatureArtifactId: 'art_sig_heavy',
+    preferredSets: ['set_merc', 'set_thornrider', 'set_silvermoon', 'set_lionheart', 'set_bloodmoon', 'set_starlord'],
+    preferredStats: ['atk', 'crit', 'hp'],
+  },
+  magic: {
+    label: '魔法骑士·奥术爆发',
+    signatureArtifactId: 'art_sig_magic',
+    preferredSets: ['set_merc', 'set_thornrider', 'set_silvermoon', 'set_flamecrusade', 'set_skyjudge', 'set_starlord'],
+    preferredStats: ['atk', 'skillDmg', 'crit'],
+  },
+  commander: {
+    label: '指挥官·军团攻防',
+    signatureArtifactId: 'art_sig_commander',
+    preferredSets: ['set_militia', 'set_trench', 'set_royalguard', 'set_lionheart', 'set_frostdragon', 'set_starlord'],
+    preferredStats: ['atk', 'hp', 'def'],
+  },
+  shield: {
+    label: '盾卫·铁壁反伤',
+    signatureArtifactId: 'art_sig_shield',
+    preferredSets: ['set_militia', 'set_hive', 'set_trench', 'set_royalguard', 'set_frostdragon', 'set_immortaltitan'],
+    preferredStats: ['hp', 'def', 'startShield'],
+  },
+  spear: {
+    label: '长矛骑士·闪避穿甲',
+    signatureArtifactId: 'art_sig_spear',
+    preferredSets: ['set_scout', 'set_thornrider', 'set_wraith', 'set_abyssbane', 'set_skyjudge', 'set_voidweaver'],
+    preferredStats: ['dodge', 'crit', 'atk'],
+  },
+  paladin: {
+    label: '圣骑士·圣盾自愈',
+    signatureArtifactId: 'art_sig_paladin',
+    preferredSets: ['set_militia', 'set_trench', 'set_royalguard', 'set_lionheart', 'set_frostdragon', 'set_immortaltitan'],
+    preferredStats: ['hp', 'def', 'startShield'],
+  },
+  alchemist: {
+    label: '炼金术士·毒爆续航',
+    signatureArtifactId: 'art_sig_alchemist',
+    preferredSets: ['set_merc', 'set_hive', 'set_silvermoon', 'set_flamecrusade', 'set_bloodmoon', 'set_voidweaver'],
+    preferredStats: ['skillDmg', 'atk', 'lifesteal'],
+  },
+  priest: {
+    label: '牧师·圣愈护盾',
+    signatureArtifactId: 'art_sig_priest',
+    preferredSets: ['set_militia', 'set_trench', 'set_royalguard', 'set_lionheart', 'set_frostdragon', 'set_immortaltitan'],
+    preferredStats: ['hp', 'startShield', 'def', 'skillDmg'],
+  },
+  wuwang: {
+    label: '无妄骑士·虚空真伤',
+    signatureArtifactId: 'art_sig_wuwang',
+    preferredSets: ['set_scout', 'set_thornrider', 'set_wraith', 'set_abyssbane', 'set_skyjudge', 'set_voidweaver'],
+    preferredStats: ['atk', 'crit', 'dodge', 'lifesteal'],
+  },
+  pope: {
+    label: '帝国教皇·圣座审判',
+    signatureArtifactId: 'art_sig_pope',
+    preferredSets: ['set_militia', 'set_thornrider', 'set_royalguard', 'set_flamecrusade', 'set_skyjudge', 'set_starlord'],
+    preferredStats: ['skillDmg', 'atk', 'hp', 'startShield'],
+  },
+};
 
 // =====================================================================
 // 36 款独特「独立装备」（非套装散件，覆盖全部 6 品质 × 5 基础槽，单件强度出众或带奇特词条！）
@@ -503,6 +662,29 @@ window.Hakimi.Loot = (function () {
     return 'iron';
   }
 
+  function getClassLootProfile(runState) {
+    const profiles = window.Hakimi.CLASS_LOOT_PROFILES || {};
+    const cid = runState && runState.classId;
+    return (cid && profiles[cid]) || null;
+  }
+
+  function pickSmartArtifactTpl(runState, ownedNames) {
+    const prof = getClassLootProfile(runState);
+    // 55% 概率优先爆出本职业专属核心神器（若尚未拥有）！
+    if (prof && prof.signatureArtifactId) {
+      const sig = ARTIFACTS.find((a) => a.id === prof.signatureArtifactId);
+      if (sig && (!ownedNames || !ownedNames.has(sig.name)) && Math.random() < 0.55) {
+        return sig;
+      }
+    }
+    // 过滤其他职业专属核心神器，只保留通用 15 神器 + 本职业核心神器，保证不乱掉别家专属！
+    const cid = runState && runState.classId;
+    const pool = ARTIFACTS.filter((a) => !a.signatureFor || a.signatureFor === cid);
+    const unowned = ownedNames ? pool.filter((a) => !ownedNames.has(a.name)) : pool;
+    const list = unowned.length > 0 ? unowned : pool;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
   function buildArtifactItem(tpl) {
     return {
       uid: nextUid(),
@@ -511,7 +693,9 @@ window.Hakimi.Loot = (function () {
       isArtifact: true,
       slot: tpl.slot,
       setId: '__wildcard__', // 万能百搭任意套装 +1！
-      setName: '神话突变 · 百搭套装+1',
+      setName: tpl.signatureLabel ? `👑 ${tpl.signatureLabel} · 百搭+1` : '神话突变 · 百搭套装+1',
+      signatureFor: tpl.signatureFor || null,
+      smartMatch: !!tpl.signatureFor,
       name: tpl.name,
       stats: Object.assign({}, tpl.stats),
       skills: tpl.skills.map((s) => Object.assign({}, s)),
@@ -531,16 +715,19 @@ window.Hakimi.Loot = (function () {
     return owned;
   }
 
-  // 🌟 神器防重：若同局或背包/身上已有同名神话神器，自动替换为未拥有的神器（全拥有则转为星辰套装件）
-  function dedupeArtifact(item, ownedNames, chapterIdx) {
+  // 🌟 神器防重：若同局或背包/身上已有同名神话神器，自动替换为未拥有的本职/通用神器（全拥有则转为星辰套装件）
+  function dedupeArtifact(item, ownedNames, chapterIdx, runState) {
     if (!item || !item.isArtifact) return item;
     if (!ownedNames || !ownedNames.has(item.name)) {
       if (ownedNames) ownedNames.add(item.name);
       return item;
     }
-    const unowned = ARTIFACTS.filter((a) => !ownedNames.has(a.name));
-    if (unowned.length > 0) {
-      const picked = unowned[Math.floor(Math.random() * unowned.length)];
+    const cid = runState && runState.classId;
+    const eligible = ARTIFACTS.filter((a) => !ownedNames.has(a.name) && (!a.signatureFor || !cid || a.signatureFor === cid));
+    if (eligible.length > 0) {
+      const prof = getClassLootProfile(runState);
+      const sig = prof && eligible.find((a) => a.id === prof.signatureArtifactId);
+      const picked = sig || eligible[Math.floor(Math.random() * eligible.length)];
       ownedNames.add(picked.name);
       return buildArtifactItem(picked);
     }
@@ -549,18 +736,30 @@ window.Hakimi.Loot = (function () {
 
   function rollBaseItem(chapterIdx, isBoss, runState) {
     const rarityId = rollRarity(chapterIdx, isBoss);
+    const prof = getClassLootProfile(runState);
 
-    // 🌟 神器突变（传入 runState 自动全渠道去重！）
+    // 🌟 神器突变（智能优先本职业专属核心神器 + 全渠道防重！）
     if (rarityId === 'artifact') {
-      const tpl = ARTIFACTS[Math.floor(Math.random() * ARTIFACTS.length)];
+      const owned = runState ? collectOwnedArtifactNames(runState) : null;
+      const tpl = pickSmartArtifactTpl(runState, owned);
       const art = buildArtifactItem(tpl);
-      return runState ? dedupeArtifact(art, collectOwnedArtifactNames(runState), chapterIdx) : art;
+      return runState ? dedupeArtifact(art, owned, chapterIdx, runState) : art;
     }
 
     // 38% 概率爆出「独特独立散件装备」（单件强力特技），62% 概率爆出「18大同系列同品质套装」！
     const uniquePool = (UNIQUE_GEAR || []).filter((u) => u.rarity === rarityId);
     if (uniquePool.length > 0 && Math.random() < 0.38) {
-      const tpl = uniquePool[Math.floor(Math.random() * uniquePool.length)];
+      let tpl = null;
+      let matched = false;
+      // 🎯 智能掉落：65% 概率优先挑选带本职业核心词条的独立名器
+      if (prof && prof.preferredStats && Math.random() < 0.65) {
+        const prefList = uniquePool.filter((u) => Object.keys(u.stats || {}).some((k) => prof.preferredStats.includes(k)));
+        if (prefList.length > 0) {
+          tpl = prefList[Math.floor(Math.random() * prefList.length)];
+          matched = true;
+        }
+      }
+      if (!tpl) tpl = uniquePool[Math.floor(Math.random() * uniquePool.length)];
       const rObj = RARITIES[rarityId];
       const chScale = 1 + chapterIdx * 0.22;
       const scaledStats = {};
@@ -573,9 +772,10 @@ window.Hakimi.Loot = (function () {
         rarity: rarityId,
         isArtifact: false,
         isUnique: true,
+        smartMatch: matched,
         slot: tpl.slot,
         setId: null,
-        setName: tpl.tag || '独立散件名器',
+        setName: (matched ? '🎯 契合 · ' : '') + (tpl.tag || '独立散件名器'),
         name: tpl.name,
         stats: scaledStats,
         skills: (tpl.skills || []).map((s) => Object.assign({}, s)),
@@ -583,18 +783,40 @@ window.Hakimi.Loot = (function () {
       };
     }
 
-    // 严格遵守：同系列同品质 + 全部装备名称精炼 ≤ 6 字！
+    // 🎯 智能套装掉落：65% 概率优先命中本职业流派偏好套装！
     const matchingSets = EQUIP_SETS.filter((s) => s.rarity === rarityId);
-    const chosenSet = matchingSets[Math.floor(Math.random() * matchingSets.length)];
+    let chosenSet = null;
+    let smartSetHit = false;
+    if (prof && prof.preferredSets && Math.random() < 0.65) {
+      const prefSets = matchingSets.filter((s) => prof.preferredSets.includes(s.id));
+      if (prefSets.length > 0) {
+        chosenSet = prefSets[Math.floor(Math.random() * prefSets.length)];
+        smartSetHit = true;
+      }
+    }
+    if (!chosenSet) chosenSet = matchingSets[Math.floor(Math.random() * matchingSets.length)];
     const slotObj = EQUIP_SLOTS[Math.floor(Math.random() * EQUIP_SLOTS.length)];
-    return buildSetPiece(rarityId, chosenSet.id, slotObj.id, chapterIdx);
+    const piece = buildSetPiece(rarityId, chosenSet.id, slotObj.id, chapterIdx);
+    if (smartSetHit) piece.smartMatch = true;
+    return piece;
   }
 
-  function rollAccessory(chapterIdx, isBoss) {
+  function rollAccessory(chapterIdx, isBoss, runState) {
     const rarityId = rollRarity(chapterIdx, isBoss);
     const actualR = rarityId === 'artifact' ? 'star' : rarityId;
     const rObj = RARITIES[actualR];
-    const tpl = ACCESSORY_TEMPLATES[Math.floor(Math.random() * ACCESSORY_TEMPLATES.length)];
+    const prof = getClassLootProfile(runState);
+    let tpl = null;
+    let smartHit = false;
+    // 🎯 智能饰品倾斜：65% 概率优先出契合本职业核心属性的饰品
+    if (prof && prof.preferredStats && Math.random() < 0.65) {
+      const prefAccs = ACCESSORY_TEMPLATES.filter((a) => Object.keys(a.stat || {}).some((k) => prof.preferredStats.includes(k)));
+      if (prefAccs.length > 0) {
+        tpl = prefAccs[Math.floor(Math.random() * prefAccs.length)];
+        smartHit = true;
+      }
+    }
+    if (!tpl) tpl = ACCESSORY_TEMPLATES[Math.floor(Math.random() * ACCESSORY_TEMPLATES.length)];
     const mult = 0.52 + rObj.rank * 0.34 + chapterIdx * 0.14;
 
     const stats = {};
@@ -612,40 +834,52 @@ window.Hakimi.Loot = (function () {
       rarity: actualR,
       icon: tpl.icon,
       name: tpl.name.slice(0, 6),
+      smartMatch: smartHit,
       stats,
     };
   }
 
-  // 击败一只敌人结算掉落（少而精策略：普通怪 55% 出装防刷屏，Boss 必出 2 件高品，支持血祭坛掉率倍增！）
-  function rollDropsForEnemy(chapterIdx, isBoss, dropBuff) {
+  // 击败一只敌人结算掉落（少而精策略 + 职业智能掉落倾斜：普通怪 55% 出装，Boss 必出 2 件高品！）
+  function rollDropsForEnemy(chapterIdx, isBoss, dropBuff, runState) {
     const drops = [];
     if (isBoss) {
-      drops.push(rollBaseItem(chapterIdx, true));
-      drops.push(rollBaseItem(chapterIdx, true));
+      drops.push(rollBaseItem(chapterIdx, true, runState));
+      drops.push(rollBaseItem(chapterIdx, true, runState));
     } else if (Math.random() < 0.55) {
-      drops.push(rollBaseItem(chapterIdx, false));
+      drops.push(rollBaseItem(chapterIdx, false, runState));
     }
     if (dropBuff && dropBuff.extraGoldItem) {
-      drops.push(rollGuaranteedHighItem(chapterIdx, 4, dropBuff.artMult || 3));
+      drops.push(rollGuaranteedHighItem(chapterIdx, 4, dropBuff.artMult || 3, runState));
     }
     const accChance = isBoss ? 0.55 : 0.2;
     if (Math.random() < accChance) {
-      drops.push(rollAccessory(chapterIdx, isBoss));
+      drops.push(rollAccessory(chapterIdx, isBoss, runState));
     }
     return drops;
   }
 
-  // 保底高品质掉落（用于暗黑奇遇：堕落血祭坛 / 诅咒宝箱 / 深渊低语者等；传入 runState 自动全渠道神器防重！）
+  // 保底高品质掉落（用于暗黑奇遇：堕落血祭坛 / 诅咒宝箱 / 深渊低语者等；支持智能掉落 + 全渠道神器防重！）
   function rollGuaranteedHighItem(chapterIdx, minRank, artMult, runState) {
     const artChance = (0.04 + chapterIdx * 0.015) * (artMult || 1);
     if (Math.random() < artChance) {
-      const tpl = ARTIFACTS[Math.floor(Math.random() * ARTIFACTS.length)];
+      const owned = runState ? collectOwnedArtifactNames(runState) : null;
+      const tpl = pickSmartArtifactTpl(runState, owned);
       const art = buildArtifactItem(tpl);
-      return runState ? dedupeArtifact(art, collectOwnedArtifactNames(runState), chapterIdx) : art;
+      return runState ? dedupeArtifact(art, owned, chapterIdx, runState) : art;
     }
     const order = ['iron', 'bronze', 'silver', 'gold', 'diamond', 'star'];
     const pool = order.slice(Math.max(0, (minRank || 3) - 1));
     const rarityId = pool[Math.min(pool.length - 1, Math.floor(Math.random() * Math.min(pool.length, 2)))];
+    const prof = getClassLootProfile(runState);
+    if (prof && prof.preferredSets && Math.random() < 0.7) {
+      const prefSets = EQUIP_SETS.filter((s) => s.rarity === rarityId && prof.preferredSets.includes(s.id));
+      if (prefSets.length > 0) {
+        const chosen = prefSets[Math.floor(Math.random() * prefSets.length)];
+        const piece = buildSetPiece(rarityId, chosen.id, null, chapterIdx);
+        piece.smartMatch = true;
+        return piece;
+      }
+    }
     return buildSetPiece(rarityId, null, null, chapterIdx);
   }
 
@@ -794,7 +1028,7 @@ window.Hakimi.Loot = (function () {
 
   return {
     rollDropsForEnemy, rollBaseItem, rollAccessory, rollGuaranteedHighItem,
-    buildArtifactItem, collectOwnedArtifactNames, dedupeArtifact,
+    buildArtifactItem, collectOwnedArtifactNames, dedupeArtifact, getClassLootProfile,
     getDustYield, getEffectiveStats, getEnhanceCost, enhanceItem,
     getReforgeCost, reforgeSetItem, calcGearScore,
   };

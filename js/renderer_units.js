@@ -2,8 +2,9 @@
 window.Hakimi = window.Hakimi || {};
 
 window.Hakimi.Renderer = (function () {
-  // ---- 预加载 6 大职业 Gemini 3A 暗黑奇幻球体骑士立绘 ----
+  // ---- 预加载 10 大职业与终局 Boss Gemini 3A 暗黑奇幻球体骑士立绘 ----
   const heroPortraitImgs = {};
+  const bossPortraitImgs = {};
   (function preloadHeroPortraits() {
     const manifest = window.Hakimi.HERO_PORTRAITS || {};
     Object.entries(manifest).forEach(([cid, src]) => {
@@ -12,10 +13,389 @@ window.Hakimi.Renderer = (function () {
       img.onload = () => { heroPortraitImgs[cid] = img; };
       img.src = src;
     });
+    const bossManifest = window.Hakimi.BOSS_PORTRAITS || {};
+    Object.entries(bossManifest).forEach(([bid, src]) => {
+      if (!src) return;
+      const img = new Image();
+      img.onload = () => { bossPortraitImgs[bid] = img; };
+      img.src = src;
+    });
   })();
 
   function getHeroPortrait(classId) {
     return heroPortraitImgs[classId] || null;
+  }
+
+  function hexToRgba(hex, alpha) {
+    const a = clamp(alpha === undefined ? 1 : alpha, 0, 1);
+    if (!hex || typeof hex !== 'string') return `rgba(255,209,102,${a.toFixed(3)})`;
+    if (hex.startsWith('rgba(') || hex.startsWith('rgb(')) return hex;
+    let h = hex.replace('#', '').trim();
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length !== 6) return `rgba(255,209,102,${a.toFixed(3)})`;
+    const r = parseInt(h.slice(0, 2), 16);
+    const g = parseInt(h.slice(2, 4), 16);
+    const b = parseInt(h.slice(4, 6), 16);
+    return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+  }
+
+  // ---- v20.0 战斗场内 3A 油画融合浮雕单位渲染器（全 10 职业与终局 Boss 统一拉升一个量级！） ----
+  function drawBattlePortraitUnit(ctx, opts) {
+    const img = opts.img || (opts.classId && heroPortraitImgs[opts.classId]);
+    if (!img) return false;
+
+    const x = opts.x;
+    const baseY = opts.y;
+    const r = opts.radius || 60;
+    const t = opts.t || 0;
+    const facing = opts.facing || 1;
+    const isGhost = !!opts.isGhost;
+    const rimCol = opts.eyeColor || opts.accent || '#ffd166';
+    const tier = opts.tier || 1;
+    const lunge = opts.lunge || 0;
+    const kb = opts.knockback || 0;
+    const swing = opts.weaponSwing || 0;
+    const charge = opts.castCharge || 0;
+    const dead = opts.expression === 'dead';
+    const bob = dead ? 0 : Math.sin(t * 2.5) * 5.2;
+    const cy = baseY + bob;
+
+    // 1. 体积地面阴影 + 旋转暗黑哥特符文法阵（彻底告别平面贴纸感！）
+    if (!isGhost) {
+      const groundY = baseY + r + 8;
+      ctx.save();
+      const shadowScale = 1 - bob * 0.012;
+      const shGrad = ctx.createRadialGradient(x, groundY, 4, x, groundY, r * 1.18 * shadowScale);
+      shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.78)');
+      shGrad.addColorStop(0.58, 'rgba(4, 2, 10, 0.45)');
+      shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = shGrad;
+      ctx.beginPath();
+      ctx.ellipse(x, groundY, r * 1.18 * shadowScale, r * 0.34 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 地面透视魔阵环
+      ctx.save();
+      ctx.translate(x, groundY);
+      ctx.scale(1, 0.31);
+      ctx.rotate(t * (opts.overcharged ? 1.8 : 0.55) * facing);
+      ctx.strokeStyle = opts.overcharged ? 'rgba(255, 190, 11, 0.75)' : hexToRgba(rimCol, 0.42);
+      ctx.lineWidth = opts.overcharged ? 2.6 : 1.7;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.08, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([8, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.84, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // 四象符文角标
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2;
+        ctx.fillStyle = opts.overcharged ? '#ffd166' : rimCol;
+        ctx.beginPath();
+        ctx.arc(Math.cos(ang) * r * 1.08, Math.sin(ang) * r * 1.08, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 高阶 / 战魂超载底部上升聚光柱与微粒火星
+      if (opts.overcharged || tier >= 3 || opts.isBoss) {
+        const beamGrad = ctx.createLinearGradient(x, groundY - r * 2.1, x, groundY);
+        const col = opts.overcharged ? '#ffbe0b' : (opts.setAura || rimCol);
+        beamGrad.addColorStop(0, hexToRgba(col, 0));
+        beamGrad.addColorStop(0.55, hexToRgba(col, opts.overcharged ? 0.22 : 0.11));
+        beamGrad.addColorStop(1, hexToRgba(col, 0));
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(x - r * 0.88, groundY - r * 2.1, r * 1.76, r * 2.1);
+      }
+      // 飘升星尘微粒
+      for (let i = 0; i < 5; i++) {
+        const ph = (t * 0.48 + i * 0.21) % 1;
+        const px = x + Math.sin(t * 1.6 + i * 1.9) * r * 0.78;
+        const py = groundY - ph * (r * 2.2);
+        ctx.fillStyle = hexToRgba(opts.overcharged ? '#ffd166' : rimCol, (1 - ph) * 0.65);
+        ctx.beginPath();
+        ctx.arc(px, py, 1.5 + (1 - ph) * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 2. 2.5D 物理姿态变换（呼吸微弹 + 冲锋前倾 + 受击后仰）
+    ctx.save();
+    ctx.translate(x, cy);
+    const tilt = dead
+      ? facing * -0.18
+      : clamp((lunge * facing) / 210, -0.16, 0.22) - clamp((kb * facing) / 140, 0, 0.2);
+    ctx.rotate(tilt);
+    const sq = dead ? 1 : 1 + Math.sin(t * 2.5) * 0.016;
+    ctx.scale(sq, 2 - sq);
+
+    // 2.2 选中敌方准星光环
+    if (opts.isSelected && !isGhost) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.88)';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([7, 5]);
+      ctx.rotate(-t * 1.3);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2.4 套装共鸣外环光晕 & 战魂超载烈焰环
+    if (!isGhost && (opts.setAura || opts.overcharged)) {
+      const auraCol = opts.overcharged ? '#ffbe0b' : opts.setAura;
+      const pulse = 0.85 + Math.sin(t * 5.2) * 0.15;
+      const ag = ctx.createRadialGradient(0, 0, r * 0.78, 0, 0, r + 18 * pulse);
+      ag.addColorStop(0, hexToRgba(auraCol, opts.overcharged ? 0.55 : 0.34));
+      ag.addColorStop(0.65, hexToRgba(auraCol, opts.overcharged ? 0.24 : 0.12));
+      ag.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 20, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2.5 血统进阶背饰（3阶锻金圣翼 / 4阶皇冠光弧 / 5阶神话日蚀双环！）
+    if (!isGhost && tier >= 3) {
+      ctx.save();
+      const wingAlpha = 0.42 + Math.sin(t * 3.2) * 0.14;
+      const wingCol = tier >= 5 ? '#ffd166' : rimCol;
+      ctx.strokeStyle = hexToRgba(wingCol, wingAlpha);
+      ctx.fillStyle = hexToRgba(wingCol, wingAlpha * 0.28);
+      ctx.lineWidth = 2;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        for (let f = 0; f < 3; f++) {
+          ctx.beginPath();
+          ctx.moveTo(r * 0.78, -6 + f * 9);
+          ctx.quadraticCurveTo(r * (1.28 + f * 0.08), -28 + f * 12, r * (1.36 - f * 0.06), 14 + f * 11);
+          ctx.quadraticCurveTo(r * 1.05, 8 + f * 8, r * 0.78, 4 + f * 9);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (tier >= 4) {
+        // 圣殿浮空星环光冕
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.75)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, -r - 9, r * 0.46, 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (tier >= 5) {
+        // 5 阶神话环绕星核微粒
+        for (let k = 0; k < 4; k++) {
+          const a = t * 1.4 + (k * Math.PI) / 2;
+          ctx.fillStyle = '#fff3b0';
+          ctx.shadowColor = '#ffd166';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * (r + 12), Math.sin(a) * (r + 12), 3.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 3. 3A 油画原画主视觉（完整圆框裁切 + 柔和边缘暗角融合！）
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    const drawSize = r * 2.08;
+    ctx.save();
+    if (facing < 0 && !opts.noFlip) ctx.scale(-1, 1);
+    ctx.drawImage(img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+    ctx.restore();
+
+    // 内部柔和暗角羽化，让暗黑哥特原画自然融入锻铁金边
+    const vig = ctx.createRadialGradient(0, -r * 0.08, r * 0.52, 0, 0, r);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(0.76, 'rgba(6, 4, 12, 0.18)');
+    vig.addColorStop(1, 'rgba(5, 3, 10, 0.78)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+
+    // 职业能量顶部微光反射
+    const topGlow = ctx.createRadialGradient(0, -r * 0.78, 2, 0, -r * 0.65, r * 0.85);
+    topGlow.addColorStop(0, hexToRgba(rimCol, 0.28));
+    topGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = topGlow;
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+
+    // 残影染色层
+    if (isGhost) {
+      ctx.fillStyle = hexToRgba(rimCol, 0.45);
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+    }
+
+    // 阵亡暗化 / 受击闪白
+    if (dead) {
+      ctx.fillStyle = 'rgba(8, 6, 14, 0.68)';
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+    } else if ((opts.hitFlash || 0) > 0) {
+      ctx.fillStyle = `rgba(255, 245, 235, ${clamp(opts.hitFlash * 2.2, 0, 0.72).toFixed(3)})`;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+    }
+    ctx.restore();
+
+    // 4. 双层锻造暗金浮雕圆框 + 四向哥特菱钉 + 流光扫边
+    if (!isGhost) {
+      ctx.save();
+      // 外圈黑曜阴影边
+      ctx.strokeStyle = 'rgba(8, 6, 14, 0.92)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 主金属鎏金框
+      const rimGrad = ctx.createLinearGradient(-r, -r, r, r);
+      if (opts.overcharged) {
+        rimGrad.addColorStop(0, '#fff4cc');
+        rimGrad.addColorStop(0.5, '#ff9e00');
+        rimGrad.addColorStop(1, '#c77dff');
+      } else if (opts.isBoss) {
+        rimGrad.addColorStop(0, '#ff4d6d');
+        rimGrad.addColorStop(0.5, '#ffd166');
+        rimGrad.addColorStop(1, '#7209b7');
+      } else {
+        rimGrad.addColorStop(0, '#f8e1a6');
+        rimGrad.addColorStop(0.42, '#c89b3c');
+        rimGrad.addColorStop(0.72, '#6b4e1d');
+        rimGrad.addColorStop(1, '#e6c26e');
+      }
+      ctx.strokeStyle = rimGrad;
+      ctx.lineWidth = 3.2;
+      ctx.shadowColor = opts.overcharged ? '#ffd166' : rimCol;
+      ctx.shadowBlur = opts.overcharged ? 18 : 9;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 内细光丝边
+      ctx.strokeStyle = hexToRgba(rimCol, 0.55);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, r - 3.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 四向哥特菱形宝石铆钉
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2;
+        const dx = Math.cos(ang) * r;
+        const dy = Math.sin(ang) * r;
+        ctx.save();
+        ctx.translate(dx, dy);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = i === 0 ? rimCol : '#e8c776';
+        ctx.strokeStyle = '#18121f';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-3.6, -3.6, 7.2, 7.2);
+        ctx.strokeRect(-3.6, -3.6, 7.2, 7.2);
+        ctx.restore();
+      }
+
+      // 动态扫光弧
+      const glintAng = t * 1.15;
+      ctx.strokeStyle = 'rgba(255, 250, 224, 0.72)';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, glintAng, glintAng + 0.55);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. 施法蓄力旋转法阵（castCharge > 0）
+    if (!isGhost && charge > 0.04) {
+      ctx.save();
+      ctx.translate(facing * (r + 18), 0);
+      ctx.rotate(t * 4.5 * facing);
+      ctx.globalAlpha = clamp(charge, 0, 1) * 0.9;
+      ctx.strokeStyle = rimCol;
+      ctx.shadowColor = rimCol;
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26 * charge, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const px = Math.cos(a) * 22 * charge;
+        const py = Math.sin(a) * 22 * charge;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. 挥砍/攻击瞬间：职业专属动态武器光弧（让 2.5D 立绘瞬间充满打击力量！）
+    if (!isGhost && swing > 0.04) {
+      ctx.save();
+      ctx.globalAlpha = clamp(swing * 1.25, 0, 0.95);
+      const slashCol = opts.overcharged ? '#ffd166' : rimCol;
+      ctx.strokeStyle = slashCol;
+      ctx.shadowColor = slashCol;
+      ctx.shadowBlur = 22;
+      ctx.lineCap = 'round';
+      const arcStart = facing > 0 ? -1.35 : Math.PI - 1.35;
+      const arcEnd = facing > 0 ? 1.15 : Math.PI + 1.15;
+      ctx.lineWidth = 9 * swing;
+      ctx.beginPath();
+      ctx.arc(facing * 12, 0, r + 24, arcStart, arcEnd);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.2 * swing;
+      ctx.beginPath();
+      ctx.arc(facing * 14, 0, r + 24, arcStart + 0.2, arcEnd - 0.2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. 护盾六角能量穹壁 & 铁壁弹反圣盾徽章
+    if (!isGhost && ((opts.shield || 0) > 0 || opts.guarding)) {
+      ctx.save();
+      const sCol = opts.guarding ? '#ffd166' : '#72efdd';
+      ctx.strokeStyle = hexToRgba(sCol, opts.guarding ? 0.92 : 0.72);
+      ctx.shadowColor = sCol;
+      ctx.shadowBlur = opts.guarding ? 18 : 10;
+      ctx.lineWidth = opts.guarding ? 3.4 : 2.2;
+      const sa = facing > 0 ? -1.05 : Math.PI - 1.05;
+      const ea = facing > 0 ? 1.05 : Math.PI + 1.05;
+      ctx.beginPath();
+      ctx.arc(facing * 6, 0, r + 11, sa, ea);
+      ctx.stroke();
+      if (opts.guarding) {
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(facing * (r + 14), -22);
+        ctx.lineTo(facing * (r + 32), -10);
+        ctx.lineTo(facing * (r + 30), 14);
+        ctx.lineTo(facing * (r + 14), 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+    return true;
   }
 
   // 在圆形/圣殿画框内高清渲染 Gemini 3A 骑士立绘（严格按逻辑 CSS 尺寸 + DPR 重置变换，100% 完整展示全图绝不裁切！）
@@ -1982,6 +2362,27 @@ window.Hakimi.Renderer = (function () {
     const w = 920;
     const h = 390;
 
+    // 1.8 战场电影级地面光晕舞台层（左右战斗聚光区，拉齐 3A 景深层次感）
+    ctx.save();
+    const stageGlowL = ctx.createRadialGradient(210, 298, 12, 210, 298, 175);
+    stageGlowL.addColorStop(0, 'rgba(212, 175, 55, 0.14)');
+    stageGlowL.addColorStop(0.65, 'rgba(114, 9, 183, 0.06)');
+    stageGlowL.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = stageGlowL;
+    ctx.beginPath();
+    ctx.ellipse(210, 304, 185, 52, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const stageGlowR = ctx.createRadialGradient(690, 296, 12, 690, 296, 200);
+    stageGlowR.addColorStop(0, 'rgba(220, 47, 62, 0.15)');
+    stageGlowR.addColorStop(0.65, 'rgba(90, 24, 154, 0.07)');
+    stageGlowR.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = stageGlowR;
+    ctx.beginPath();
+    ctx.ellipse(690, 302, 210, 56, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
     // 2. 爆装品质冲天光柱（胜利或怪物死亡时升起）
     (state.lootBeams || []).forEach((bm) => {
       ctx.save();
@@ -2014,49 +2415,86 @@ window.Hakimi.Renderer = (function () {
       });
     });
 
-    // 4. 玩家纯球体骑士
+    // 4. 玩家 3A 油画融合浮雕骑士（全 10 职业统一 3A 立绘演出，加载中无缝降级球体）
     const p = state.player;
     if (p) {
-      // 4.5 高速冲锋 3 层半透明残影（大幅强化速度感与打击爽感！）
+      const heroImg = p.classId && heroPortraitImgs[p.classId];
+      const heroRad = heroImg ? 60 : 43;
+      const heroDrawY = heroImg ? p.y - 14 : p.y;
+      const heroHudRad = heroImg ? 50 : 43;
+      // 4.5 高速冲锋 3 层半透明流光残影
       if (Math.abs(p.lunge || 0) > 14) {
         for (let g = 3; g >= 1; g--) {
           ctx.save();
-          ctx.globalAlpha = 0.14 * (4 - g) * 0.55;
+          ctx.globalAlpha = 0.16 * (4 - g) * 0.58;
           const gx = p.x + (p.lunge || 0) * (1 - g * 0.28);
-          drawKnightOrb(ctx, {
-            x: gx, y: p.y, radius: 43,
-            color: p.eyeColor || p.color, accent: p.accent, eyeColor: p.eyeColor,
-            helmet: p.helmet, weapon: p.weapon, expression: 'attack', facing: 1, t,
-            visual: p.visual || {}, tier: p.tier || 1, weaponSwing: (p.weaponSwing || 0) * 0.7,
-          });
+          if (heroImg) {
+            drawBattlePortraitUnit(ctx, {
+              img: heroImg, classId: p.classId, x: gx, y: heroDrawY, radius: heroRad,
+              eyeColor: p.eyeColor, accent: p.accent, facing: 1, t,
+              lunge: (p.lunge || 0) * 0.65, tier: p.tier || 1, isGhost: true,
+            });
+          } else {
+            drawKnightOrb(ctx, {
+              x: gx, y: p.y, radius: 43,
+              color: p.eyeColor || p.color, accent: p.accent, eyeColor: p.eyeColor,
+              helmet: p.helmet, weapon: p.weapon, expression: 'attack', facing: 1, t,
+              visual: p.visual || {}, tier: p.tier || 1, weaponSwing: (p.weaponSwing || 0) * 0.7,
+            });
+          }
           ctx.restore();
         }
       }
-      drawKnightOrb(ctx, {
+      const drawnHeroArt = heroImg && drawBattlePortraitUnit(ctx, {
+        img: heroImg,
+        classId: p.classId,
         x: p.x + (p.lunge || 0) - (p.knockback || 0),
-        y: p.y,
-        radius: 43,
+        y: heroDrawY,
+        radius: heroRad,
         color: p.color,
         accent: p.accent,
         eyeColor: p.eyeColor,
-        helmet: p.helmet,
-        weapon: p.weapon,
         expression: p.expr || (p.hp <= 0 ? 'dead' : p.hp / p.maxHp < 0.3 ? 'lowhp' : 'normal'),
         facing: 1,
         t,
+        lunge: p.lunge || 0,
+        knockback: p.knockback || 0,
         hitFlash: p.hitFlash || 0,
-        visual: p.visual || {},
-        gearVisual: p.gearVisual || null,
         tier: p.tier || 1,
         shield: p.shield || 0,
         setAura: p.setAura || null,
-        chapterKey: state.chapterKey,
         overcharged: !!p.overcharged,
         weaponSwing: p.weaponSwing || 0,
         castCharge: p.castCharge || 0,
         guarding: !!p.guarding,
       });
-      drawUnitHUD(ctx, p, p.x, p.y, 43, true);
+      if (!drawnHeroArt) {
+        drawKnightOrb(ctx, {
+          x: p.x + (p.lunge || 0) - (p.knockback || 0),
+          y: p.y,
+          radius: 43,
+          color: p.color,
+          accent: p.accent,
+          eyeColor: p.eyeColor,
+          helmet: p.helmet,
+          weapon: p.weapon,
+          expression: p.expr || (p.hp <= 0 ? 'dead' : p.hp / p.maxHp < 0.3 ? 'lowhp' : 'normal'),
+          facing: 1,
+          t,
+          hitFlash: p.hitFlash || 0,
+          visual: p.visual || {},
+          gearVisual: p.gearVisual || null,
+          tier: p.tier || 1,
+          shield: p.shield || 0,
+          setAura: p.setAura || null,
+          chapterKey: state.chapterKey,
+          overcharged: !!p.overcharged,
+          weaponSwing: p.weaponSwing || 0,
+          castCharge: p.castCharge || 0,
+          guarding: !!p.guarding,
+        });
+      }
+      drawUnitHUD(ctx, p, p.x, p.y, heroHudRad, true);
     }
 
     // 4.8 血族主仆猩红代伤血脉连线（清晰指示：打血族主人的伤害会优先由眷族吸收！）
@@ -2099,29 +2537,81 @@ window.Hakimi.Renderer = (function () {
       ctx.globalAlpha = clamp(e.deadAlpha, 0, 1);
       const rad = Math.round(37 * (e.size || 1));
       const ex = e.x + (e.lunge || 0) + (e.knockback || 0);
-      drawKnightOrb(ctx, {
-        x: ex,
-        y: e.y,
-        radius: rad,
-        color: e.color,
-        accent: '#ffd166',
-        eyeColor: e.eyeColor || '#ff4d6d',
-        helmet: e.helmet,
-        weapon: e.weapon,
-        expression: e.hp <= 0 ? 'dead' : e.expr || 'normal',
-        facing: -1,
-        t: t + idx * 1.1,
-        hitFlash: e.hitFlash || 0,
-        style: e.style || 'demon',
-        eggStack: e.eggStack || 1,
-        isBoss: !!e.isBoss || !!e.isNemesis,
-        setAura: e.isNemesis ? '#ff0054' : (e.style === 'demon' ? '#ff6d00' : null),
-        shield: e.shield || 0,
-        chapterKey: state.chapterKey,
-        isSelected: idx === state.selectedEnemy && e.hp > 0,
-        weaponSwing: e.weaponSwing || 0,
-        castCharge: e.castCharge || 0,
-      });
+      const bossImg = e.id && bossPortraitImgs[e.id];
+      const bossHudY = bossImg ? e.y - 16 : e.y;
+      if (bossImg) {
+        const bRad = Math.min(60, Math.max(54, rad + 4));
+        drawBattlePortraitUnit(ctx, {
+          img: bossImg,
+          x: ex,
+          y: e.y - 22,
+          radius: bRad,
+          eyeColor: e.eyeColor || '#ff4d6d',
+          accent: '#ffd166',
+          expression: e.hp <= 0 ? 'dead' : e.expr || 'normal',
+          facing: -1,
+          noFlip: true,
+          t: t + idx * 1.1,
+          lunge: e.lunge || 0,
+          knockback: e.knockback || 0,
+          hitFlash: e.hitFlash || 0,
+          isBoss: true,
+          tier: 5,
+          setAura: e.isNemesis ? '#ff0054' : '#c77dff',
+          shield: e.shield || 0,
+          isSelected: idx === state.selectedEnemy && e.hp > 0,
+          weaponSwing: e.weaponSwing || 0,
+          castCharge: e.castCharge || 0,
+        });
+      } else {
+        // 3A 敌方地面体积投影与 BOSS 暗黑侵蚀法阵（拉齐左右视觉分量！）
+        if (e.hp > 0) {
+          ctx.save();
+          const egY = e.y + rad + 6;
+          const esg = ctx.createRadialGradient(ex, egY, 3, ex, egY, rad * 1.12);
+          esg.addColorStop(0, 'rgba(0,0,0,0.72)');
+          esg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = esg;
+          ctx.beginPath();
+          ctx.ellipse(ex, egY, rad * 1.12, rad * 0.3, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (e.isBoss || e.isNemesis) {
+            ctx.translate(ex, egY);
+            ctx.scale(1, 0.3);
+            ctx.rotate(-t * 0.7);
+            ctx.strokeStyle = e.isNemesis ? 'rgba(255, 0, 84, 0.65)' : 'rgba(255, 77, 109, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath();
+            ctx.arc(0, 0, rad * 1.16, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        drawKnightOrb(ctx, {
+          x: ex,
+          y: e.y,
+          radius: rad,
+          color: e.color,
+          accent: '#ffd166',
+          eyeColor: e.eyeColor || '#ff4d6d',
+          helmet: e.helmet,
+          weapon: e.weapon,
+          expression: e.hp <= 0 ? 'dead' : e.expr || 'normal',
+          facing: -1,
+          t: t + idx * 1.1,
+          hitFlash: e.hitFlash || 0,
+          style: e.style || 'demon',
+          eggStack: e.eggStack || 1,
+          isBoss: !!e.isBoss || !!e.isNemesis,
+          setAura: e.isNemesis ? '#ff0054' : (e.style === 'demon' ? '#ff6d00' : null),
+          shield: e.shield || 0,
+          chapterKey: state.chapterKey,
+          isSelected: idx === state.selectedEnemy && e.hp > 0,
+          weaponSwing: e.weaponSwing || 0,
+          castCharge: e.castCharge || 0,
+        });
+      }
       // 受击残留发光斩痕（打击感利器！）
       if (e.woundTimer > 0 && e.hp > 0) {
         ctx.save();
@@ -2137,7 +2627,7 @@ window.Hakimi.Renderer = (function () {
         ctx.stroke();
         ctx.restore();
       }
-      if (e.hp > 0) drawUnitHUD(ctx, e, e.x, e.y, rad, false);
+      if (e.hp > 0) drawUnitHUD(ctx, e, e.x, bossHudY, bossImg ? 50 : rad, false);
       ctx.restore();
     });
 
