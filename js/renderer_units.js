@@ -617,6 +617,70 @@ window.Hakimi.Renderer = (function () {
         ctx.moveTo(-r * 0.52, r * 0.56); ctx.quadraticCurveTo(r * 0.22, r * 0.26, r * 0.82, r * 0.56);
         ctx.stroke();
         ctx.restore();
+      } else if (helmet === 'greathelm') {
+        // 重骑士：十字军厚重铆钉战带 + 猩红鎏金剑盾胸纹
+        ctx.save();
+        ctx.strokeStyle = '#181014'; ctx.fillStyle = '#4a2518'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.84, r * 0.26); ctx.lineTo(r * 0.84, r * 0.62);
+        ctx.lineTo(r * 0.78, r * 0.76); ctx.lineTo(-r * 0.9, r * 0.4);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e8c168';
+        ctx.fillRect(r * 0.16, r * 0.34, r * 0.12, r * 0.48);
+        ctx.fillRect(r * 0.04, r * 0.46, r * 0.36, r * 0.1);
+        ctx.restore();
+      } else if (helmet === 'arcanearmet') {
+        // 魔法骑士：暗蓝秘银胸甲 + 发光奥术星轨刻纹
+        ctx.save();
+        ctx.strokeStyle = 'rgba(114, 239, 221, 0.78)';
+        ctx.shadowColor = '#72efdd'; ctx.shadowBlur = 7; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(r * 0.2, r * 0.6, r * 0.26, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-r * 0.24, r * 0.6); ctx.lineTo(r * 0.64, r * 0.6); ctx.stroke();
+        ctx.restore();
+      } else if (helmet === 'royalhelm') {
+        // 骑士指挥官：皇家鎏金肩穗绶带 + 狮心红宝石胸章
+        ctx.save();
+        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.78, r * 0.22); ctx.quadraticCurveTo(r * 0.18, r * 0.68, r * 0.88, r * 0.24);
+        ctx.stroke();
+        ctx.fillStyle = '#e63946'; ctx.shadowColor = '#ff4d6d'; ctx.shadowBlur = 6;
+        ctx.beginPath(); ctx.arc(r * 0.22, r * 0.56, r * 0.12, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.restore();
+      } else if (helmet === 'bascinet') {
+        // 盾卫：重装叠片铁壁板甲 + 翠蓝符文槽 + 双排铆钉
+        ctx.save();
+        ctx.strokeStyle = 'rgba(12, 16, 22, 0.72)'; ctx.lineWidth = 2.2;
+        [0.44, 0.68].forEach((yy) => {
+          ctx.beginPath(); ctx.arc(0, r * (yy - 0.55), r * 0.92, 0.35, Math.PI - 0.35); ctx.stroke();
+        });
+        ctx.fillStyle = '#72efdd'; ctx.shadowColor = '#72efdd'; ctx.shadowBlur = 6;
+        [-0.36, -0.06, 0.24, 0.54].forEach((rx) => {
+          ctx.beginPath(); ctx.arc(r * rx, r * 0.52, r * 0.045, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.restore();
+      } else if (helmet === 'hounskull') {
+        // 长矛骑士：白银流线燕尾骑枪甲缝 + 钴蓝披纹
+        ctx.save();
+        ctx.strokeStyle = '#e2f1ff'; ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.55, r * 0.32); ctx.lineTo(r * 0.22, r * 0.78); ctx.lineTo(r * 0.82, r * 0.32);
+        ctx.stroke();
+        ctx.strokeStyle = '#4cc9f0'; ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.42, r * 0.44); ctx.lineTo(r * 0.22, r * 0.86); ctx.lineTo(r * 0.74, r * 0.44);
+        ctx.stroke();
+        ctx.restore();
+      } else if (helmet === 'wingedhelm') {
+        // 圣骑士：圣殿暖金十字胸甲浮雕 + 圣光微辉
+        ctx.save();
+        ctx.fillStyle = '#ffe599'; ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 7;
+        ctx.fillRect(r * 0.16, r * 0.28, r * 0.13, r * 0.6);
+        ctx.fillRect(-r * 0.04, r * 0.46, r * 0.52, r * 0.12);
+        ctx.strokeStyle = '#7a520d'; ctx.lineWidth = 1.1;
+        ctx.strokeRect(r * 0.16, r * 0.28, r * 0.13, r * 0.6);
+        ctx.restore();
       }
       // 通用暗黑厚涂战损金属划痕 + 铠甲接缝浮雕（高光+暗影双线）
       ctx.save();
@@ -717,23 +781,44 @@ window.Hakimi.Renderer = (function () {
     }
 
     if (style === 'abyss' || style === 'finale') {
-      // 深渊裂纹脉络
-      ctx.strokeStyle = eyeColor + 'cc';
-      ctx.lineWidth = 2;
+      // 深渊/终局魔物：厚涂黑曜碎甲裂纹 + 内部暗紫发光脉络
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0,0,0,0.62)'; ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(-r * 0.7, r * 0.4);
-      ctx.lineTo(-r * 0.2, r * 0.52);
-      ctx.lineTo(r * 0.35, r * 0.75);
+      ctx.moveTo(-r * 0.72, r * 0.36); ctx.lineTo(-r * 0.16, r * 0.52); ctx.lineTo(r * 0.42, r * 0.78);
+      ctx.moveTo(-r * 0.16, r * 0.52); ctx.lineTo(r * 0.24, r * 0.26);
       ctx.stroke();
+      ctx.strokeStyle = eyeColor + 'dd'; ctx.shadowColor = eyeColor; ctx.shadowBlur = 7; ctx.lineWidth = 1.7;
+      ctx.stroke();
+      ctx.restore();
     } else if (style === 'swarm') {
-      // 虫族分节甲壳纹
-      ctx.strokeStyle = 'rgba(10,20,8,0.48)';
-      ctx.lineWidth = 2.4;
-      [-0.3, 0.25, 0.62].forEach((yy) => {
-        ctx.beginPath();
-        ctx.arc(0, r * yy, r * 0.9, 0.2, Math.PI - 0.2);
-        ctx.stroke();
+      // 虫族魔物：厚涂暗绿甲壳立体分节 + 冷绿背光脊线 + 毒斑质感
+      ctx.save();
+      [-0.24, 0.26, 0.62].forEach((yy) => {
+        ctx.strokeStyle = 'rgba(8,18,6,0.72)'; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(0, r * yy, r * 0.92, 0.18, Math.PI - 0.18); ctx.stroke();
+        ctx.strokeStyle = 'rgba(181, 228, 140, 0.42)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(0, r * yy + 2.2, r * 0.9, 0.24, Math.PI - 0.24); ctx.stroke();
       });
+      ctx.restore();
+    } else if (style === 'ghost') {
+      // 亡灵魔物：厚涂幽蓝魂骨肋纹 + 灵火内辉
+      ctx.save();
+      ctx.strokeStyle = 'rgba(114, 239, 221, 0.55)'; ctx.shadowColor = '#72efdd'; ctx.shadowBlur = 6; ctx.lineWidth = 1.6;
+      [0.34, 0.54, 0.74].forEach((yy) => {
+        ctx.beginPath(); ctx.moveTo(-r * 0.42, r * yy); ctx.quadraticCurveTo(0, r * (yy + 0.08), r * 0.48, r * yy); ctx.stroke();
+      });
+      ctx.restore();
+    } else if (style === 'demon' || style === 'vampire') {
+      // 魔族/血族魔物：暗红锻铁胸甲接缝 + 炽热魔纹烙印
+      ctx.save();
+      ctx.strokeStyle = 'rgba(16, 4, 10, 0.65)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, r * 0.9, r * 0.68, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      ctx.strokeStyle = (eyeColor || '#ff4d6d') + 'aa'; ctx.shadowColor = eyeColor || '#ff4d6d'; ctx.shadowBlur = 6; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.34); ctx.lineTo(r * 0.22, r * 0.56); ctx.lineTo(0, r * 0.78); ctx.lineTo(-r * 0.22, r * 0.56);
+      ctx.closePath(); ctx.stroke();
+      ctx.restore();
     }
     // 章节环境边缘光（Directional Rim Light：让球体表面自然吃进月光/火盆/深渊/日食环境光！）
     if (amb && hitFlash <= 0) {
@@ -815,6 +900,59 @@ window.Hakimi.Renderer = (function () {
         ctx.lineTo(lhX + r * 0.16, lhY - r * 0.32);
         ctx.lineTo(lhX + r * 0.24, lhY - r * 0.56);
         ctx.stroke();
+        ctx.restore();
+      } else if (helmet === 'greathelm') {
+        // 重骑士左手：赤金战魂火星环绕重护手
+        ctx.save();
+        ctx.strokeStyle = '#ff9e00'; ctx.shadowColor = '#ff5400'; ctx.shadowBlur = 9; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(lhX, lhY, r * 0.29, -Math.PI * 0.8, Math.PI * 0.25); ctx.stroke();
+        ctx.restore();
+      } else if (helmet === 'arcanearmet') {
+        // 魔法骑士左手上方悬浮旋转奥术蓝晶菱钻
+        ctx.save();
+        ctx.translate(lhX, lhY - r * 0.52 + Math.sin(t * 5) * 3);
+        ctx.fillStyle = '#72efdd'; ctx.shadowColor = '#4cc9f0'; ctx.shadowBlur = 11;
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.22); ctx.lineTo(r * 0.14, 0); ctx.lineTo(0, r * 0.22); ctx.lineTo(-r * 0.14, 0);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.1; ctx.stroke();
+        ctx.restore();
+      } else if (helmet === 'royalhelm') {
+        // 骑士指挥官左手上方悬浮镀金战号角
+        ctx.save();
+        ctx.translate(lhX, lhY - r * 0.46);
+        ctx.rotate(-0.35);
+        ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#472c05'; ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.24, r * 0.04); ctx.lineTo(r * 0.2, -r * 0.14); ctx.lineTo(r * 0.24, r * 0.14); ctx.lineTo(-r * 0.24, r * 0.1);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      } else if (helmet === 'bascinet') {
+        // 盾卫左手：铆钉钢制小圆副盾 + 翠蓝符文核
+        ctx.save();
+        ctx.translate(lhX, lhY);
+        ctx.fillStyle = '#334155'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#72efdd'; ctx.shadowColor = '#72efdd'; ctx.shadowBlur = 7;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (helmet === 'hounskull') {
+        // 长矛骑士左手：白银疾风羽翼臂盾
+        ctx.save();
+        ctx.translate(lhX, lhY - r * 0.18);
+        ctx.fillStyle = '#e2f1ff'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.14); ctx.quadraticCurveTo(-r * 0.38, -r * 0.24, -r * 0.12, -r * 0.44);
+        ctx.lineTo(r * 0.08, -r * 0.1); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      } else if (helmet === 'wingedhelm') {
+        // 圣骑士左手上方悬浮温暖圣光球
+        ctx.save();
+        const oy = lhY - r * 0.5 + Math.sin(t * 4.6) * 2.5;
+        ctx.fillStyle = '#fff4cc'; ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(lhX, oy, r * 0.15, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(lhX, oy, r * 0.23, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
     }
@@ -2225,11 +2363,12 @@ window.Hakimi.Renderer = (function () {
     // 手机竖屏检测：避免球体压扁，同时智能拉近放大 1.24 倍居中构图，让骑士与 BOSS 在手机上依然大而霸气！
     const isPortrait = ch > cw * 1.08;
     const baseScale = isPortrait
-      ? Math.max(cw / 780, Math.min(cw / 650, (ch * 0.5) / 390))
+      ? Math.min(cw / 810, (ch * 0.5) / 390)
       : Math.min(cw / 940, (ch * 0.68) / 390);
     const camZ = state.cameraZoom || 1;
     const scale = baseScale * camZ;
-    const focusX = state.cameraFocusX !== undefined ? state.cameraFocusX : (isPortrait ? 450 : 460);
+    const baseFocusX = state.cameraFocusX !== undefined ? state.cameraFocusX : 460;
+    const focusX = isPortrait ? baseFocusX + 42 : baseFocusX;
     const focusY = state.cameraFocusY !== undefined ? state.cameraFocusY : 240;
     const offsetX = cw / 2 - focusX * scale;
     const offsetY = ch * (isPortrait ? 0.52 : 0.575) - focusY * scale;
