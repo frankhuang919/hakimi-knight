@@ -1441,7 +1441,59 @@ html, body {
   pointer-events: none;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
 }
-.title-foot-left { left: 26px; }
+.dock-medallion.is-locked {
+  position: relative;
+  opacity: 0.72;
+  border-color: rgba(182, 141, 58, 0.25);
+}
+.dock-medallion.is-locked canvas { filter: grayscale(0.65) brightness(0.68); }
+.dock-medallion.is-locked.selected {
+  opacity: 0.96;
+  border-color: rgba(232, 199, 118, 0.65);
+}
+.dock-lock-seal {
+  position: absolute; top: 3px; right: 4px;
+  font-size: 11px; line-height: 1;
+  color: #f3dca0;
+  text-shadow: 0 1px 6px #000;
+}
+.dossier-lock-scroll {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(64, 42, 16, 0.42), rgba(20, 14, 28, 0.9));
+  border: 1px solid rgba(232, 199, 118, 0.5);
+  border-radius: 7px; padding: 8px 11px;
+  font-size: 11.8px; line-height: 1.48; color: #f6e4b8;
+}
+.dossier-lock-scroll b { color: #ffd166; }
+.select-mode-bar {
+  flex-shrink: 0;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+}
+.mode-pill {
+  padding: 6px 8px; border-radius: 6px;
+  background: rgba(18, 14, 26, 0.88);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  color: #bfb5cc; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit;
+  transition: all 0.16s;
+}
+.mode-pill:hover { border-color: rgba(232, 199, 118, 0.6); color: #fff6dc; }
+.mode-pill.active {
+  background: linear-gradient(180deg, rgba(84, 58, 22, 0.9), rgba(38, 25, 11, 0.95));
+  border-color: var(--gold); color: var(--gold-bright);
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.25);
+}
+.btn-start-game.is-locked-btn {
+  background: linear-gradient(180deg, #2a2433 0%, #17131e 100%);
+  border-color: rgba(212, 175, 55, 0.3);
+  color: #bfb4cc; box-shadow: none; letter-spacing: 2px; font-size: 13.5px; cursor: not-allowed;
+}
+.title-foot-left { left: 26px; pointer-events: auto; cursor: default; }
+.title-dev-toast {
+  position: absolute; bottom: 44px; left: 26px; z-index: 25;
+  background: rgba(18, 13, 28, 0.94); border: 1px solid var(--gold);
+  color: #f8e6b4; font-size: 12px; padding: 7px 14px; border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
+}
 .title-foot-right { right: 26px; }
 
 /* ===== v12.0 体验细节：常驻章节机制条、技能下级预览、缺材料标红与空槽引导 ===== */

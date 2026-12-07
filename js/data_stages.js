@@ -114,8 +114,8 @@ window.Hakimi.CHAPTERS = [
     id: 5,
     key: 'finale',
     name: '第五章 · 终局',
-    subtitle: '万灾合流 · 全关多怪同场 · 融合虫巢/复活/深渊/魔血全特性',
-    mechanicHint: '🌌 终局之战：每关敌人均 > 1，且融合孵化、最多3次复活、15层深渊侵蚀封技、随机异常与高额吸血全部特性！',
+    subtitle: '万灾合流 · 高穿甲高压死斗 · 终焉王座表结局',
+    mechanicHint: '🌌 终局之战：每关敌人均 > 1 且具备高破甲与 BOSS 单击限伤保护，融汇虫巢、复活、深渊侵蚀与魔血沉睡重伤！善用 G 弹反与破防超载方能通关！',
     groups: [
       {
         name: '第 9 组 · 崩塌神桥',
@@ -137,7 +137,29 @@ window.Hakimi.CHAPTERS = [
       },
     ],
   },
+  {
+    id: 6,
+    key: 'sanctum',
+    name: '第六章 · 原初星庭',
+    subtitle: '【隐藏真结局】4 关终极团本死斗 · 双形态真神 BOSS',
+    mechanicHint: '☀️🌑 原初星庭：仅通关终焉王座后解封的真结局隐藏境！真最终 BOSS【原初星神 · 虚伪圣光】每 2 回合切换「☀️圣光态（普伤-50%、吃真伤/破防翻倍）」与「🌑日蚀态（致命蓄力、G弹反可破神眩晕）」！',
+    isHidden: true,
+    groups: [
+      {
+        name: '隐藏境 · 原初星庭（真结局 4 关）',
+        stages: [
+          { name: '【星庭 6-1】圣座枢机双审卫', isBoss: true, bossType: 'group', enemies: ['boss_cardinal_guard', 'boss_cardinal_inquisitor'] },
+          { name: '【星庭 6-2】畸变星核熔炉', isBoss: true, bossType: 'group', enemies: ['boss_star_furnace', 'abyss_eye'] },
+          { name: '【星庭 6-3】永夜三灾化身', isBoss: true, bossType: 'group', enemies: ['boss_tri_queen', 'boss_tri_duke', 'boss_tri_blood'] },
+          { name: '【真·终极BOSS】原初星神 · 虚伪圣光', isBoss: true, bossType: 'true_final', enemies: ['boss_false_dawn'] },
+        ],
+      },
+    ],
+  },
 ];
+
+// ⚡ 二周目防疲劳「日蚀极速远征」14 关精华路径（前 5 章各保留 组BOSS + 章BOSS，外加全部 4 关隐藏第六章！）
+window.Hakimi.RUSH_STAGE_INDICES = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 40, 41, 42, 43];
 
 // =====================================================================
 // 全新 5 章纯球体怪物与 Boss 模板（彻底无手脚，靠甲壳/幽火/触须/血翼/王冠做极高辨识度）
@@ -274,115 +296,115 @@ window.Hakimi.ENEMIES = {
     intents: ['shield', 'heavy', 'vuln', 'heavy'],
   },
 
-  // ===== 第三章：深渊污染（硬核竞速：回血+高比例累加侵蚀+4/8/12封技+15层无视复活必死！）=====
+  // ===== 第三章：深渊污染（v18.0 暴雪难度重塑：强化血攻破甲，防后期 5 回合无脑碾压！）=====
   abyss_spawn: {
-    name: '触须畸变球', hp: 640, atk: 84, def: 24, gold: 118,
+    name: '触须畸变球', hp: 920, atk: 112, def: 32, armorPen: 0.16, gold: 128,
     color: '#4a148c', eyeColor: '#e0aaff', style: 'abyss', helmet: 'abysshorns', weapon: 'voidorb', size: 1.04,
     traits: { abyss: true, abyssHealPct: 0.09, abyssStacks: 2, abyssRatio: 0.48 },
     intents: ['abyss', 'heavy', 'attack'],
   },
   abyss_chanter: {
-    name: '虚空咏唱球', hp: 620, atk: 92, def: 22, gold: 126,
+    name: '虚空咏唱球', hp: 900, atk: 124, def: 28, armorPen: 0.18, gold: 136,
     color: '#5a189a', eyeColor: '#ff006e', style: 'abyss', helmet: 'abysscrown', weapon: 'staff', size: 1.02,
     traits: { abyss: true, abyssHealPct: 0.1, abyssStacks: 2, abyssRatio: 0.52 },
     intents: ['abyss', 'vuln', 'heavy'],
   },
   abyss_hulk: {
-    name: '污染重甲球', hp: 780, atk: 88, def: 34, gold: 138,
+    name: '污染重甲球', hp: 1180, atk: 118, def: 46, armorPen: 0.16, gold: 148,
     color: '#3c096c', eyeColor: '#c77dff', style: 'abyss', helmet: 'abysshorns', weapon: 'warhammer', size: 1.14,
     traits: { abyss: true, abyssHealPct: 0.1, abyssStacks: 2, abyssRatio: 0.5 },
     intents: ['shield', 'abyss', 'heavy'],
   },
   abyss_eye: {
-    name: '疯狂魔眼球', hp: 720, atk: 102, def: 24, gold: 146,
+    name: '疯狂魔眼球', hp: 1080, atk: 136, def: 32, armorPen: 0.2, gold: 156,
     color: '#240046', eyeColor: '#ff4d6d', style: 'abyss', helmet: 'abysscrown', weapon: 'voidorb', size: 1.08,
     traits: { abyss: true, abyssHealPct: 0.11, abyssStacks: 2, abyssRatio: 0.54 },
     intents: ['abyss', 'heavy', 'vuln'],
   },
   abyss_warden: {
-    name: '蚀骨审判球', hp: 850, atk: 106, def: 32, gold: 158,
+    name: '蚀骨审判球', hp: 1280, atk: 144, def: 44, armorPen: 0.2, gold: 168,
     color: '#310a5d', eyeColor: '#e0aaff', style: 'abyss', helmet: 'abysshorns', weapon: 'scythe', size: 1.15,
     traits: { abyss: true, abyssHealPct: 0.11, abyssStacks: 2, abyssRatio: 0.55 },
     intents: ['heavy', 'abyss', 'shield'],
   },
   abyss_devourer: {
-    name: '裂隙吞噬者', hp: 940, atk: 114, def: 34, gold: 170,
+    name: '裂隙吞噬者', hp: 1420, atk: 156, def: 46, armorPen: 0.22, gold: 180,
     color: '#1b0633', eyeColor: '#ff006e', style: 'abyss', helmet: 'abysscrown', weapon: 'voidorb', size: 1.18,
     traits: { abyss: true, abyssHealPct: 0.12, abyssStacks: 2, abyssRatio: 0.58 },
     intents: ['abyss', 'heavy', 'abyss'],
   },
   boss_abyss_herald: {
-    name: '深渊蚀心使', hp: 1580, atk: 116, def: 34, gold: 390, isBoss: true,
+    name: '深渊蚀心使', hp: 2650, atk: 164, def: 48, armorPen: 0.22, maxSingleHitPct: 0.3, gold: 420, isBoss: true,
     color: '#240046', eyeColor: '#ff006e', style: 'abyss', helmet: 'abysscrown', weapon: 'staff', size: 1.44,
     traits: { abyss: true, abyssHealPct: 0.1, abyssStacks: 2, abyssRatio: 0.52 },
-    intents: ['abyss', 'heavy', 'vuln', 'abyss'],
+    intents: ['abyss', 'heavy', 'ultimate', 'vuln'],
   },
   boss_abyss_god: {
-    name: '深渊古神·克苏鲁之核', hp: 2360, atk: 136, def: 42, gold: 580, isBoss: true,
+    name: '深渊古神·克苏鲁之核', hp: 4100, atk: 196, def: 58, armorPen: 0.25, maxSingleHitPct: 0.28, gold: 640, isBoss: true,
     color: '#10002b', eyeColor: '#ff4d6d', style: 'abyss', helmet: 'abysscrown', weapon: 'voidorb', size: 1.56,
     traits: { abyss: true, abyssHealPct: 0.11, abyssStacks: 2, abyssRatio: 0.56 },
-    intents: ['abyss', 'shield', 'heavy', 'abyss'],
+    intents: ['abyss', 'shield', 'ultimate', 'heavy'],
   },
 
-  // ===== 第四章：黑橙炼狱魔族（随机魔咒，弹反可反弹！）与猩红血族（眷族代伤+狂叠吸血！）=====
+  // ===== 第四章：黑橙炼狱魔族（6大魔咒含沉睡/重伤）与猩红血族（眷族代伤+狂叠吸血！v18.0 高压重塑！）=====
   demon_fiend: {
-    name: '狱火魔族球', hp: 1080, atk: 136, def: 38, gold: 195,
+    name: '狱火魔族球', hp: 1980, atk: 210, def: 54, armorPen: 0.25, gold: 215,
     color: '#2b1006', eyeColor: '#ff8800', style: 'demon', helmet: 'demonhorns', weapon: 'greataxe', size: 1.1,
     traits: { demon: true },
     intents: ['demon_hex', 'heavy', 'demon_hex'],
   },
   vamp_baron: {
-    name: '血族男爵球', hp: 1150, atk: 140, def: 36, gold: 205,
+    name: '血族男爵球', hp: 2120, atk: 218, def: 52, armorPen: 0.24, gold: 225,
     color: '#590d22', eyeColor: '#ff4d6d', style: 'vampire', helmet: 'bloodcrown', weapon: 'bloodblade', size: 1.1,
     traits: { vampire: true, vampRatio: 0.72 },
     intents: ['vamp_bite', 'heavy', 'vamp_bite'],
   },
   demon_warlock: {
-    name: '诅咒大魔球', hp: 1120, atk: 152, def: 34, gold: 215,
+    name: '诅咒大魔球', hp: 2060, atk: 235, def: 48, armorPen: 0.28, gold: 235,
     color: '#240b18', eyeColor: '#ff9e00', style: 'demon', helmet: 'demonhorns', weapon: 'staff', size: 1.08,
     traits: { demon: true },
     intents: ['demon_hex', 'vuln', 'heavy'],
   },
   demon_general: {
-    name: '深渊魔将军', hp: 1340, atk: 162, def: 46, gold: 235,
+    name: '深渊魔将军', hp: 2480, atk: 252, def: 64, armorPen: 0.28, gold: 255,
     color: '#260d06', eyeColor: '#ff7b00', style: 'demon', helmet: 'demonhorns', weapon: 'greataxe', size: 1.16,
     traits: { demon: true },
     intents: ['shield', 'demon_hex', 'heavy'],
   },
   vamp_count: {
-    name: '嗜血伯爵球', hp: 1380, atk: 170, def: 42, gold: 245,
+    name: '嗜血伯爵球', hp: 2560, atk: 262, def: 58, armorPen: 0.26, gold: 265,
     color: '#450920', eyeColor: '#ff0054', style: 'vampire', helmet: 'bloodcrown', weapon: 'bloodblade', size: 1.16,
     traits: { vampire: true, vampRatio: 0.85 },
     intents: ['vamp_bite', 'heavy', 'shield'],
   },
   demon_vamp_elite: {
-    name: '血魔裁决者', hp: 1520, atk: 180, def: 48, gold: 265,
+    name: '血魔裁决者', hp: 2820, atk: 278, def: 66, armorPen: 0.3, gold: 285,
     color: '#3d0814', eyeColor: '#ff4d6d', style: 'vampire', helmet: 'demonhorns', weapon: 'bloodblade', size: 1.2,
     traits: { demon: true, vampire: true, vampRatio: 0.88 },
     intents: ['demon_hex', 'vamp_bite', 'heavy'],
   },
   boss_inferno_lord: {
-    name: '炼狱炎魔君主', hp: 2050, atk: 182, def: 46, gold: 520, isBoss: true,
+    name: '炼狱炎魔君主', hp: 4100, atk: 288, def: 66, armorPen: 0.3, maxSingleHitPct: 0.28, gold: 560, isBoss: true,
     color: '#1e0904', eyeColor: '#ff7b00', style: 'demon', helmet: 'demonhorns', weapon: 'greataxe', size: 1.42,
     traits: { demon: true },
-    intents: ['demon_hex', 'heavy', 'demon_hex'],
+    intents: ['demon_hex', 'ultimate', 'heavy'],
   },
   boss_blood_duke: {
-    name: '猩红血族大公', hp: 2350, atk: 188, def: 50, gold: 680, isBoss: true,
+    name: '猩红血族大公', hp: 4650, atk: 296, def: 72, armorPen: 0.28, maxSingleHitPct: 0.28, gold: 720, isBoss: true,
     color: '#590d22', eyeColor: '#ff0054', style: 'vampire', helmet: 'bloodcrown', weapon: 'bloodblade', size: 1.48,
     traits: { vampire: true, vampRatio: 1.05 },
     intents: ['vamp_bite', 'heavy', 'shield', 'vamp_bite'],
   },
   boss_blood_emperor: {
-    name: '血月魔祖·炼狱猩红皇', hp: 4050, atk: 222, def: 58, gold: 980, isBoss: true,
+    name: '血月魔祖·炼狱猩红皇', hp: 8400, atk: 348, def: 84, armorPen: 0.32, maxSingleHitPct: 0.26, gold: 1080, isBoss: true,
     color: '#370617', eyeColor: '#ffbe0b', style: 'vampire', helmet: 'demonhorns', weapon: 'darkblade', size: 1.58,
-    traits: { demon: true, vampire: true, vampRatio: 1.25 },
-    intents: ['demon_hex', 'vamp_bite', 'heavy', 'vamp_bite'],
+    traits: { demon: true, vampire: true, vampRatio: 1.2 },
+    intents: ['demon_hex', 'vamp_bite', 'ultimate', 'vamp_bite'],
   },
 
-  // ===== 第五章：终局（每关 >1 敌人，全员融合虫巢+复活3次+深渊15层+魔族异常+血族吸血！）=====
+  // ===== 第五章：终局（v18.0 暴雪级终局强度：大幅提血攻+穿甲+BOSS单击保护，逼出弹反/破防/毒油/超载真策略！）=====
   fin_hive_wraith: {
-    name: '终焉虫魂母球', hp: 1650, atk: 186, def: 48, gold: 320,
+    name: '终焉虫魂母球', hp: 3650, atk: 305, def: 72, armorPen: 0.32, gold: 340,
     color: '#1b4332', eyeColor: '#9ef01a', style: 'finale', helmet: 'hivecrown', weapon: 'scythe', size: 1.08,
     traits: {
       swarm: true, hatchId: 'swarm_larva', hatchEvery: 3,
@@ -393,7 +415,7 @@ window.Hakimi.ENEMIES = {
     intents: ['hatch', 'demon_hex', 'vamp_bite'],
   },
   fin_abyss_vamp: {
-    name: '深渊血月魔卫', hp: 1800, atk: 198, def: 54, gold: 340,
+    name: '深渊血月魔卫', hp: 3980, atk: 325, def: 80, armorPen: 0.34, gold: 360,
     color: '#3c096c', eyeColor: '#ff4d6d', style: 'finale', helmet: 'bloodcrown', weapon: 'bloodblade', size: 1.12,
     traits: {
       swarm: true, hatchId: 'swarm_larva', hatchEvery: 3,
@@ -404,7 +426,7 @@ window.Hakimi.ENEMIES = {
     intents: ['abyss', 'vamp_bite', 'demon_hex'],
   },
   fin_demon_queen: {
-    name: '万灾暗影魔女', hp: 1920, atk: 210, def: 52, gold: 365,
+    name: '万灾暗影魔女', hp: 4250, atk: 342, def: 78, armorPen: 0.35, gold: 385,
     color: '#590d22', eyeColor: '#e0aaff', style: 'finale', helmet: 'abysscrown', weapon: 'staff', size: 1.14,
     traits: {
       swarm: true, hatchId: 'swarm_larva', hatchEvery: 3,
@@ -415,7 +437,7 @@ window.Hakimi.ENEMIES = {
     intents: ['demon_hex', 'abyss', 'heavy'],
   },
   fin_doom_lord: {
-    name: '末日万灾黑骑士', hp: 2120, atk: 220, def: 62, gold: 390,
+    name: '末日万灾黑骑士', hp: 4680, atk: 358, def: 90, armorPen: 0.36, gold: 410,
     color: '#140c24', eyeColor: '#ff9e00', style: 'finale', helmet: 'demonhorns', weapon: 'darkblade', size: 1.18,
     traits: {
       swarm: true, hatchId: 'swarm_larva', hatchEvery: 3,
@@ -426,26 +448,70 @@ window.Hakimi.ENEMIES = {
     intents: ['shield', 'heavy', 'vamp_bite'],
   },
   boss_finale_marshal: {
-    name: '终焉万灾大统领', hp: 4200, atk: 238, def: 66, gold: 1100, isBoss: true,
+    name: '终焉万灾大统领', hp: 10500, atk: 388, def: 96, armorPen: 0.36, maxSingleHitPct: 0.25, gold: 1200, isBoss: true,
     color: '#240046', eyeColor: '#ffd166', style: 'finale', helmet: 'darkcrown', weapon: 'darkblade', size: 1.5,
     traits: {
       swarm: true, hatchId: 'swarm_larva', hatchEvery: 3,
       ghost: true, reviveChance: 0.62, maxRevives: 3, reviveHpPct: 0.36,
       abyss: true, abyssHealPct: 0.06, abyssStacks: 1, abyssRatio: 0.44,
-      demon: true, vampire: true, vampRatio: 0.95,
+      demon: true, vampire: true, vampRatio: 0.9,
     },
-    intents: ['abyss', 'demon_hex', 'vamp_bite', 'heavy'],
+    intents: ['abyss', 'demon_hex', 'ultimate', 'vamp_bite'],
   },
   boss_final_emperor: {
-    name: '终焉吞世魔王·哈基米暗影皇', hp: 7200, atk: 268, def: 78, gold: 2500, isBoss: true, isFinal: true,
+    name: '终焉吞世魔王·哈基米暗影皇', hp: 18500, atk: 438, def: 112, armorPen: 0.38, maxSingleHitPct: 0.24, gold: 2800, isBoss: true, isFinal: true,
     color: '#0e031a', eyeColor: '#ff0054', style: 'finale', helmet: 'darkcrown', weapon: 'darkblade', size: 1.66,
     traits: {
       swarm: true, hatchId: 'swarm_larva', hatchEvery: 3,
-      ghost: true, reviveChance: 0.45, maxRevives: 2, reviveHpPct: 0.25,
+      ghost: true, reviveChance: 0.45, maxRevives: 2, reviveHpPct: 0.24,
       abyss: true, abyssHealPct: 0.05, abyssStacks: 1, abyssRatio: 0.42,
-      demon: true, vampire: true, vampRatio: 1.05,
+      demon: true, vampire: true, vampRatio: 0.95,
     },
-    intents: ['demon_hex', 'vamp_bite', 'abyss', 'shield', 'ultimate'],
+    intents: ['demon_hex', 'vamp_bite', 'ultimate', 'abyss', 'shield'],
+  },
+
+  // ===== 隐藏第六章：《原初星庭》4 关真结局团本死斗（仅通关第 5 章解封！）=====
+  boss_cardinal_guard: {
+    name: '圣座枢机重盾卫', hp: 11200, atk: 390, def: 128, armorPen: 0.38, maxSingleHitPct: 0.25, gold: 980, isBoss: true,
+    color: '#e9eef5', eyeColor: '#ffd166', style: 'sanctum', helmet: 'wingedhelm', weapon: 'towerShield', size: 1.44,
+    traits: { sanctumThorns: 0.22 },
+    intents: ['shield', 'heavy', 'ultimate'],
+  },
+  boss_cardinal_inquisitor: {
+    name: '圣座红衣审判官', hp: 9800, atk: 430, def: 96, armorPen: 0.42, maxSingleHitPct: 0.25, gold: 980, isBoss: true,
+    color: '#8f1d2c', eyeColor: '#fff3b0', style: 'sanctum', helmet: 'popecrown', weapon: 'judgestaff', size: 1.38,
+    traits: { demon: true },
+    intents: ['demon_hex', 'heavy', 'ultimate'],
+  },
+  boss_star_furnace: {
+    name: '畸变星核熔炉', hp: 21500, atk: 445, def: 118, armorPen: 0.4, maxSingleHitPct: 0.24, gold: 1850, isBoss: true,
+    color: '#1b4332', eyeColor: '#9ef01a', style: 'sanctum', helmet: 'alchemisthelm', weapon: 'voidorb', size: 1.58,
+    traits: { abyss: true, abyssHealPct: 0.04, abyssStacks: 1, abyssRatio: 0.38, swarm: true, eggPerTurn: 2, eggEvery: 3, eggId: 'swarm_boss_egg' },
+    intents: ['abyss', 'shield', 'ultimate', 'hatch'],
+  },
+  boss_tri_queen: {
+    name: '永夜虫皇残影', hp: 8200, atk: 375, def: 88, armorPen: 0.36, maxSingleHitPct: 0.28, gold: 760, isBoss: true,
+    color: '#2b4c14', eyeColor: '#ccff33', style: 'swarm', helmet: 'hivecrown', weapon: 'scythe', size: 1.32,
+    traits: { swarm: true, eggPerTurn: 2, eggEvery: 3, eggId: 'swarm_boss_egg' },
+    intents: ['hatch', 'poison', 'heavy'],
+  },
+  boss_tri_duke: {
+    name: '永夜冥皇残影', hp: 8400, atk: 395, def: 94, armorPen: 0.38, maxSingleHitPct: 0.28, gold: 760, isBoss: true,
+    color: '#0b132b', eyeColor: '#00f5d4', style: 'ghost', helmet: 'spiritcrown', weapon: 'ghostblade', size: 1.34,
+    traits: { ghost: true, reviveChance: 0.65, maxRevives: 3, reviveHpPct: 0.32, reviveSummon: 'ghost_soldier' },
+    intents: ['vuln', 'heavy', 'shield'],
+  },
+  boss_tri_blood: {
+    name: '永夜血魔残影', hp: 8800, atk: 415, def: 92, armorPen: 0.4, maxSingleHitPct: 0.28, gold: 760, isBoss: true,
+    color: '#450920', eyeColor: '#ff0054', style: 'vampire', helmet: 'demonhorns', weapon: 'bloodblade', size: 1.34,
+    traits: { demon: true, vampire: true, vampRatio: 0.85 },
+    intents: ['demon_hex', 'vamp_bite', 'ultimate'],
+  },
+  boss_false_dawn: {
+    name: '原初星神 · 虚伪圣光', hp: 28500, atk: 515, def: 132, armorPen: 0.44, maxSingleHitPct: 0.22, gold: 5000, isBoss: true, isFinal: true, isTrueFinal: true,
+    color: '#f8e6b4', eyeColor: '#ffd700', style: 'sanctum', helmet: 'popecrown', weapon: 'judgestaff', size: 1.72,
+    traits: { dualStance: true, demon: true, sanctumThorns: 0.18 },
+    intents: ['shield', 'heavy', 'ultimate', 'demon_hex'],
   },
 };
 
@@ -501,35 +567,34 @@ window.Hakimi.ENEMY_SKILLS = {
       if (!tpl.traits.eggEvery) tpl.traits.eggEvery = 2;
     }
 
-    // 2. 全局「由易到难」单调递增曲线：第1章新手友好上手，第2~5章逐章陡增并赋予后期敌方穿甲，根治后期无敌碾压！
-    if (!tpl.isEgg && !tpl.isThrall) {
-      const hpScale =
-        tpl.style === 'swarm' ? (tpl.isBoss ? 1.05 : 0.9) :
-        tpl.style === 'ghost' ? 1.78 :
-        tpl.style === 'abyss' ? 2.75 :
-        tpl.style === 'demon' || tpl.style === 'vampire' ? 4.1 :
-        3.7;
-      const atkScale =
-        tpl.style === 'swarm' ? (tpl.isBoss ? 0.95 : 0.86) :
-        tpl.style === 'ghost' ? 1.48 :
-        tpl.style === 'abyss' ? 1.98 :
-        tpl.style === 'demon' || tpl.style === 'vampire' ? 2.65 :
-        3.25;
-      const defScale =
-        tpl.style === 'swarm' ? 0.9 :
-        tpl.style === 'ghost' ? 1.35 :
-        tpl.style === 'abyss' ? 1.7 :
-        tpl.style === 'demon' || tpl.style === 'vampire' ? 2.15 :
-        2.75;
-      tpl.armorPen =
-        tpl.style === 'swarm' ? 0 :
-        tpl.style === 'ghost' ? 0.1 :
-        tpl.style === 'abyss' ? 0.18 :
-        tpl.style === 'demon' || tpl.style === 'vampire' ? 0.28 :
-        0.36;
-      tpl.hp = Math.round(tpl.hp * hpScale);
-      tpl.atk = Math.round(tpl.atk * atkScale);
-      tpl.def = Math.round(tpl.def * defScale);
+    // 2. 全局「由易到难」单调递增曲线（第 1~2 章沿用轻柔校准；第 3~6 章已在模板中按暴雪递减护甲曲线精确标定，防止二次翻倍失控！）
+    if (!tpl.isEgg && !tpl.isThrall && !tpl.isGhostSoldier) {
+      if (tpl.style === 'swarm' || tpl.style === 'ghost') {
+        const isTri = id.startsWith('boss_tri_');
+        if (!isTri) {
+          const hpScale = tpl.style === 'swarm' ? (tpl.isBoss ? 1.05 : 0.9) : 1.78;
+          const atkScale = tpl.style === 'swarm' ? (tpl.isBoss ? 0.95 : 0.86) : 1.48;
+          const defScale = tpl.style === 'swarm' ? 0.9 : 1.35;
+          tpl.armorPen = tpl.style === 'swarm' ? 0 : 0.1;
+          tpl.hp = Math.round(tpl.hp * hpScale);
+          tpl.atk = Math.round(tpl.atk * atkScale);
+          tpl.def = Math.round(tpl.def * defScale);
+        }
+      } else {
+        // 第 3~6 章按精确实战 DPS 曲线微调（保证后期 6~12 回合硬核策略博弈，既不会 3 回合秒杀也不会 10 万血刮痧！）
+        const lateHp =
+          tpl.style === 'abyss' ? 1.55 :
+          tpl.style === 'demon' || tpl.style === 'vampire' ? 1.48 :
+          tpl.style === 'finale' ? 1.22 :
+          1.18; // sanctum
+        const lateAtk =
+          tpl.style === 'abyss' ? 1.45 :
+          tpl.style === 'demon' || tpl.style === 'vampire' ? 1.32 :
+          tpl.style === 'finale' ? 1.2 :
+          1.15; // sanctum
+        tpl.hp = Math.round(tpl.hp * lateHp);
+        tpl.atk = Math.round(tpl.atk * lateAtk);
+      }
     }
 
     // 3. 绑定技能池（虫卵不攻击，仅倒计时孵化！）
@@ -542,7 +607,14 @@ window.Hakimi.ENEMY_SKILLS = {
       tpl.skillPool = ['blood_feast', 'blood_aegis'];
       return;
     }
-    if (id === 'boss_final_emperor') tpl.skillPool = ['apocalypse_rain', 'blood_feast', 'abyss_pulse', 'blood_aegis', 'cataclysm_slash'];
+    if (id === 'boss_false_dawn') tpl.skillPool = ['blood_aegis', 'apocalypse_rain', 'cataclysm_slash', 'hellfire_nova'];
+    else if (id === 'boss_cardinal_guard') tpl.skillPool = ['blood_aegis', 'eldritch_crush', 'cataclysm_slash'];
+    else if (id === 'boss_cardinal_inquisitor') tpl.skillPool = ['demon_chaos', 'hellfire_nova', 'cataclysm_slash'];
+    else if (id === 'boss_star_furnace') tpl.skillPool = ['abyss_pulse', 'blood_aegis', 'cataclysm_slash', 'swarm_hatch'];
+    else if (id === 'boss_tri_queen') tpl.skillPool = ['queen_decree', 'acid_barrage', 'mantis_flurry'];
+    else if (id === 'boss_tri_duke') tpl.skillPool = ['wraith_wail', 'reaper_exec', 'ghost_sanctuary'];
+    else if (id === 'boss_tri_blood') tpl.skillPool = ['hellfire_nova', 'blood_feast', 'cataclysm_slash'];
+    else if (id === 'boss_final_emperor') tpl.skillPool = ['apocalypse_rain', 'blood_feast', 'abyss_pulse', 'blood_aegis', 'cataclysm_slash'];
     else if (id === 'boss_finale_marshal') tpl.skillPool = ['abyss_pulse', 'apocalypse_rain', 'blood_feast', 'cataclysm_slash'];
     else if (tpl.style === 'finale') tpl.skillPool = ['swarm_hatch', 'demon_chaos', 'blood_feast', 'void_whisper'];
     else if (id === 'boss_hive_queen' || id === 'boss_broodmother') tpl.skillPool = ['queen_decree', 'acid_barrage', 'chitin_shell', 'mantis_flurry'];
@@ -574,19 +646,24 @@ window.Hakimi.CHAPTER_LORE = {
   abyss: { roman: 'CHAPTER III', title: '深 渊 污 染', quote: '“不要凝视裂隙太久——十五息之后，连神佑也无法挽回你的灵魂。”' },
   blood: { roman: 'CHAPTER IV', title: '魔 族 与 血 族', quote: '“猩红血月高悬尖塔，恶魔降下魔咒，血族邀你共赴永夜盛宴。”' },
   finale: { roman: 'FINAL CHAPTER', title: '终 焉 终 局', quote: '“虫巢、幽冥、深渊与血月在此交汇——唯有五阶圣骑可斩破长夜！”' },
+  sanctum: { roman: 'HIDDEN ACT VI', title: '原 初 星 庭', quote: '“日蚀背后并非虚空，而是俯瞰人间三百年的虚伪圣光……”' },
 };
 
 window.Hakimi.BOSS_QUOTES = {
   boss_broodmother: '“铁壳的旅人啊，来成为吾巢第一批幼体的温床吧！”',
   boss_hive_queen: '“吾乃虫巢女皇！千军万马不过吾一念分裂！”',
   boss_grave_lord: '“踏入坟场者，皆须以亡魂之姿永镇石碑之下！”',
-  boss_phantom_duke: '“死亡不过是起点——即便斩落吾三次，永夜仍将归来！”',
+  boss_phantom_duke: '“死亡不过是起点——即便斩落吾五次，永夜仍将归来！”',
   boss_abyss_herald: '“听见侵蚀的低语了吗？你的招式，正逐一归于虚无……”',
   boss_abyss_god: '“十五层深渊降临之时，神明亦将化作尘埃！”',
   boss_blood_duke: '“多么甘甜的骑士鲜血……你砍得越狠，吾愈发不朽！”',
   boss_blood_emperor: '“在血月与炼狱魔焰的圆舞曲中，献上你的头颅吧！”',
   boss_finale_marshal: '“四境灾厄尽归吾旗——凡人，你走不到王座之前！”',
-  boss_final_emperor: '“虫巢、幽冥、深渊、血月皆为吾冠！跪伏于哈基米暗影皇座前吧！”',
+  boss_final_emperor: '“三百年了……证明给我看，你接不接得住这整片坠落的永夜！”',
+  boss_cardinal_guard: '“擅闯原初星庭的异端，皆当就地处刑！”',
+  boss_star_furnace: '“把你体内的星火还回来，重归禁忌熔岩！”',
+  boss_tri_queen: '“三境噩梦合流——跨越三百年的灾厄将彻底吞没你！”',
+  boss_false_dawn: '“跪下吧，盛放吾心脏碎片的铁球——竟敢举刃指向造物主？！”',
 };
 
 // 炼金药水（严格遵守：无净化圣水！5 款经典战斗药水，使用不占回合）

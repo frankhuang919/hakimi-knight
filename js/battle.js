@@ -105,7 +105,11 @@ window.Hakimi.Battle = (function () {
       const tpl = ENEMIES[eid];
       const thrallScale = tpl.isThrall ? (chapterIdx >= 4 ? 1.55 : 1) : 1;
       const eggScale = tpl.isEgg ? (1 + chapterIdx * 0.25) : 1;
-      const baseHp = Math.round(tpl.hp * thrallScale * eggScale);
+      // v18.0 暴雪级后期动态压迫感：若玩家在第 4~6 章装备极度成型，首领智能提升血量以保证 6~10 回合史诗对决而非 2 回合秒杀！
+      const endgameAdapt = (tpl.isBoss && chapterIdx >= 3 && computed.atk > 260)
+        ? (1 + Math.min(1.4, (computed.atk - 260) / 340))
+        : 1;
+      const baseHp = Math.round(tpl.hp * thrallScale * eggScale * endgameAdapt);
       const baseAtk = Math.round(tpl.atk * thrallScale * (state.enemyAtkMult || 1));
       const u = {
         id: eid,
@@ -115,6 +119,7 @@ window.Hakimi.Battle = (function () {
         atk: baseAtk,
         def: tpl.def,
         armorPen: tpl.armorPen || 0,
+        maxSingleHitPct: tpl.maxSingleHitPct || 0,
         gold: tpl.gold,
         baseName: tpl.name,
         isNemesis: false,
@@ -126,6 +131,9 @@ window.Hakimi.Battle = (function () {
         size: tpl.size || 1,
         isBoss: !!tpl.isBoss,
         isFinal: !!tpl.isFinal,
+        isTrueFinal: !!tpl.isTrueFinal,
+        stance: (tpl.traits && tpl.traits.dualStance) ? 'radiant' : null,
+        stanceTurns: 0,
         isEgg: !!tpl.isEgg,
         isBossEgg: !!tpl.isBossEgg,
         hatchInto: tpl.hatchInto || null,
@@ -700,16 +708,17 @@ window.Hakimi.Battle = (function () {
       state.hitstop = Math.max(state.hitstop, enemy.isBoss ? 0.11 : 0.068);
       spawnDeathDisintegration(enemy);
       syncVampireLiveVamp();
-      const goldMult = 1 + (state.player.passive.goldBonus || 0);
+      const goldMult = (1 + (state.player.passive.goldBonus || 0)) * (runState && runState.rushMode ? 1.8 : 1);
+      const xpRushMult = runState && runState.rushMode ? 2.5 : 1;
       const isMinorSummon = !!(enemy.isEgg || enemy.isThrall || enemy.isSummoned);
       const gGain = Math.round((enemy.isSummoned ? enemy.gold * 0.35 : enemy.gold) * goldMult);
-      const xpGain = enemy.isEgg
+      const xpGain = Math.round((enemy.isEgg
         ? 6
         : enemy.isSummoned
           ? 10
           : enemy.isThrall
             ? 14
-            : Math.round(enemy.gold * 1.45 + (enemy.isBoss ? 75 : 22));
+            : Math.round(enemy.gold * 1.45 + (enemy.isBoss ? 75 : 22))) * xpRushMult);
       state.totalGoldEarned += gGain;
       state.totalXpEarned += xpGain;
 
@@ -732,7 +741,7 @@ window.Hakimi.Battle = (function () {
       if (state.player.classId === 'alchemist' && window.Hakimi.ALCHEMY_MATERIALS) {
         const matPool = window.Hakimi.ALCHEMY_MATERIALS;
         if (!runState.alchemyMats) runState.alchemyMats = {};
-        const matCount = enemy.isBoss ? 2 : 1;
+        const matCount = (enemy.isBoss ? 2 : 1) * (runState && runState.rushMode ? 2 : 1);
         const gainedNames = [];
         for (let m = 0; m < matCount; m++) {
           const pickedMat = matPool[Math.floor(Math.random() * matPool.length)];
@@ -866,6 +875,18 @@ window.Hakimi.Battle = (function () {
       const rollVar = 0.95 + Math.random() * 0.1;
       normalDmg = Math.round(normalDmg * rollVar);
       trueDmg = Math.round(trueDmg * rollVar);
+
+      // ☀️ 真最终 BOSS【原初星神 · 虚伪圣光】炽白圣光态：普通伤减免 50%，但吃【真实伤害】与【BREAK破防】额外 +80%！
+      if (enemy.stance === 'radiant') {
+        if (enemy.brokenTurns > 0) {
+          normalDmg = Math.round(normalDmg * 1.4);
+          trueDmg = Math.round(trueDmg * 1.8);
+        } else {
+          normalDmg = Math.round(normalDmg * 0.5);
+          trueDmg = Math.round(trueDmg * 1.8);
+        }
+      }
+
       const finalDmg = Math.max(4, normalDmg + trueDmg);
 
       let dmgToHp = normalDmg;
@@ -902,19 +923,47 @@ window.Hakimi.Battle = (function () {
         enemy.shield -= abs;
         dmgToHp -= abs;
       }
-      enemy.hp = Math.max(0, enemy.hp - dmgToHp - trueToHp);
-      state.stats.dmgDealt += finalDmg;
-      if (finalDmg > state.stats.maxHit) state.stats.maxHit = finalDmg;
+
+      // v18.0 暴雪级首领防一刀秒杀韧壁保护（保证玩家完整体验二阶段与机制博弈！）
+      let totalHpHit = dmgToHp + trueToHp;
+      let hitCapped = false;
+      if (enemy.maxSingleHitPct > 0 && enemy.maxHp > 0) {
+        const hitCap = Math.max(120, Math.round(enemy.maxHp * enemy.maxSingleHitPct));
+        if (totalHpHit > hitCap) {
+          totalHpHit = hitCap;
+          hitCapped = true;
+        }
+      }
+      enemy.hp = Math.max(0, enemy.hp - totalHpHit);
+      state.stats.dmgDealt += totalHpHit;
+      if (totalHpHit > state.stats.maxHit) state.stats.maxHit = totalHpHit;
       enemy.hitFlash = 0.22;
       setExpr(enemy, enemy.hp <= 0 ? 'dead' : 'hurt', 0.55);
       state.shake = Math.max(state.shake, isCrit ? 0.95 : 0.45);
       if (isCrit) state.hitstop = Math.max(state.hitstop, 0.055);
 
+      if (hitCapped) {
+        spawnFloat(enemy.x, enemy.y - 84, '🛡️首领韧壁限伤!', '#ffd166', 16);
+      }
       if (trueToHp > 0) {
-        const trueLabel = dmgToHp > 0 ? `${isCrit ? '💥' : ''}${finalDmg} (真伤${trueToHp})` : `💠真伤 ${trueToHp}!`;
+        const trueLabel = dmgToHp > 0 ? `${isCrit ? '💥' : ''}${totalHpHit} (真伤${Math.min(trueToHp, totalHpHit)})` : `💠真伤 ${totalHpHit}!`;
         spawnFloat(enemy.x, enemy.y - 34, trueLabel, '#00f5d4', isCrit ? 24 : 21);
       } else {
-        spawnFloat(enemy.x, enemy.y - 34, isCrit ? `💥${finalDmg}!` : `${finalDmg}`, isCrit ? '#ffd166' : '#ffffff', isCrit ? 26 : 21);
+        spawnFloat(enemy.x, enemy.y - 34, isCrit ? `💥${totalHpHit}!` : `${totalHpHit}`, isCrit ? '#ffd166' : '#ffffff', isCrit ? 26 : 21);
+      }
+
+      // 第六章星庭圣盾反伤（保底留 1 血，护盾优先抵挡）
+      if (enemy.traits && enemy.traits.sanctumThorns && totalHpHit > 0 && p.hp > 1) {
+        let thDmg = Math.min(Math.round(p.maxHp * 0.08), Math.max(8, Math.round(totalHpHit * enemy.traits.sanctumThorns)));
+        if (p.shield > 0) {
+          const abs = Math.min(p.shield, thDmg);
+          p.shield -= abs;
+          thDmg -= abs;
+        }
+        if (thDmg > 0) {
+          p.hp = Math.max(1, p.hp - thDmg);
+          spawnFloat(p.x, p.y - 54, `☀️圣辉反震 -${thDmg}`, '#ffd166', 15);
+        }
       }
       if (sinTriggered > 0) {
         spawnFloat(enemy.x, enemy.y - 68, `⚖️审判×${sinTriggered}层!`, '#ffd166', 20);
@@ -938,9 +987,10 @@ window.Hakimi.Battle = (function () {
         enemy.shield += Math.round(enemy.maxHp * 0.18);
         Audio.bossRoar();
         state.shake = 1.5;
-        spawnBurst(enemy.x, enemy.y, '#ff0054', 30, 'ring');
-        const p2Line = (window.Hakimi.Story && window.Hakimi.Story.BOSS_DRAMA.boss_final_emperor && window.Hakimi.Story.BOSS_DRAMA.boss_final_emperor.phase2) || '“来吧！终结我这三百年的噩梦！”';
-        showBanner(`🔥 暗影皇二阶段：${p2Line}`, '#ff4d6d', true, true);
+        spawnBurst(enemy.x, enemy.y, enemy.isTrueFinal ? '#ffd700' : '#ff0054', 32, 'ring');
+        const dramaKey = enemy.isTrueFinal ? 'boss_false_dawn' : 'boss_final_emperor';
+        const p2Line = (window.Hakimi.Story && window.Hakimi.Story.BOSS_DRAMA[dramaKey] && window.Hakimi.Story.BOSS_DRAMA[dramaKey].phase2) || '“来吧！终结我这三百年的噩梦！”';
+        showBanner(enemy.isTrueFinal ? `☀️🌑 真神觉醒二阶段：${p2Line}` : `🔥 暗影皇二阶段：${p2Line}`, enemy.isTrueFinal ? '#ffd700' : '#ff4d6d', true, true);
         if (callbacks.onCutIn) {
           callbacks.onCutIn({
             kind: 'boss',
@@ -1616,6 +1666,25 @@ window.Hakimi.Battle = (function () {
         }
 
         if (e.statuses.vuln > 0) e.statuses.vuln--;
+        // ☀️🌑 真最终 BOSS【原初星神 · 虚伪圣光】每 2 回合在「炽白圣光态」与「漆黑日蚀态」间轮转！
+        if (e.hp > 0 && e.traits && e.traits.dualStance) {
+          e.stanceTurns = (e.stanceTurns || 0) + 1;
+          if (e.stanceTurns % 2 === 0) {
+            e.stance = e.stance === 'radiant' ? 'eclipse' : 'radiant';
+            const isRad = e.stance === 'radiant';
+            spawnBurst(e.x, e.y, isRad ? '#ffd700' : '#7209b7', 26, 'ring');
+            spawnFloat(e.x, e.y - 72, isRad ? '☀️ 切换·炽白圣光态!' : '🌑 切换·漆黑日蚀态!', isRad ? '#ffd700' : '#e0aaff', 22);
+            showBanner(
+              isRad
+                ? '☀️ 【原初星神】切入「炽白圣光态」：普伤减免50%，吃【真伤/破防】翻倍！'
+                : '🌑 【原初星神】切入「漆黑日蚀态」：攻击+35%！开【G 铁壁弹反】可破神眩晕！',
+              isRad ? '#ffd700' : '#c77dff',
+              true,
+              true
+            );
+            addLog(isRad ? '☀️ 原初星神切入【炽白圣光态】（普通伤-50%，真实伤害/破防+80%）！' : '🌑 原初星神切入【漆黑日蚀态】（攻击+35%，用 G 弹反可重创破神并眩晕）！');
+          }
+        }
         rollIntent(e);
         if (callbacks.onUpdate) callbacks.onUpdate(state);
         if (checkVictory()) return;
@@ -1742,6 +1811,7 @@ window.Hakimi.Battle = (function () {
       }
 
       let dmg = baseVal;
+      if (e.stance === 'eclipse') dmg *= 1.35; // 🌑 漆黑日蚀态攻击 +35%！
       if (p.statuses.vuln > 0) dmg *= 1.25;
       if (p.statuses.curse > 0) dmg *= 1.2;
       if (p.statuses.grievous > 0) dmg *= 1.5; // 🩸 魔族【重伤】：后续所受伤害 +50%！
@@ -1752,8 +1822,11 @@ window.Hakimi.Battle = (function () {
       if (didGuard) {
         dmg *= 0.45; // 🛡️ 精准架势减伤 55%（同时暴降血族吸血量！）
       }
+      // v18.0 暴雪递减护甲减伤曲线（彻底消除高防后怪物只打 3 点挠痒痒的问题，最高减伤 62%！）
       const enemyPen = e.armorPen || 0;
-      dmg = Math.max(3, Math.round(dmg - p.def * (1 - enemyPen) * 0.72));
+      const effDef = Math.max(0, p.def * (1 - enemyPen));
+      const defMit = Math.min(0.62, effDef / (effDef + 85 + chapterIdx * 55));
+      dmg = Math.max(8, Math.round(dmg * (1 - defMit)));
 
       let remain = dmg;
       if (p.shield > 0) {
@@ -1779,8 +1852,14 @@ window.Hakimi.Battle = (function () {
         p.lungeTarget = 62;
         p.weaponSwingTarget = 1.1;
         spawnVFX('heavy_cleave', p.x, p.y, e.x, e.y, '#ffd166', 0.45);
-        const ripDmg = dealPlayerDamage(e, { mult: 0.85, poiseDmg: 2 });
-        spawnFloat(e.x, e.y - 62, `⚔️弹反 ${ripDmg}!`, '#ffd166', 22);
+        const ripDmg = dealPlayerDamage(e, { mult: 0.85, poiseDmg: e.stance === 'eclipse' ? 5 : 2 });
+        spawnFloat(e.x, e.y - 62, e.stance === 'eclipse' ? `⚡弹反破神 ${ripDmg}!` : `⚔️弹反 ${ripDmg}!`, '#ffd166', 22);
+        if (e.stance === 'eclipse' && e.hp > 0) {
+          e.statuses.stun = 1;
+          e.statuses.vuln = 2;
+          showBanner('⚡ 弹反破神！精准铁壁震碎了原初星神的漆黑日蚀攻势（眩晕+破甲）！', '#ffd700', true, false);
+          addLog('⚡ 【弹反破神】在漆黑日蚀态下精准弹反，震晕原初星神并附加 2 回合破甲！');
+        }
         gainSoul(2);
         await wait(180);
         p.lungeTarget = 0;

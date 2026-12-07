@@ -7,6 +7,7 @@ window.Hakimi.CUSTOM_BG_MANIFEST = {
   abyss: 'assets/bg_abyss.jpg',
   blood: 'assets/bg_blood.jpg',
   finale: 'assets/bg_finale.jpg',
+  sanctum: 'assets/bg_title.jpg',
   altar: 'assets/bg_altar.jpg',
 };
 window.Hakimi.HERO_PORTRAITS = {

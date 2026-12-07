@@ -1832,6 +1832,8 @@ window.Hakimi.Renderer = (function () {
     const badges = [];
     if (!isPlayer && unit.traits) {
       if (unit.isNemesis) badges.push({ text: '🔥宿敌', bg: '#d00000' });
+      if (unit.stance === 'radiant') badges.push({ text: '☀️圣光减伤', bg: '#b5830a' });
+      if (unit.stance === 'eclipse') badges.push({ text: '🌑日蚀狂暴', bg: '#5a189a' });
       if (unit.isEgg) badges.push({ text: `🥚${unit.hatchTurns || 1}回合${unit.eggStack > 1 ? `×${unit.eggStack}` : ''}`, bg: unit.isBossEgg ? '#7209b7' : '#386641' });
       if (unit.isThrall) badges.push({ text: '🛡️代伤', bg: '#9d0208' });
       if (unit.traits.ghost) badges.push({ text: `👻${unit.revivesUsed || 0}/${unit.traits.maxRevives || 3}`, bg: '#1d4e89' });
@@ -1965,7 +1967,7 @@ window.Hakimi.Renderer = (function () {
     const focusX = state.cameraFocusX !== undefined ? state.cameraFocusX : (isPortrait ? 450 : 460);
     const focusY = state.cameraFocusY !== undefined ? state.cameraFocusY : 240;
     const offsetX = cw / 2 - focusX * scale;
-    const offsetY = ch * (isPortrait ? 0.54 : 0.625) - focusY * scale;
+    const offsetY = ch * (isPortrait ? 0.52 : 0.575) - focusY * scale;
     state._view = { scale, offsetX, offsetY, cw, ch };
 
     // 1.5 释放技能/神器大招时的全屏电影聚光压暗层

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=17.0" />
+  <link rel="stylesheet" href="style.css?v=18.0" />
 </head>
 <body>
   <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
@@ -44,7 +44,8 @@
       </nav>
     </div>
 
-    <div class="title-foot-left">VER. 17.0</div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 18.0</div>
+    <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
 
@@ -90,6 +91,10 @@
         <div id="dossier-stats" class="dossier-stats"></div>
         <div id="dossier-passive" class="dossier-passive"></div>
         <div id="dossier-skills" class="dossier-skills"></div>
+        <div id="select-mode-bar" class="select-mode-bar hidden">
+          <button id="btn-mode-classic" class="mode-pill active" type="button">经典远征（全 44 关）</button>
+          <button id="btn-mode-rush" class="mode-pill" type="button">⚡ 日蚀极速远征（14关精华 · 2.5×经验）</button>
+        </div>
         <button id="btn-start-expedition" class="btn-start-game">誓 约 出 征</button>
       </aside>
     </div>
@@ -466,10 +471,11 @@
   <div id="modal-final" class="modal hidden">
     <div class="modal-card modal-md final-modal">
       <div class="ascend-crown">🏆</div>
-      <h2>传 说 终 局 达 成 ！</h2>
+      <h2 id="final-modal-heading">传 说 终 局 达 成 ！</h2>
       <canvas id="final-knight-canvas" width="160" height="160"></canvas>
       <div id="final-summary" class="final-summary"></div>
       <div class="modal-actions">
+        <button id="btn-final-sanctum" class="btn btn-gold hidden">🌌 撕裂日蚀 · 踏入隐藏第六章《原初星庭》</button>
         <button id="btn-final-poster" class="btn btn-outline">📸 保存终局通关海报</button>
         <button id="btn-final-keep" class="btn btn-outline">🗺️ 留在本局刷神器</button>
         <button id="btn-final-new" class="btn btn-gold">⚔️ 开启新职业进化树</button>
@@ -520,19 +526,19 @@
     <div class="cinema-bar bottom-bar"></div>
   </div>
 
-  <script src="js/assets_manifest.js?v=17.0"></script>
+  <script src="js/assets_manifest.js?v=18.0"></script>
   <script src="js/audio.js?v=15"></script>
   <script src="js/data_classes.js?v=16.0"></script>
   <script src="js/data_equipment.js?v=15.2"></script>
-  <script src="js/data_stages.js?v=16.0"></script>
-  <script src="js/data_story.js?v=15"></script>
+  <script src="js/data_stages.js?v=18.0"></script>
+  <script src="js/data_story.js?v=18.0"></script>
   <script src="js/data_events.js?v=15.2"></script>
   <script src="js/item_icons.js?v=15"></script>
   <script src="js/renderer_bg.js?v=15"></script>
-  <script src="js/renderer_units.js?v=17.0"></script>
-  <script src="js/intro_cinema.js?v=15"></script>
+  <script src="js/renderer_units.js?v=18.0"></script>
+  <script src="js/intro_cinema.js?v=18.0"></script>
   <script src="js/poster.js?v=15"></script>
-  <script src="js/battle.js?v=16.0"></script>
-  <script src="js/main.js?v=17.0"></script>
+  <script src="js/battle.js?v=18.0"></script>
+  <script src="js/main.js?v=18.0"></script>
 </body>
 </html>

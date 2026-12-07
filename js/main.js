@@ -208,7 +208,38 @@ window.Hakimi.App = (function () {
   let titleAnimId = null;
   let selectAnimId = null;
   let selectedClassId = 'heavy';
+  let selectedRushMode = false;
   let touchInspectMode = false;
+
+  // 方案 A：6 初始职业 + 4 隐藏职业按章节里程碑阶梯解封（1~4 章各解封 1 位；第 5 章解封隐藏第六章与极速远征！）
+  function getBestStageReached() {
+    const saved = loadRun();
+    return Math.max(
+      codex.maxStageReached || 0,
+      runState ? runState.maxUnlockedStage || 0 : 0,
+      saved ? saved.maxUnlockedStage || 0 : 0,
+      (codex.wins || 0) > 0 ? 40 : 0
+    );
+  }
+  function isClassUnlocked(cid) {
+    if (codex.devUnlockAll) return true;
+    const lockMeta = window.Hakimi.Story && window.Hakimi.Story.LOCKED_CLASS_LORE && window.Hakimi.Story.LOCKED_CLASS_LORE[cid];
+    if (!lockMeta) return true;
+    return getBestStageReached() >= lockMeta.unlockStage;
+  }
+  function isSanctumUnlocked() {
+    return !!codex.devUnlockAll || (codex.wins || 0) >= 1 || getBestStageReached() >= 40;
+  }
+  function getNextStageNum(stageNum) {
+    const rush = window.Hakimi.RUSH_STAGE_INDICES || [];
+    if (runState && runState.rushMode && rush.length > 0) {
+      const idx = rush.indexOf(stageNum);
+      if (idx >= 0 && idx + 1 < rush.length) return rush[idx + 1];
+      const higher = rush.find((n) => n > stageNum);
+      return higher !== undefined ? higher : Math.min(43, stageNum + 1);
+    }
+    return Math.min(43, stageNum + 1);
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -281,7 +312,8 @@ window.Hakimi.App = (function () {
   }
 
   function stageIndexToCoords(idx) {
-    const c = Math.max(0, Math.min(39, idx));
+    const c = Math.max(0, Math.min(43, idx));
+    if (c >= 40) return { chapterIdx: 5, groupIdx: 0, stageIdx: c - 40 };
     return { chapterIdx: Math.floor(c / 8), groupIdx: Math.floor((c % 8) / 4), stageIdx: c % 4 };
   }
 
@@ -392,10 +424,11 @@ window.Hakimi.App = (function () {
 
     CLASS_ORDER.forEach((cid) => {
       const cls = CLASSES[cid];
+      const unlocked = isClassUnlocked(cid);
       const btn = document.createElement('button');
-      btn.className = 'dock-medallion' + (cid === selectedClassId ? ' selected' : '');
+      btn.className = 'dock-medallion' + (cid === selectedClassId ? ' selected' : '') + (unlocked ? '' : ' is-locked');
       btn.dataset.cid = cid;
-      btn.innerHTML = `<canvas width="64" height="64"></canvas><span>${cls.name}</span>`;
+      btn.innerHTML = `${unlocked ? '' : '<i class="dock-lock-seal">🔒</i>'}<canvas width="64" height="64"></canvas><span>${cls.name}</span>`;
       btn.addEventListener('click', () => {
         selectedClassId = cid;
         Audio.click();
@@ -405,6 +438,23 @@ window.Hakimi.App = (function () {
       dock.appendChild(btn);
       dockCanvases.push({ canvas: btn.querySelector('canvas'), cls });
     });
+
+    // 若已通关第 5 章（或开启开发者全解封态），显示「经典 44 关 vs 日蚀极速远征 14 关」防疲劳切换栏！
+    const modeBar = $('select-mode-bar');
+    if (modeBar) {
+      const sanctumOpen = isSanctumUnlocked();
+      modeBar.classList.toggle('hidden', !sanctumOpen);
+      if (!sanctumOpen) selectedRushMode = false;
+      const bClassic = $('btn-mode-classic');
+      const bRush = $('btn-mode-rush');
+      const syncModePills = () => {
+        if (bClassic) bClassic.classList.toggle('active', !selectedRushMode);
+        if (bRush) bRush.classList.toggle('active', selectedRushMode);
+      };
+      syncModePills();
+      if (bClassic) bClassic.onclick = () => { selectedRushMode = false; Audio.click(); syncModePills(); updateSelectDossier(selectedClassId); };
+      if (bRush) bRush.onclick = () => { selectedRushMode = true; Audio.click(); syncModePills(); updateSelectDossier(selectedClassId); };
+    }
 
     updateSelectDossier(selectedClassId);
 
@@ -460,9 +510,11 @@ window.Hakimi.App = (function () {
 
   function updateSelectDossier(cid) {
     const cls = CLASSES[cid];
-    $('showcase-caption').textContent = `${cls.name} · ${cls.role}`;
+    const unlocked = isClassUnlocked(cid);
+    const lockMeta = window.Hakimi.Story && window.Hakimi.Story.LOCKED_CLASS_LORE && window.Hakimi.Story.LOCKED_CLASS_LORE[cid];
+    $('showcase-caption').textContent = unlocked ? `${cls.name} · ${cls.role}` : `🔒 禁忌血脉 · ${cls.name}`;
     $('dossier-name').textContent = cls.name;
-    $('dossier-role').textContent = cls.role;
+    $('dossier-role').textContent = unlocked ? cls.role : (lockMeta ? lockMeta.faction : '封印血脉');
     $('dossier-desc').textContent = cls.desc;
     $('dossier-stats').innerHTML = `
       <span>❤️ 生命 ${cls.stats.hp}</span>
@@ -471,31 +523,54 @@ window.Hakimi.App = (function () {
       <span>💥 暴击 ${cls.stats.crit}%</span>
       <span>💨 闪避 ${cls.stats.dodge}%</span>
     `;
-    $('dossier-passive').innerHTML = `<b>✦ 被动 · ${cls.passive.name}：</b>${cls.passive.desc}`;
+    if (!unlocked && lockMeta) {
+      $('dossier-passive').innerHTML = `
+        <div class="dossier-lock-scroll">
+          <div>🔒 <b>教廷封印密卷：</b>${lockMeta.whisper}</div>
+          <div style="margin-top:4px">✦ 解封条件：<b>${lockMeta.milestone}</b></div>
+        </div>
+      `;
+    } else {
+      $('dossier-passive').innerHTML = `<b>✦ 被动 · ${cls.passive.name}：</b>${cls.passive.desc}`;
+    }
     const basicRow = `<div class="d-skill-row d-basic-row"><b>${cls.basic.icon} 普攻 · ${cls.basic.name}</b>（无CD·+1战魂）：${cls.basic.desc}</div>`;
     $('dossier-skills').innerHTML =
       basicRow +
       cls.skills
         .map((s) => `<div class="d-skill-row"><b>${s.icon} ${s.name}</b>（CD ${s.cd}）：${s.desc}</div>`)
         .join('');
-    $('btn-start-expedition').textContent = `誓 约 出 征 · ${cls.name}`;
+    const startBtn = $('btn-start-expedition');
+    if (!unlocked && lockMeta) {
+      startBtn.disabled = true;
+      startBtn.classList.add('is-locked-btn');
+      startBtn.textContent = `🔒 ${lockMeta.milestone}`;
+    } else {
+      startBtn.disabled = false;
+      startBtn.classList.remove('is-locked-btn');
+      startBtn.textContent = selectedRushMode ? `⚡ 极速出征 · ${cls.name}` : `誓 约 出 征 · ${cls.name}`;
+    }
   }
 
   function startNewRun(classId) {
+    if (!isClassUnlocked(classId)) return;
     const cls = CLASSES[classId];
+    const rushOn = !!selectedRushMode && isSanctumUnlocked();
+    const rushArr = window.Hakimi.RUSH_STAGE_INDICES || [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 40, 41, 42, 43];
+    const firstStage = rushOn ? rushArr[0] : 0;
     runState = {
       classId,
+      rushMode: rushOn,
       tier: 1,
-      level: 1,
+      level: rushOn ? 3 : 1,
       xp: 0,
-      skillPoints: 0,
+      skillPoints: rushOn ? 2 : 0,
       skillLevels: [1, 1, 1], // 开局 Lv.1 即解锁全 3 个主动技能！升级获得技能点专注强化至 Lv.5！
       currentTitle: cls.name,
       pathIndices: [], // 独立分叉血统路径索引 [0..2, 0..2, 0..2, 0..2]
       evolutionNames: [cls.name],
       visual: {},
-      gold: 50,
-      dust: 40, // ✨ 星魂粉尘（分解装备产出，用于神炉 +1~+10 强化与套装定向重铸！）
+      gold: rushOn ? 140 : 50,
+      dust: rushOn ? 100 : 40, // ✨ 星魂粉尘（分解装备产出，用于神炉 +1~+10 强化与套装定向重铸！）
       permBonus: { hp: 0, atk: 0, def: 0 },
       nextBattleBuff: {},
       triggeredEvents: [],
@@ -507,10 +582,10 @@ window.Hakimi.App = (function () {
         ? { heal: 3, shield: 2, haste: 0, fury: 1, venom: 1 } // 牧师被动：开局自带丰厚药水！
         : { heal: 2, shield: 1, haste: 0, fury: 0, venom: 1 },
       alchemyMats: classId === 'alchemist'
-        ? { stardust: 1, dragonblood: 0, voidember: 0, quicksilver: 0, glowherb: 1 } // 炼金术士初始赠送 2 份基础素材，首胜即可体验炼金熔炉！
+        ? { stardust: 1, dragonblood: rushOn ? 1 : 0, voidember: 0, quicksilver: 0, glowherb: 1 } // 炼金术士初始赠送基础素材，首胜即可体验炼金熔炉！
         : {},
-      currentStage: 0,
-      maxUnlockedStage: 0,
+      currentStage: firstStage,
+      maxUnlockedStage: firstStage,
       pendingAscensionDepth: null,
       battleSpeed: 1,
       startedAt: Date.now(),
@@ -520,7 +595,7 @@ window.Hakimi.App = (function () {
     saveCodex();
     saveRun();
     showScreen('battle');
-    startStage(0);
+    startStage(firstStage);
   }
 
   function resumeRun() {
@@ -686,15 +761,20 @@ window.Hakimi.App = (function () {
     }
 
     $('hud-chapter').textContent = `${chapter.name} · ${group.name}`;
-    $('hud-stage').textContent = `第 ${stageNum + 1}/40 关 · ${stage.name}`;
+    const rushArr = window.Hakimi.RUSH_STAGE_INDICES || [];
+    const rushIdx = runState.rushMode ? rushArr.indexOf(stageNum) : -1;
+    $('hud-stage').textContent = rushIdx >= 0
+      ? `⚡极速 ${rushIdx + 1}/${rushArr.length} · ${stage.name}`
+      : `第 ${stageNum + 1}/${isSanctumUnlocked() ? 44 : 40} 关 · ${stage.name}`;
     const mechPill = $('hud-mechanic-pill');
     if (mechPill) {
       const shortRules = {
         swarm: '🥚 每2回合产卵 · 拍碎虫卵引爆【碎卵酸爆】',
-        ghost: '👻 亡灵可复活3次 · 破防/超载斩杀直接【超度】',
+        ghost: '👻 亡灵可复活5次并召鬼兵 · 破防/超载斩杀直接【超度】',
         abyss: '👁️ 15层侵蚀必死 · ≥8层超载可逆转净化-2层',
-        blood: '😈 铁壁弹反弹回魔族魔咒 · 🩸 毒油破血族吸血',
-        finale: '🌌 五境灾厄融合 · 破防/毒油/超载全反制生效',
+        blood: '😈 魔族沉睡/重伤(G弹反可反弹) · 🩸 毒油破血族吸血',
+        finale: '🌌 终局高穿甲死斗 · 善用 G 弹反与破防超载！',
+        sanctum: '☀️🌑 隐藏第六章：圣光态吃真伤破防翻倍 · 日蚀态 G 弹反破神！',
       };
       mechPill.textContent = shortRules[chapter.key] || chapter.subtitle;
       mechPill.onmouseenter = () => showTooltip(`📜 ${chapter.name} · 专属机制与反制`, chapter.subtitle, chapter.mechanicHint);
@@ -1002,8 +1082,9 @@ window.Hakimi.App = (function () {
     runState.gold += goldEarned;
     const levelNotices = grantExperience(xpEarned || 0);
     Audio.coin();
-    if (stageNum + 1 > runState.maxUnlockedStage && stageNum + 1 <= 40) {
-      runState.maxUnlockedStage = stageNum + 1;
+    const nextUnlocked = getNextStageNum(stageNum);
+    if (nextUnlocked > runState.maxUnlockedStage && nextUnlocked <= 43) {
+      runState.maxUnlockedStage = nextUnlocked;
     }
     if ((stageNum + 1) > (codex.maxStageReached || 0)) {
       codex.maxStageReached = stageNum + 1;
@@ -1028,12 +1109,25 @@ window.Hakimi.App = (function () {
 
     const { chapterIdx, groupIdx, stageIdx } = stageIndexToCoords(stageNum);
 
+    // 第 5 章第 40 关（表结局）：解封隐藏第六章《原初星庭》与二周目极速远征！
     if (stageNum === 39) {
-      runState.completed = true;
       codex.wins = (codex.wins || 0) + 1;
+      codex.maxStageReached = Math.max(codex.maxStageReached || 0, 40);
+      runState.maxUnlockedStage = Math.max(runState.maxUnlockedStage || 0, 40);
       saveCodex();
       saveRun();
-      openFinalVictoryModal(goldEarned);
+      openFinalVictoryModal(goldEarned, false);
+      return;
+    }
+
+    // 隐藏第六章第 44 关（6-4 真最终 BOSS）：触发 5 职业分支好莱坞真结局！
+    if (stageNum === 43) {
+      runState.completed = true;
+      codex.trueWins = (codex.trueWins || 0) + 1;
+      codex.maxStageReached = 44;
+      saveCodex();
+      saveRun();
+      openFinalVictoryModal(goldEarned, true);
       return;
     }
 
@@ -1280,8 +1374,8 @@ window.Hakimi.App = (function () {
     }
 
     const primary = $('btn-result-primary');
-    const nextSt = Math.min(39, stageNum + 1);
-    const shouldEvent = !willAscend && stageNum % 2 === 1 && !(runState.triggeredEvents || []).includes(stageNum) && stageNum < 39;
+    const nextSt = getNextStageNum(stageNum);
+    const shouldEvent = !willAscend && (stageNum % 2 === 1) && !(runState.triggeredEvents || []).includes(stageNum) && stageNum < 39;
     if (willAscend) {
       primary.textContent = '👑 开启章节升阶仪式（3选1）';
       primary.onclick = () => {
@@ -1753,7 +1847,7 @@ window.Hakimi.App = (function () {
         }
         saveRun();
         $('modal-ascend').classList.add('hidden');
-        startStage(Math.min(39, runState.currentStage + 1));
+        startStage(getNextStageNum(runState.currentStage));
       });
       grid.appendChild(card);
     });
@@ -2140,12 +2234,16 @@ window.Hakimi.App = (function () {
   function renderMapBoard() {
     const tabsEl = $('map-chapter-tabs');
     tabsEl.innerHTML = '';
-    const romans = ['I', 'II', 'III', 'IV', 'V'];
+    const romans = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+    const sanctumOpen = isSanctumUnlocked();
     CHAPTERS.forEach((ch, idx) => {
+      const lockedHidden = !!ch.isHidden && !sanctumOpen;
       const btn = document.createElement('button');
-      btn.className = 'realm-tab' + (idx === mapChapterTab ? ' active' : '');
-      btn.innerHTML = `<b>${romans[idx]} · ${ch.name.replace(/^.*?·\s*/, '')}</b><span>${idx * 8 + 1}~${idx * 8 + 8} 关</span>`;
+      btn.className = 'realm-tab' + (idx === mapChapterTab ? ' active' : '') + (lockedHidden ? ' off' : '');
+      const rangeStr = idx === 5 ? '41~44 关' : `${idx * 8 + 1}~${idx * 8 + 8} 关`;
+      btn.innerHTML = `<b>${romans[idx]} · ${lockedHidden ? '🔒 隐藏境' : ch.name.replace(/^.*?·\s*/, '')}</b><span>${lockedHidden ? '通关第5章解封' : rangeStr}</span>`;
       btn.addEventListener('click', () => {
+        if (lockedHidden) return;
         Audio.click();
         mapChapterTab = idx;
         renderMapBoard();
@@ -2169,8 +2267,8 @@ window.Hakimi.App = (function () {
       wrap.innerHTML = `<div class="node-track-label">${grp.name} <span style="font-size:11px;color:#72efdd;font-weight:700">（第2关后触发 🕯️暗黑奇遇 ｜ 第4关后触发 🔥篝火营地/升阶）</span></div><div class="node-track-row"></div>`;
       const row = wrap.querySelector('.node-track-row');
       grp.stages.forEach((st, sIdx) => {
-        const absIdx = mapChapterTab * 8 + gIdx * 4 + sIdx;
-        const unlocked = absIdx <= runState.maxUnlockedStage;
+        const absIdx = mapChapterTab === 5 ? (40 + sIdx) : (mapChapterTab * 8 + gIdx * 4 + sIdx);
+        const unlocked = !!codex.devUnlockAll || absIdx <= runState.maxUnlockedStage;
         const cleared = absIdx < runState.maxUnlockedStage;
         const isNow = absIdx === runState.currentStage;
         if (sIdx > 0) {
@@ -2310,13 +2408,19 @@ window.Hakimi.App = (function () {
     });
   }
 
-  function openFinalVictoryModal(goldEarned) {
+  function openFinalVictoryModal(goldEarned, isTrueEnding) {
     const secs = Math.max(1, (Date.now() - (runState.startedAt || Date.now())) / 1000);
     const m = Math.floor(secs / 60), s = Math.floor(secs % 60);
-    const beats = (window.Hakimi.Story && window.Hakimi.Story.TRUE_ENDING_BEATS) || [];
+    const story = window.Hakimi.Story || {};
+    const trueObj = story.getTrueEndingForClass ? story.getTrueEndingForClass(runState.classId) : { kicker: 'TRUE ENDING · 破晓传火', posterTitle: '原初星庭 · 真结局', beats: story.TRUE_ENDING_BEATS || [] };
+    const beats = isTrueEnding ? trueObj.beats : (story.FALSE_ENDING_BEATS || story.TRUE_ENDING_BEATS || []);
+    const kicker = isTrueEnding ? trueObj.kicker : 'ACT V CLEAR · 表结局反转 · 隐藏第六章解封';
+    const headingEl = $('final-modal-heading');
+    if (headingEl) headingEl.textContent = isTrueEnding ? '真 结 局 · 弑 神 破 晓 ！' : '终 焉 王 座 已 破 · 隐 藏 境 开 启 ！';
+
     const beatsHtml = beats.map((b) => `<p class="ending-beat">${b}</p>`).join('');
     $('final-summary').innerHTML = `
-      <div class="ending-kicker">TRUE ENDING · 破晓传火</div>
+      <div class="ending-kicker">${kicker}</div>
       ${beatsHtml}
       <div class="ending-stats">
         <div><b>神话血统传记：</b>${runState.evolutionNames.join(' ➔ ')}</div>
@@ -2324,19 +2428,34 @@ window.Hakimi.App = (function () {
       </div>
     `;
     const cls = CLASSES[runState.classId];
-    Renderer.renderPreview($('final-knight-canvas'), {
-      color: cls.color, accent: cls.accent, eyeColor: runState.visual.eyeColor || cls.eyeColor,
-      helmet: cls.helmet, weapon: cls.weapon, visual: runState.visual, gearVisual: Renderer.buildGearVisual(runState),
-      tier: runState.tier, expression: 'victory',
+    Renderer.renderHeroPortrait($('final-knight-canvas'), runState.classId, {
+      t: 0.6,
+      rimColor: cls.eyeColor,
+      large: true,
+      circle: false,
+      fallback: {
+        color: cls.color, accent: cls.accent, eyeColor: runState.visual.eyeColor || cls.eyeColor,
+        helmet: cls.helmet, weapon: cls.weapon, visual: runState.visual, gearVisual: Renderer.buildGearVisual(runState),
+        tier: runState.tier, expression: 'victory',
+      },
     });
+    const sanctumBtn = $('btn-final-sanctum');
+    if (sanctumBtn) {
+      sanctumBtn.classList.toggle('hidden', !!isTrueEnding);
+      sanctumBtn.onclick = () => {
+        Audio.horn();
+        closeAllModals();
+        startStage(40);
+      };
+    }
     const fPoster = $('btn-final-poster');
     if (fPoster) {
-      fPoster.textContent = '📸 保存终局通关海报';
+      fPoster.textContent = isTrueEnding ? '📸 保存真结局荣耀海报' : '📸 保存终局通关海报';
       fPoster.onclick = async () => {
         Audio.click();
         fPoster.textContent = '⏳ 生成海报中…';
         if (window.Hakimi.Poster) {
-          await window.Hakimi.Poster.downloadBattlePoster(runState, '终焉王座 · 哈基米暗影皇', { grade: 'S', turns: 0, breaks: 0, parries: 0 }, true);
+          await window.Hakimi.Poster.downloadBattlePoster(runState, isTrueEnding ? trueObj.posterTitle : '终焉王座 · 哈基米暗影皇', { grade: 'S', turns: 0, breaks: 0, parries: 0 }, true);
           fPoster.textContent = '✅ 终局海报已保存！';
         }
       };
@@ -2529,9 +2648,37 @@ window.Hakimi.App = (function () {
     }
 
     $('btn-start-expedition').addEventListener('click', () => {
+      if (!isClassUnlocked(selectedClassId)) return;
       Audio.horn();
       startNewRun(selectedClassId);
     });
+
+    // 作者/验收快捷调试口：标题页左下角 VER. 18.0 连续点击 5 下，切换全解封测试态 / 正常阶梯解封态！
+    const verBadge = $('title-ver-badge');
+    if (verBadge) {
+      let verClicks = 0;
+      let verTimer = null;
+      verBadge.addEventListener('click', (e) => {
+        e.stopPropagation();
+        verClicks++;
+        if (verTimer) clearTimeout(verTimer);
+        verTimer = setTimeout(() => { verClicks = 0; }, 2200);
+        if (verClicks >= 5) {
+          verClicks = 0;
+          codex.devUnlockAll = !codex.devUnlockAll;
+          saveCodex();
+          Audio.ascend();
+          const toast = $('title-dev-toast');
+          if (toast) {
+            toast.classList.remove('hidden');
+            toast.textContent = codex.devUnlockAll
+              ? '🔓 开发者全解封态已开启：10 职业 + 隐藏第六章《原初星庭》+ ⚡ 极速远征已全部解封！'
+              : '🔒 已恢复正常玩家阶梯解封进度（1~4章逐一解封隐藏职业，第5章解封第六章）。';
+            setTimeout(() => toast.classList.add('hidden'), 3600);
+          }
+        }
+      });
+    }
     $('cinematic-overlay').addEventListener('click', () => {
       $('cinematic-overlay').classList.add('hidden');
     });
