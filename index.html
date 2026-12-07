@@ -3,73 +3,82 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>哈基米骑士 · 暗黑奇幻回合制远征</title>
-  <link rel="stylesheet" href="style.css?v=16.0" />
+  <title>哈基米骑士 · 日蚀圣殿</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=17.0" />
 </head>
 <body>
-  <!-- ==================== 场景零：3A 史诗开场标题封面页（Title Screen） ==================== -->
+  <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
   <section id="screen-title" class="game-viewport title-screen">
     <canvas id="title-bg-canvas" class="full-canvas"></canvas>
+    <div class="title-godrays"></div>
     <div class="title-vignette"></div>
 
     <div class="title-corner-dock">
-      <button id="btn-bgm-title" class="game-icon-btn" title="背景音乐开关">🎵<span>音乐</span></button>
-      <button id="btn-mute-title" class="game-icon-btn" title="总音量开关">🔊<span>音效</span></button>
+      <button id="btn-bgm-title" class="title-ghost-icon" title="背景音乐">♪</button>
+      <button id="btn-mute-title" class="title-ghost-icon" title="总音效">◈</button>
     </div>
 
     <div class="title-centerpiece">
-      <div class="title-emblem-ring">
-        <canvas id="title-emblem-canvas" width="124" height="124"></canvas>
-      </div>
-      <div class="title-kicker">DARK MEDIEVAL TURN-BASED EXPEDITION</div>
+      <div class="title-kicker">E C L I P S E &nbsp; O F &nbsp; T H E &nbsp; S T A R &nbsp; C O R E</div>
       <h1 class="title-hero-logo">哈 基 米 骑 士</h1>
-      <div class="title-ornament-rule"><span>✦</span></div>
-      <div class="title-features-strip">
-        <span>10大职业 · 1200血统进化</span><i>·</i>
-        <span>炼金熔炉与真伤审判</span><i>·</i>
-        <span>四境灾厄与终焉王座</span><i>·</i>
-        <span>自适应交响配乐</span>
-      </div>
+      <div class="title-ornament-rule"><span>◆</span></div>
+      <p class="title-epigraph">于永夜日蚀之下，重燃最后一枚星核</p>
 
-      <div class="title-menu-stack">
-        <button id="btn-title-continue" class="title-menu-btn is-continue hidden">▶ 继续上次远征</button>
-        <button id="btn-title-new" class="title-menu-btn is-primary">⚔️ 踏入圣殿 · 开启新征途</button>
-        <button id="btn-title-codex" class="title-menu-btn">📖 骑士典籍 · 编年史与神器</button>
-        <button id="btn-title-prologue" class="title-prologue-link">🎬 重温五幕电影片头 · 三百年日蚀之谜</button>
-      </div>
-      <div class="title-hint-line">🔊 点击任意处唤醒《哈基米圣殿交响序曲》 ｜ 版本 v16.0 圣教与炼金资料片</div>
+      <nav class="title-menu-stack" aria-label="主菜单">
+        <button id="btn-title-continue" class="title-blade-item is-continue hidden">
+          <span class="tb-main">继 续 征 途</span>
+          <span id="title-continue-sub" class="tb-sub"></span>
+        </button>
+        <button id="btn-title-new" class="title-blade-item is-primary">
+          <span class="tb-main">踏 入 圣 殿</span>
+        </button>
+        <button id="btn-title-codex" class="title-blade-item">
+          <span class="tb-main">圣 殿 典 籍</span>
+        </button>
+        <button id="btn-title-prologue" class="title-blade-item is-quiet">
+          <span class="tb-main">重 温 序 幕</span>
+        </button>
+      </nav>
     </div>
+
+    <div class="title-foot-left">VER. 17.0</div>
+    <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
 
-  <!-- ==================== 场景一：全屏 3A 角色选择祭坛 ==================== -->
-  <section id="screen-select" class="game-viewport hidden">
+  <!-- ==================== 场景一：全屏殿堂骑士择主圣殿 ==================== -->
+  <section id="screen-select" class="game-viewport select-screen hidden">
     <canvas id="select-bg-canvas" class="full-canvas"></canvas>
+    <div class="select-vignette"></div>
 
-    <!-- 顶栏游戏标题与右上菜单 -->
+    <!-- 顶栏：极简圣殿铭文与右上微光控制 -->
     <div class="select-topbar">
       <div class="game-logo-box">
-        <div class="logo-crest">⚔️</div>
+        <div class="logo-crest">◆</div>
         <div>
           <h1 class="game-title">哈 基 米 骑 士</h1>
-          <div class="game-tagline">DARK MEDIEVAL TURN-BASED EXPEDITION · 10大职业 · 1200 独立进化树 · 18 套装 · 15 传说神器</div>
+          <div class="game-tagline">择一星核骑士，步入日蚀圣殿</div>
         </div>
       </div>
       <div class="hud-icon-dock">
-        <button id="btn-resume" class="game-pill-btn gold hidden">▶ 继续上次远征</button>
+        <button id="btn-resume" class="game-pill-btn gold hidden">继续征途</button>
         <button id="btn-back-title" class="game-icon-btn" title="返回标题封面">🏛️<span>封面</span></button>
-        <button id="btn-codex-home" class="game-icon-btn" title="进化树与神器图鉴">📖<span>图鉴</span></button>
-        <button id="btn-bgm-home" class="game-icon-btn" title="背景音乐开关">🎵<span>音乐</span></button>
-        <button id="btn-mute-home" class="game-icon-btn" title="总音量开关">🔊<span>音效</span></button>
+        <button id="btn-codex-home" class="game-icon-btn" title="圣殿典籍">📖<span>典籍</span></button>
+        <button id="btn-bgm-home" class="game-icon-btn" title="背景音乐">🎵<span>音乐</span></button>
+        <button id="btn-mute-home" class="game-icon-btn" title="总音效">🔊<span>音效</span></button>
       </div>
     </div>
 
-    <!-- 中央：左侧祭坛大骑士展示 + 右侧暗黑锻铁职业档案卡 -->
+    <!-- 中央：左侧完整画框 3A 立绘展示 + 右侧暗黑圣典职业档案（严格自适应，永不重叠） -->
     <div class="select-stage">
       <div class="hero-pedestal-zone">
         <div class="pedestal-halo"></div>
-        <canvas id="hero-showcase-canvas" width="320" height="320"></canvas>
-        <div class="pedestal-stone"></div>
-        <div id="showcase-caption" class="showcase-caption">重骑士 · 十字军锻铁桶盔</div>
+        <div class="portrait-sanctuary-frame">
+          <canvas id="hero-showcase-canvas" width="340" height="340"></canvas>
+        </div>
+        <div id="showcase-caption" class="showcase-caption">重骑士 · 巨剑爆发 / 破甲斩杀</div>
       </div>
 
       <aside class="hero-dossier">
@@ -81,11 +90,11 @@
         <div id="dossier-stats" class="dossier-stats"></div>
         <div id="dossier-passive" class="dossier-passive"></div>
         <div id="dossier-skills" class="dossier-skills"></div>
-        <button id="btn-start-expedition" class="btn-start-game">⚔️ 踏 入 征 途</button>
+        <button id="btn-start-expedition" class="btn-start-game">誓 约 出 征</button>
       </aside>
     </div>
 
-    <!-- 底部：6 大骑士锻铁徽章选择坞 -->
+    <!-- 底部：流式 5×2 骑士圣徽选择阵（独立占位，数学级零重叠！） -->
     <div id="class-dock" class="class-dock"></div>
   </section>
 
@@ -511,7 +520,7 @@
     <div class="cinema-bar bottom-bar"></div>
   </div>
 
-  <script src="js/assets_manifest.js?v=15"></script>
+  <script src="js/assets_manifest.js?v=17.0"></script>
   <script src="js/audio.js?v=15"></script>
   <script src="js/data_classes.js?v=16.0"></script>
   <script src="js/data_equipment.js?v=15.2"></script>
@@ -520,10 +529,10 @@
   <script src="js/data_events.js?v=15.2"></script>
   <script src="js/item_icons.js?v=15"></script>
   <script src="js/renderer_bg.js?v=15"></script>
-  <script src="js/renderer_units.js?v=16.0"></script>
+  <script src="js/renderer_units.js?v=17.0"></script>
   <script src="js/intro_cinema.js?v=15"></script>
   <script src="js/poster.js?v=15"></script>
   <script src="js/battle.js?v=16.0"></script>
-  <script src="js/main.js?v=16.0"></script>
+  <script src="js/main.js?v=17.0"></script>
 </body>
 </html>

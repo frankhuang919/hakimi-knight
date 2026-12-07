@@ -236,14 +236,24 @@ window.Hakimi.App = (function () {
     ['btn-mute', 'btn-mute-home', 'btn-mute-title'].forEach((id) => {
       const el = $(id);
       if (el) {
-        el.innerHTML = `${m ? '🔇' : '🔊'}<span>${m ? '静音' : '音效'}</span>`;
+        if (id === 'btn-mute-title') {
+          el.textContent = m ? '✕' : '◈';
+          el.title = m ? '已静音（点击开启音效）' : '音效已开启';
+        } else {
+          el.innerHTML = `${m ? '🔇' : '🔊'}<span>${m ? '静音' : '音效'}</span>`;
+        }
         el.classList.toggle('off', m);
       }
     });
     ['btn-bgm', 'btn-bgm-home', 'btn-bgm-title'].forEach((id) => {
       const el = $(id);
       if (el) {
-        el.innerHTML = `${bgm ? '🎵' : '🔕'}<span>${bgm ? '音乐' : '关乐'}</span>`;
+        if (id === 'btn-bgm-title') {
+          el.textContent = bgm ? '♪' : '♪';
+          el.title = bgm ? '音乐已开启' : '音乐已关闭';
+        } else {
+          el.innerHTML = `${bgm ? '🎵' : '🔕'}<span>${bgm ? '音乐' : '关乐'}</span>`;
+        }
         el.classList.toggle('off', !bgm);
       }
     });
@@ -318,18 +328,21 @@ window.Hakimi.App = (function () {
     }
   }
 
-  // ---- 3A 史诗开场标题封面页（Title Screen） ----
+  // ---- 殿堂级暗黑哥特标题封面页（Title Screen） ----
   function renderTitleScreen() {
     Audio.setScene('menu', 'swarm');
     syncAudioButtons();
 
     const saved = loadRun();
     const contBtn = $('btn-title-continue');
+    const contSub = $('title-continue-sub');
     if (contBtn) {
       if (saved && CLASSES[saved.classId]) {
         const c = stageIndexToCoords(saved.currentStage);
         contBtn.classList.remove('hidden');
-        contBtn.textContent = `▶ 继续远征 · ${saved.currentTitle}（第${c.chapterIdx + 1}章 ${c.chapterIdx + 1}-${c.groupIdx * 4 + c.stageIdx + 1}）`;
+        if (contSub) {
+          contSub.textContent = `${saved.currentTitle} · 第${c.chapterIdx + 1}章 ${c.chapterIdx + 1}-${c.groupIdx * 4 + c.stageIdx + 1}`;
+        }
       } else {
         contBtn.classList.add('hidden');
       }
@@ -338,10 +351,8 @@ window.Hakimi.App = (function () {
     if (titleAnimId) cancelAnimationFrame(titleAnimId);
     let tt = 0;
     const bgCanvas = $('title-bg-canvas');
-    const emblemCanvas = $('title-emblem-canvas');
     if (!bgCanvas) return;
     const bgCtx = bgCanvas.getContext('2d');
-    const emblemCls = CLASSES.heavy;
 
     function animTitle() {
       tt += 0.02;
@@ -354,23 +365,6 @@ window.Hakimi.App = (function () {
       }
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       window.Hakimi.BgRenderer.render(bgCtx, bw, bh, 'title', tt, 0);
-
-      if (emblemCanvas) {
-        Renderer.renderHeroPortrait(emblemCanvas, 'heavy', {
-          t: tt * 1.1,
-          rimColor: '#ffd166',
-          fallback: {
-            color: emblemCls.color,
-            accent: '#ffd166',
-            eyeColor: '#ffbe0b',
-            helmet: emblemCls.helmet,
-            weapon: emblemCls.weapon,
-            t: tt * 1.1,
-            tier: 4,
-            visual: { crown: true, cape: '#7209b7' },
-          },
-        });
-      }
       titleAnimId = requestAnimationFrame(animTitle);
     }
     animTitle();
@@ -434,12 +428,13 @@ window.Hakimi.App = (function () {
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       window.Hakimi.BgRenderer.render(bgCtx, bw, bh, 'altar', st, 0);
 
-      // 中央大骑士 3A Gemini 肖像展示（含呼吸悬浮与发光镀金环！）
+      // 中央大骑士 3A Gemini 完整肖像展示（全画框呈现，左右圆球手与兵器 100% 完整可见！）
       const curCls = CLASSES[selectedClassId];
       Renderer.renderHeroPortrait(heroCanvas, selectedClassId, {
         t: st,
         rimColor: curCls.eyeColor,
         large: true,
+        circle: false,
         fallback: {
           color: curCls.color, accent: curCls.accent, eyeColor: curCls.eyeColor,
           helmet: curCls.helmet, weapon: curCls.weapon, t: st, tier: 1,
@@ -483,7 +478,7 @@ window.Hakimi.App = (function () {
       cls.skills
         .map((s) => `<div class="d-skill-row"><b>${s.icon} ${s.name}</b>（CD ${s.cd}）：${s.desc}</div>`)
         .join('');
-    $('btn-start-expedition').textContent = `⚔️ 选择【${cls.name}】踏入征途`;
+    $('btn-start-expedition').textContent = `誓 约 出 征 · ${cls.name}`;
   }
 
   function startNewRun(classId) {

@@ -18,7 +18,7 @@ window.Hakimi.Renderer = (function () {
     return heroPortraitImgs[classId] || null;
   }
 
-  // 在圆形/盾牌画布内渲染 Gemini 3A 骑士立绘（带呼吸微缩放 + 鎏金光环边 + 暗角融合，未加载前无缝回退程序化预览）
+  // 在圆形/圣殿画框内高清渲染 Gemini 3A 骑士立绘（严格按逻辑 CSS 尺寸 + DPR 重置变换，100% 完整展示全图绝不裁切！）
   function renderHeroPortrait(canvas, classId, opts) {
     if (!canvas) return false;
     const img = heroPortraitImgs[classId];
@@ -26,52 +26,84 @@ window.Hakimi.Renderer = (function () {
       if (opts && opts.fallback) renderPreview(canvas, opts.fallback);
       return false;
     }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || parseInt(canvas.getAttribute('width'), 10) || 110;
+    const h = canvas.clientHeight || parseInt(canvas.getAttribute('height'), 10) || 110;
+    const targetW = Math.max(1, Math.round(w * dpr));
+    const targetH = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
     const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
     const t = (opts && opts.t) || 0;
-    const rimCol = (opts && opts.rimColor) || '#ffd166';
+    const rimCol = (opts && opts.rimColor) || '#d4af37';
     const isCircle = opts && opts.circle !== false;
+    const pad = opts && opts.large ? 3 : 2;
+    const rad = opts && opts.large ? 16 : 10;
 
     ctx.clearRect(0, 0, w, h);
     ctx.save();
     if (isCircle) {
       ctx.beginPath();
-      ctx.arc(w / 2, h / 2, Math.min(w, h) / 2 - 2, 0, Math.PI * 2);
+      ctx.arc(w / 2, h / 2, Math.min(w, h) / 2 - pad, 0, Math.PI * 2);
       ctx.clip();
     } else {
       ctx.beginPath();
-      ctx.roundRect(2, 2, w - 4, h - 4, 14);
+      ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, rad);
       ctx.clip();
     }
-    // 呼吸微缩放 + 轻柔上下悬浮，让静态 3A 立绘活起来！
-    const zoom = 1.04 + Math.sin(t * 2.1) * 0.022;
-    const floatY = Math.sin(t * 2.4) * (h * 0.014);
+
+    // 极克制的呼吸微光缩放（确保左右悬空圆手与兵器 100% 完整入镜！）
+    const zoom = (isCircle ? 1.02 : 1.0) + Math.sin(t * 1.8) * 0.012;
+    const floatY = Math.sin(t * 2.0) * (h * 0.008);
     const dw = w * zoom;
     const dh = h * zoom;
     ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2 + floatY, dw, dh);
 
-    // 底部轻暗角 + 内发光金属边缘
-    const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.36, w / 2, h / 2, Math.min(w, h) * 0.52);
+    // 柔和暗角融合边，突出角色立体厚涂质感
+    const vig = ctx.createRadialGradient(w / 2, h * 0.46, Math.min(w, h) * 0.34, w / 2, h / 2, Math.min(w, h) * 0.64);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(6,4,12,0.55)');
+    vig.addColorStop(1, 'rgba(5,3,10,0.46)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
 
-    // 外圈鎏金/职业色光环
+    // 殿堂级细锻金外框 + 内极细高光线
     ctx.save();
-    ctx.strokeStyle = rimCol;
-    ctx.shadowColor = rimCol;
-    ctx.shadowBlur = opts && opts.large ? 18 : 8;
-    ctx.lineWidth = opts && opts.large ? 3.5 : 2;
     if (isCircle) {
+      ctx.strokeStyle = rimCol;
+      ctx.shadowColor = rimCol;
+      ctx.shadowBlur = opts && opts.large ? 14 : 6;
+      ctx.lineWidth = opts && opts.large ? 2.4 : 1.6;
       ctx.beginPath();
-      ctx.arc(w / 2, h / 2, Math.min(w, h) / 2 - 2.5, 0, Math.PI * 2);
+      ctx.arc(w / 2, h / 2, Math.min(w, h) / 2 - pad, 0, Math.PI * 2);
       ctx.stroke();
     } else {
+      const frameGrad = ctx.createLinearGradient(0, 0, w, h);
+      frameGrad.addColorStop(0, '#f3dca0');
+      frameGrad.addColorStop(0.35, rimCol);
+      frameGrad.addColorStop(0.7, '#9e7a2b');
+      frameGrad.addColorStop(1, '#f3dca0');
+      ctx.strokeStyle = frameGrad;
+      ctx.shadowColor = rimCol;
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.roundRect(2.5, 2.5, w - 5, h - 5, 14);
+      ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, rad);
+      ctx.stroke();
+
+      // 内层极细暗金刻线
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(255, 232, 174, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(pad + 5, pad + 5, w - (pad + 5) * 2, h - (pad + 5) * 2, Math.max(4, rad - 4));
       ctx.stroke();
     }
     ctx.restore();
