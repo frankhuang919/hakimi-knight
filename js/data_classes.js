@@ -91,10 +91,10 @@ window.Hakimi.CLASSES = {
     eyeColor: '#72efdd',
     helmet: 'arcanearmet',
     weapon: 'runeblade',
-    stats: { hp: 118, atk: 29, def: 7, crit: 17, dodge: 9 },
+    stats: { hp: 118, atk: 27, def: 7, crit: 17, dodge: 9 },
     passive: {
       name: '元素共鸣',
-      desc: '攻击带异常状态（灼烧/冰冻/破甲/流血）的敌人时伤害 +28% 并回复 6% 生命。',
+      desc: '攻击带异常状态（灼烧/冰冻/破甲/流血）的敌人时伤害 +20% 并回复 4% 生命。',
     },
     basic: { name: '奥术斩', icon: '✨', desc: '挥出无视 25% 防御的魔力剑波，造成 104% 伤害。', mult: 1.04, armorPen: 0.25, sfx: 'magic' },
     skills: [
@@ -168,7 +168,7 @@ window.Hakimi.CLASSES = {
     eyeColor: '#ffd166',
     helmet: 'royalhelm',
     weapon: 'banner',
-    stats: { hp: 130, atk: 23, def: 8, crit: 12, dodge: 6 },
+    stats: { hp: 136, atk: 26, def: 9, crit: 12, dodge: 6 },
     passive: {
       name: '骑士团荣耀',
       desc: '开战自动带 1 名侍从球入场；每回合末全部侍从追击，每名侍从提供 +10% 减伤！',
@@ -707,10 +707,10 @@ window.Hakimi.CLASSES = {
     eyeColor: '#fff3b0',
     helmet: 'popecrown',
     weapon: 'judgestaff',
-    stats: { hp: 138, atk: 27, def: 10, crit: 14, dodge: 7 },
+    stats: { hp: 138, atk: 25, def: 10, crit: 14, dodge: 7 },
     passive: {
       name: '异端印记',
-      desc: '每次攻击给敌人叠 1 层【罪孽】（最多 5 层）；施放【审判】每层罪孽增伤 +26%，且对鬼魂/魔族/血族额外 +22% 圣裁伤！',
+      desc: '每次攻击给敌人叠 1 层【罪孽】（最多 5 层）；施放【审判】每层罪孽增伤 +18%，且对鬼魂/魔族/血族额外 +16% 圣裁伤！',
     },
     basic: { name: '教皇圣谕', icon: '⚖️', desc: '降下金色圣谕造成 104% 伤害，并为目标铭刻 1 层【罪孽】。', mult: 1.04, applySin: 1, sfx: 'magic' },
     skills: [

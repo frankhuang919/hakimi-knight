@@ -17,13 +17,16 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: var(--bg-void);
   color: var(--text-main);
   font-family: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', sans-serif;
   user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .hidden { display: none !important; }
@@ -35,8 +38,9 @@ html, body {
 .game-viewport {
   position: fixed;
   inset: 0;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -1891,8 +1895,8 @@ html, body {
   .title-foot-left { left: 14px; bottom: 12px; font-size: 9.5px; }
   .title-foot-right { right: 14px; bottom: 12px; font-size: 9.5px; letter-spacing: 1.5px; }
 
-  /* 2. 选人圣殿手机竖屏流畅单列可滚动排版 */
-  #screen-select { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: block !important; height: 100vh; }
+  /* 2. 选人圣殿手机竖屏流畅单列可滚动排版（严格 :not(.hidden) 防止覆盖隐藏状态！） */
+  #screen-select:not(.hidden) { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: block !important; height: 100dvh; padding-bottom: env(safe-area-inset-bottom, 16px); }
   .select-topbar { flex-wrap: wrap; gap: 8px; padding: 10px 12px 6px; }
   .logo-crest { width: 34px; height: 34px; font-size: 14px; }
   .game-title { font-size: 19px; letter-spacing: 5px; white-space: nowrap; }
@@ -1979,7 +1983,7 @@ html, body {
   .battle-ftue-tip { font-size: 10.5px; padding: 6px 10px; border-radius: 12px; }
   .log-line { font-size: 9.5px; padding: 2px 6px; }
 
-  .hud-bottom-dock { bottom: 6px; width: 96vw; gap: 4px; }
+  .hud-bottom-dock { bottom: max(6px, env(safe-area-inset-bottom, 6px)); width: 96vw; gap: 4px; }
   .rpg-tooltip { width: 90vw; max-width: 340px; }
   .soul-gauge-bar { padding: 3px 8px; gap: 6px; max-width: 100%; }
   .sg-label { font-size: 10px; }

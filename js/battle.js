@@ -869,23 +869,23 @@ window.Hakimi.Battle = (function () {
       if (p.classId === 'magic') {
         const hasStatus = enemy.statuses.burn > 0 || enemy.statuses.bleed > 0 || enemy.statuses.vuln > 0 || enemy.statuses.stun > 0;
         if (hasStatus) {
-          dmgMult += 0.28;
-          healPlayer(Math.round(p.maxHp * 0.06));
+          dmgMult += 0.20;
+          healPlayer(Math.round(p.maxHp * 0.04));
         }
       }
       if (p.classId === 'commander' && ps.minionAuraDmg) {
         dmgMult += state.minions.length * ps.minionAuraDmg;
       }
-      // 👑 帝国教皇：对鬼魂/魔族/血族额外 +22% 圣裁伤，且【审判】引爆敌方【罪孽】层数！
+      // 👑 帝国教皇：对鬼魂/魔族/血族额外 +16% 圣裁伤，且【审判】引爆敌方【罪孽】层数！
       let sinTriggered = 0;
       if (p.classId === 'pope') {
         if (enemy.traits && (enemy.traits.ghost || enemy.traits.demon || enemy.traits.vampire)) {
-          dmgMult += 0.22;
+          dmgMult += 0.16;
         }
         if (opts.judgement) {
           sinTriggered = enemy.statuses.sin || 0;
           if (sinTriggered > 0) {
-            dmgMult += sinTriggered * (opts.sinBonusPerStack || 0.26);
+            dmgMult += sinTriggered * (opts.sinBonusPerStack ? Math.min(opts.sinBonusPerStack, 0.22) : 0.18);
             if (opts.consumeSin) enemy.statuses.sin = 0;
           }
         }
@@ -1500,7 +1500,7 @@ window.Hakimi.Battle = (function () {
           if (!tEnemy || tEnemy.hp <= 0) break;
           m.lunge = 48;
           Audio.slash();
-          dealPlayerDamage(tEnemy, { mult: 0.36 * (1 + (ps.minionDmgBonus || 0)) });
+          dealPlayerDamage(tEnemy, { mult: 0.44 * (1 + (ps.minionDmgBonus || 0)) });
           await wait(160);
           m.lunge = 0;
         }
@@ -1521,7 +1521,28 @@ window.Hakimi.Battle = (function () {
       await executeEnemyTurn();
     }
 
-    // ---- 触发深渊侵蚀（第3/5章核心硬核机制：回血 + 成比例递增侵蚀伤 + 封技 + 15层无视复活必死！） ----
+    // v24.1 深渊15层重伤爆发（取代满血无解即死，给坦克/奶妈/召唤流留出博弈空间！）
+    function triggerErosionBurst() {
+      const p = state.player;
+      const burstDmg = Math.max(25, Math.round(p.maxHp * 0.38));
+      let rem = burstDmg;
+      if (p.shield > 0) {
+        const abs = Math.min(p.shield, rem);
+        p.shield -= abs;
+        rem -= abs;
+      }
+      p.hp = Math.max(0, p.hp - rem);
+      state.erosionStacks = 6;
+      syncMusicIntensity();
+      state.shake = 1.6;
+      setExpr(p, p.hp <= 0 ? 'dead' : 'hurt', 0.9);
+      spawnBurst(p.x, p.y, '#ff0054', 22, 'ring');
+      spawnFloat(p.x, p.y - 54, `☠️深渊爆发 -${burstDmg} (层数重置6)`, '#ff0054', 22);
+      addLog(`☠️ 深渊侵蚀达到 15/15 层触发【深渊噬魂爆发】！造成 ${burstDmg} 点重创（实际扣血 ${rem}），侵蚀层数回落至 6/15！（提示：精准弹反可净化 2 层侵蚀）`);
+      return p.hp <= 0;
+    }
+
+    // ---- 触发深渊侵蚀（第3/5章核心硬核机制：回血 + 成比例递增侵蚀伤 + 封技 + 15层噬魂爆发！） ----
     function triggerAbyssErosion(enemy) {
       const p = state.player;
       state.lastAttacker = enemy;
@@ -1544,15 +1565,9 @@ window.Hakimi.Battle = (function () {
       spawnBurst(p.x, p.y, '#9d4edd', 14, 'ring');
       spawnFloat(enemy.x, enemy.y - 44, `👁️回血 +${healVal}`, '#c77dff', 17);
 
-      // 达到 15 层：直接清空血条且无视任何复活必死！
+      // 达到 15 层：触发 38% 最大生命深渊噬魂爆发并重置至 6 层（护盾可抵消，不再无解满血即死！）
       if (state.erosionStacks >= 15) {
-        p.shield = 0;
-        p.hp = 0;
-        setExpr(p, 'dead', 10);
-        state.shake = 1.8;
-        spawnFloat(p.x, p.y - 54, '☠️ 深渊15层·灵魂湮灭!', '#ff0054', 25);
-        addLog(`☠️ 深渊侵蚀达到 15/15 层！你的生命被彻底清空，一切复活效果均被深渊吞噬！`);
-        return true; // lethalabyss
+        return triggerErosionBurst();
       }
 
       let rem = erosionDmg;
@@ -1569,7 +1584,7 @@ window.Hakimi.Battle = (function () {
       const lockMsg =
         state.erosionStacks === 4 ? '【技能1已被深渊锁死！】' :
         state.erosionStacks === 8 ? '【技能2已被深渊锁死！】' :
-        state.erosionStacks === 12 ? '【技能3已被深渊锁死！警告：即将15层必死！】' : '';
+        state.erosionStacks === 12 ? '【技能3已被深渊锁死！警告：15层将触发深渊爆发！】' : '';
       addLog(`👁️ ${enemy.name} 吸取深渊回复 ${healVal} 血，造成 ${erosionDmg} 点侵蚀伤（侵蚀 ${state.erosionStacks}/15）${lockMsg}`);
       return false;
     }
@@ -1707,7 +1722,7 @@ window.Hakimi.Battle = (function () {
           if (sk && sk.extraErosion) {
             state.erosionStacks = Math.min(15, state.erosionStacks + sk.extraErosion);
             spawnFloat(p.x, p.y - 54, `👁️侵蚀+${sk.extraErosion} (${state.erosionStacks}/15)`, '#e0aaff', 18);
-            if (state.erosionStacks >= 15) { p.hp = 0; triggerDefeat(); return; }
+            if (state.erosionStacks >= 15 && triggerErosionBurst()) { triggerDefeat(); return; }
           }
           addLog(`🛡️ ${e.name} 施放【${sk ? sk.name : '护盾'}】，获得 ${intent.val} 护盾！`);
         } else if (intent.kind === 'heal') {
@@ -1880,9 +1895,7 @@ window.Hakimi.Battle = (function () {
       if (sk && sk.extraErosion) {
         state.erosionStacks = Math.min(15, state.erosionStacks + sk.extraErosion);
         spawnFloat(p.x, p.y - 96, `👁️侵蚀+${sk.extraErosion} (${state.erosionStacks}/15)`, '#e0aaff', 18);
-        if (state.erosionStacks >= 15) {
-          p.shield = 0;
-          p.hp = 0;
+        if (state.erosionStacks >= 15 && triggerErosionBurst()) {
           e.lungeTarget = 0;
           e.weaponSwingTarget = 0;
           return;
@@ -1938,9 +1951,14 @@ window.Hakimi.Battle = (function () {
       spawnBurst(p.x, p.y, didGuard ? '#ffd166' : '#ff4d6d', didGuard ? 18 : 10, didGuard ? 'ring' : 'dot');
       addLog(didGuard ? `🛡️ 精准格挡了 ${e.name} 的进攻（仅受 ${dmg} 伤）并立即反击破韧！` : `💥 ${e.name} 攻击造成 ${dmg} 伤害（实际扣血 ${remain}）。`);
 
-      // 🛡️ 铁壁架势触发精准弹反：立即反斩 85% 攻击伤害 + 削 2 点韧性 + 暴涨 2 点战魂 + 65ms 顿帧！
+      // 🛡️ 铁壁架势触发精准弹反：立即反斩 85% 攻击伤害 + 削 2 点韧性 + 暴涨 2 点战魂 + 净化 2 层侵蚀 + 65ms 顿帧！
       if (didGuard && e.hp > 0 && p.hp > 0) {
         state.stats.parries++;
+        if (state.erosionStacks > 0) {
+          state.erosionStacks = Math.max(0, state.erosionStacks - 2);
+          syncMusicIntensity();
+          spawnFloat(p.x, p.y - 78, `🛡️弹反净蚀 -2 (${state.erosionStacks}/15)`, '#72efdd', 16);
+        }
         state.hitstop = Math.max(state.hitstop, 0.065);
         await wait(160);
         p.lungeTarget = 62;

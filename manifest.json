@@ -1,0 +1,25 @@
+{
+  "name": "哈基米骑士 · 日蚀圣殿",
+  "short_name": "哈基米骑士",
+  "description": "暗黑中世纪奇幻回合制肉鸽 RPG：10 大星核骑士、25 件神话神器、多周目日蚀异变与永夜星盘，免费无广告即开即玩。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060409",
+  "theme_color": "#0d0914",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
