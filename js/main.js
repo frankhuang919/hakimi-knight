@@ -926,7 +926,7 @@ window.Hakimi.App = (function () {
       const b = bState.bounty;
       if (b) {
         bountyPill.classList.remove('hidden');
-        const failed = (b.id === 'fast' && bState.turn > 4) || (b.id === 'nopot' && bState.usedPotionInBattle);
+        const failed = (b.id === 'fast' && bState.turn > (b.turnLimit || 4)) || (b.id === 'nopot' && bState.usedPotionInBattle);
         const done = b.completed || (b.id === 'parry' && ((bState.stats.parries || 0) > 0 || (bState.stats.breaks || 0) > 0));
         bountyPill.textContent = done
           ? `✅ 悬赏达成：${b.label}（${b.rewardText}）`
@@ -2934,10 +2934,42 @@ window.Hakimi.App = (function () {
     $('modal-skills').classList.remove('hidden');
   }
 
+  function calcTotalSpentSp(rs) {
+    let spent = rs.potentialLv || 0;
+    const lvs = rs.skillLevels || [1, 1, 1];
+    lvs.forEach((lv) => {
+      for (let i = 1; i < lv; i++) spent += getSkillUpgradeCost(i);
+    });
+    return spent;
+  }
+
   function renderSkillsModal() {
     const comp = window.Hakimi.computePlayerStats(runState);
     const sp = runState.skillPoints || 0;
-    $('skills-sp-bar').textContent = `当前骑士等级：Lv.${runState.level || 1} ｜ 可用技能点（SP）：${sp} 点（升级消耗递增：Lv.2需1点 · Lv.3需2点 · Lv.4需3点 · Lv.5需4点）`;
+    const spentSp = calcTotalSpentSp(runState);
+    const spBar = $('skills-sp-bar');
+    spBar.innerHTML = `
+      <span>当前骑士等级：Lv.${runState.level || 1} ｜ 可用技能点（SP）：<b>${sp}</b> 点（升级消耗：Lv.2需1点 · Lv.3需2点 · Lv.4需3点 · Lv.5需4点）</span>
+      ${spentSp > 0 ? `<button id="btn-skills-respec" class="btn btn-outline btn-sm" style="margin-left:10px;padding:3px 9px;font-size:11px;">♻️ 免费洗点返还 ${spentSp} SP</button>` : ''}
+    `;
+    const respecBtn = $('btn-skills-respec');
+    if (respecBtn) {
+      respecBtn.onclick = () => {
+        runState.skillPoints = (runState.skillPoints || 0) + spentSp;
+        runState.skillLevels = (runState.skillLevels || [1, 1, 1]).map((lv) => (lv > 0 ? 1 : 0));
+        runState.potentialLv = 0;
+        Audio.ascend();
+        saveRun();
+        if (currentBattle) {
+          const fresh = window.Hakimi.computePlayerStats(runState);
+          currentBattle.state.player.skills = fresh.skills;
+          if (currentBattle.syncAppearance) currentBattle.syncAppearance(runState);
+          renderBattleControls(currentBattle.state);
+        }
+        renderSkillsModal();
+        updateTopBar();
+      };
+    }
     const grid = $('skills-upgrade-grid');
     grid.innerHTML = '';
 
@@ -3045,6 +3077,25 @@ window.Hakimi.App = (function () {
     };
     window.addEventListener('pointerdown', unlockOnce, { passive: true });
     window.addEventListener('keydown', unlockOnce, { passive: true });
+
+    // v26.2 30 分钟温和护眼提醒（不锁屏、不打断战斗）
+    const eyeToast = $('eyecare-toast');
+    const eyeOk = $('btn-eyecare-ok');
+    if (eyeToast && eyeOk) {
+      let eyeTimer = null;
+      const scheduleEyeCare = () => {
+        if (eyeTimer) clearTimeout(eyeTimer);
+        eyeTimer = setTimeout(() => {
+          eyeToast.classList.remove('hidden');
+        }, 30 * 60 * 1000);
+      };
+      eyeOk.addEventListener('click', () => {
+        Audio.click();
+        eyeToast.classList.add('hidden');
+        scheduleEyeCare();
+      });
+      scheduleEyeCare();
+    }
 
     const btnTitleCont = $('btn-title-continue');
     if (btnTitleCont) {

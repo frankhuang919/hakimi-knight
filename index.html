@@ -58,7 +58,7 @@
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 26.1<span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 26.2<span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -612,6 +612,12 @@
     </div>
   </div>
 
+  <!-- v26.2 30 分钟温和护眼提醒（不锁屏、不打断战斗，提升家长与校园好感度） -->
+  <div id="eyecare-toast" class="hidden" style="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:220;max-width:92vw;padding:10px 16px;border-radius:12px;background:linear-gradient(135deg,rgba(16,44,36,0.96),rgba(12,24,38,0.96));border:1.5px solid #52b788;box-shadow:0 10px 30px rgba(0,0,0,0.75);display:flex;align-items:center;gap:12px;color:#e9f5ef;font-size:12.5px;">
+    <span>🌿 <b>护眼提醒</b>：骑士已连续征战 30 分钟，建议眺望远方休息 2 分钟保护视力哦～</span>
+    <button id="btn-eyecare-ok" class="btn btn-sm btn-gold" style="white-space:nowrap;padding:4px 10px;">知道了</button>
+  </div>
+
   <script src="js/assets_manifest.js?v=23.1"></script>
   <script src="js/audio.js?v=25.1"></script>
   <script src="js/data_classes.js?v=26.0"></script>
@@ -622,11 +628,11 @@
   <script src="js/data_events.js?v=15.2"></script>
   <script src="js/item_icons.js?v=15"></script>
   <script src="js/renderer_bg.js?v=25.0"></script>
-  <script src="js/renderer_units.js?v=26.1"></script>
-  <script src="js/intro_cinema.js?v=25.1"></script>
+  <script src="js/renderer_units.js?v=26.2"></script>
+  <script src="js/intro_cinema.js?v=26.2"></script>
   <script src="js/poster.js?v=23.0"></script>
-  <script src="js/battle.js?v=26.1"></script>
-  <script src="js/main.js?v=26.1"></script>
+  <script src="js/battle.js?v=26.2"></script>
+  <script src="js/main.js?v=26.2"></script>
   <script>
     // v26.0 零阻塞匿名访问统计（vercount 前台计数 + 51.LA V6 后台统计；仅公网异步加载，绝不拖慢首屏、本地/离线零外网请求）
     (function () {

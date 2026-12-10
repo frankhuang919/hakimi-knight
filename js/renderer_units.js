@@ -2508,29 +2508,150 @@ window.Hakimi.Renderer = (function () {
       ctx.globalAlpha = clamp(e.deadAlpha, 0, 1);
       const rad = Math.round(37 * (e.size || 1));
       const ex = e.x + (e.lunge || 0) + (e.knockback || 0);
-      drawKnightOrb(ctx, {
-        x: ex,
-        y: e.y,
-        radius: rad,
-        color: e.color,
-        accent: '#ffd166',
-        eyeColor: e.eyeColor || '#ff4d6d',
-        helmet: e.helmet,
-        weapon: e.weapon,
-        expression: e.hp <= 0 ? 'dead' : e.expr || 'normal',
-        facing: -1,
-        t: t + idx * 1.1,
-        hitFlash: e.hitFlash || 0,
-        style: e.style || 'demon',
-        eggStack: e.eggStack || 1,
-        isBoss: !!e.isBoss || !!e.isNemesis,
-        setAura: e.isNemesis ? '#ff0054' : (e.style === 'demon' ? '#ff6d00' : null),
-        shield: e.shield || 0,
-        chapterKey: state.chapterKey,
-        isSelected: idx === state.selectedEnemy && e.hp > 0,
-        weaponSwing: e.weaponSwing || 0,
-        castCharge: e.castCharge || 0,
-      });
+      if (e.isProp) {
+        // v26.2 战场可破坏机关专属矢量造型（红木烈焰火药桶 / 黑曜诅咒图腾柱 / 浮空棱晶星石）
+        ctx.save();
+        const bob = Math.sin(t * 3.2 + idx) * (e.propKind === 'barrel' ? 1.5 : 5.5);
+        const py = e.y + bob;
+        // 地面投影
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.beginPath();
+        ctx.ellipse(ex, e.y + rad * 1.12, rad * 0.92, rad * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (e.propKind === 'barrel') {
+          // 🧨 暗黑铁箍烈焰火药桶
+          const bw = rad * 1.32, bh = rad * 1.58;
+          const grad = ctx.createLinearGradient(ex - bw / 2, py, ex + bw / 2, py);
+          grad.addColorStop(0, '#4a1c12');
+          grad.addColorStop(0.45, '#9b331b');
+          grad.addColorStop(1, '#3b140c');
+          ctx.fillStyle = grad;
+          ctx.strokeStyle = '#240b06';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.roundRect(ex - bw / 2, py - bh / 2, bw, bh, 12);
+          ctx.fill();
+          ctx.stroke();
+          // 双道锻铁箍
+          ctx.fillStyle = '#3c3f4a';
+          ctx.fillRect(ex - bw / 2 - 2, py - bh * 0.28, bw + 4, 6);
+          ctx.fillRect(ex - bw / 2 - 2, py + bh * 0.16, bw + 4, 6);
+          // 中央火焰危险印记
+          ctx.fillStyle = '#ffbe0b';
+          ctx.shadowColor = '#ff5400';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(ex, py - 10);
+          ctx.quadraticCurveTo(ex + 9, py + 2, ex, py + 11);
+          ctx.quadraticCurveTo(ex - 9, py + 2, ex, py - 10);
+          ctx.fill();
+          // 顶部燃烧引信与火花
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = '#d4a373';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(ex, py - bh / 2);
+          ctx.quadraticCurveTo(ex + 8, py - bh / 2 - 12, ex + 14, py - bh / 2 - 10);
+          ctx.stroke();
+          const spk = 4 + Math.sin(t * 18) * 2;
+          ctx.fillStyle = '#fff3b0';
+          ctx.shadowColor = '#ff6b35';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(ex + 15, py - bh / 2 - 10, spk, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (e.propKind === 'totem') {
+          // 🔮 浮空黑曜石诅咒祭坛图腾柱
+          const tw = rad * 0.96, th = rad * 1.95;
+          const tg = ctx.createLinearGradient(ex - tw / 2, py - th / 2, ex + tw / 2, py + th / 2);
+          tg.addColorStop(0, '#3c096c');
+          tg.addColorStop(0.5, '#1a0b2e');
+          tg.addColorStop(1, '#10041c');
+          ctx.fillStyle = tg;
+          ctx.strokeStyle = '#c77dff';
+          ctx.lineWidth = 2;
+          ctx.shadowColor = '#9d4edd';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.moveTo(ex, py - th / 2 - 8);
+          ctx.lineTo(ex + tw / 2, py - th / 2 + 12);
+          ctx.lineTo(ex + tw * 0.42, py + th / 2);
+          ctx.lineTo(ex - tw * 0.42, py + th / 2);
+          ctx.lineTo(ex - tw / 2, py - th / 2 + 12);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // 发光诅咒之眼符文
+          ctx.fillStyle = '#e0aaff';
+          ctx.beginPath();
+          ctx.ellipse(ex, py - 6, 9, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#240046';
+          ctx.beginPath();
+          ctx.arc(ex, py - 6, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // ⚡ 浮空青金棱晶充能星石
+          const cw = rad * 0.95, ch = rad * 1.72;
+          const cg = ctx.createLinearGradient(ex - cw, py - ch / 2, ex + cw, py + ch / 2);
+          cg.addColorStop(0, '#caf0f8');
+          cg.addColorStop(0.45, '#48cae4');
+          cg.addColorStop(1, '#023e8a');
+          ctx.fillStyle = cg;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.shadowColor = '#72efdd';
+          ctx.shadowBlur = 18;
+          ctx.beginPath();
+          ctx.moveTo(ex, py - ch / 2);
+          ctx.lineTo(ex + cw * 0.72, py - ch * 0.08);
+          ctx.lineTo(ex, py + ch / 2);
+          ctx.lineTo(ex - cw * 0.72, py - ch * 0.08);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // 棱晶内部折射高光
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.beginPath();
+          ctx.moveTo(ex, py - ch / 2 + 4);
+          ctx.lineTo(ex + cw * 0.28, py - ch * 0.08);
+          ctx.lineTo(ex, py + ch * 0.16);
+          ctx.closePath();
+          ctx.fill();
+        }
+        if (e.hitFlash > 0) {
+          ctx.fillStyle = `rgba(255,255,255,${Math.min(0.7, e.hitFlash * 2.5)})`;
+          ctx.beginPath();
+          ctx.arc(ex, py, rad * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else {
+        drawKnightOrb(ctx, {
+          x: ex,
+          y: e.y,
+          radius: rad,
+          color: e.color,
+          accent: '#ffd166',
+          eyeColor: e.eyeColor || '#ff4d6d',
+          helmet: e.helmet,
+          weapon: e.weapon,
+          expression: e.hp <= 0 ? 'dead' : e.expr || 'normal',
+          facing: -1,
+          t: t + idx * 1.1,
+          hitFlash: e.hitFlash || 0,
+          style: e.style || 'demon',
+          eggStack: e.eggStack || 1,
+          isBoss: !!e.isBoss || !!e.isNemesis,
+          setAura: e.isNemesis ? '#ff0054' : (e.style === 'demon' ? '#ff6d00' : null),
+          shield: e.shield || 0,
+          chapterKey: state.chapterKey,
+          isSelected: idx === state.selectedEnemy && e.hp > 0,
+          weaponSwing: e.weaponSwing || 0,
+          castCharge: e.castCharge || 0,
+        });
+      }
       // v26.1 显性动态锁定红金准星 + 精英词缀/战场机关紫金铭牌！
       if (idx === state.selectedEnemy && e.hp > 0) {
         ctx.save();

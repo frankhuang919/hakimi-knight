@@ -80,15 +80,15 @@ window.Hakimi.IntroCinema = (function () {
     TOTAL_DUR += sc.dur;
   });
 
-  // v25.1 按需懒加载开场 3A 油画原画（仅在进入开场动画时才下载，彻底释放首屏带宽！）
+  // v26.2 按幕序优先级队列加载 + 标题页空闲静默预取（彻底解决序幕放完图还没出！）
   const imgPaths = {
     title: 'assets/bg_title.webp',
     swarm: 'assets/bg_swarm.webp',
     ghost: 'assets/bg_ghost.webp',
     abyss: 'assets/bg_abyss.webp',
     blood: 'assets/bg_blood.webp',
-    altar: 'assets/bg_altar.webp',
     boss: 'assets/boss_final_emperor.webp',
+    altar: 'assets/bg_altar.webp',
     heavy: 'assets/hero_heavy.webp',
     magic: 'assets/hero_magic.webp',
     commander: 'assets/hero_commander.webp',
@@ -96,18 +96,47 @@ window.Hakimi.IntroCinema = (function () {
     spear: 'assets/hero_spear.webp',
     paladin: 'assets/hero_paladin.webp',
   };
+  const PRIORITY_ORDER = ['title', 'swarm', 'ghost', 'abyss', 'blood', 'boss', 'altar', 'heavy', 'magic', 'commander', 'shield', 'spear', 'paladin'];
   const imgs = {};
-  let introImgsLoaded = false;
-  function ensureIntroImages() {
-    if (introImgsLoaded) return;
-    introImgsLoaded = true;
-    Object.entries(imgPaths).forEach(([k, src]) => {
+  const loadedKeys = new Set();
+  let queueStarted = false;
+
+  function loadKey(k) {
+    return new Promise((resolve) => {
+      if (loadedKeys.has(k) || !imgPaths[k]) { resolve(); return; }
+      loadedKeys.add(k);
       const im = new Image();
       im.decoding = 'async';
-      im.src = src;
+      im.onload = () => resolve();
+      im.onerror = () => resolve();
+      im.src = imgPaths[k];
       imgs[k] = im;
     });
   }
+
+  // 严格按幕次 2 路并发顺序加载：确保第 1~3 幕大图绝对优先于第 4~5 幕 6 张职业立绘！
+  function ensureIntroImages() {
+    if (queueStarted) return;
+    queueStarted = true;
+    const queue = PRIORITY_ORDER.slice();
+    const worker = async () => {
+      while (queue.length > 0) {
+        const k = queue.shift();
+        await loadKey(k);
+      }
+    };
+    worker();
+    worker();
+  }
+
+  // 标题页首屏画完 1.2 秒后，利用空闲带宽悄悄预热前 4 幕核心图，点进序幕瞬间秒出图！
+  setTimeout(() => {
+    if (queueStarted) return;
+    const idleRun = window.requestIdleCallback || ((fn) => setTimeout(fn, 200));
+    idleRun(() => {
+      ensureIntroImages();
+    });
+  }, 1200);
 
   function clamp(v, a, b) {
     return Math.max(a, Math.min(b, v));

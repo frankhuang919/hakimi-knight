@@ -269,7 +269,7 @@ window.Hakimi.Battle = (function () {
     if (!state.isBossStage) {
       // 1. 单关随机悬赏挑战目标
       const bountyPool = [
-        { id: 'fast', icon: '⚡', label: '4回合内速杀', rewardText: '额外多掉1件装备' },
+        { id: 'fast', icon: '⚡', label: '4回合内速杀', turnLimit: 4, rewardText: '额外多掉1件装备' },
         { id: 'nopot', icon: '🛡️', label: '全程不喝药通关', rewardText: '星辰碎片×2' },
         { id: 'parry', icon: '💥', label: '触发1次弹反或破防', rewardText: '金币+60%' },
       ];
@@ -2482,6 +2482,12 @@ window.Hakimi.Battle = (function () {
           ensureValidTarget();
           Audio.horn();
           state.shake = 1.15;
+          // v26.2 伏兵突袭自动宽限「4回合速杀」悬赏 +2 回合，绝不委屈玩家！
+          if (state.bounty && state.bounty.id === 'fast') {
+            state.bounty.turnLimit = (state.bounty.turnLimit || 4) + 2;
+            state.bounty.label = `${state.bounty.turnLimit}回合内速杀(伏兵宽限)`;
+            addLog(`⏳ 【悬赏宽限】遭遇伏兵增援，速杀悬赏时限自动放宽至 ${state.bounty.turnLimit} 回合！`);
+          }
           showBanner(`⚠️ 伏兵突袭！【${affix.tag}】率队增援（${affix.desc} · 击杀多掉装备）！`, '#ffd166', true, true);
           addLog(`⚠️ 【伏兵第 2 波突袭】${affix.tag}（${affix.desc}）率队杀出！击败伏兵将额外掉落高阶装备！`);
           state.stageDrops.push(Loot.rollBaseItem(chapterIdx, false, runState));
@@ -2495,7 +2501,7 @@ window.Hakimi.Battle = (function () {
         // v26.1 结算本关「悬赏挑战目标」奖励！
         if (state.bounty && !state.bounty.completed) {
           const ok =
-            (state.bounty.id === 'fast' && state.turn <= 4) ||
+            (state.bounty.id === 'fast' && state.turn <= (state.bounty.turnLimit || 4)) ||
             (state.bounty.id === 'nopot' && !state.usedPotionInBattle) ||
             (state.bounty.id === 'parry' && ((state.stats.parries || 0) > 0 || (state.stats.breaks || 0) > 0));
           if (ok) {
