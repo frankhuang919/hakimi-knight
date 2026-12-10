@@ -626,7 +626,7 @@
   <script src="js/battle.js?v=26.0"></script>
   <script src="js/main.js?v=26.0"></script>
   <script>
-    // v24.1 零隐私匿名访问计数（无 Cookie / 无账号 / 仅公网加载，本地或离线零外部请求）
+    // v26.0 零阻塞匿名访问统计（vercount 前台计数 + 51.LA V6 后台统计；仅公网异步加载，绝不拖慢首屏、本地/离线零外网请求）
     (function () {
       var h = location.hostname;
       if (location.protocol.indexOf('http') === 0 && h && h !== '127.0.0.1' && h !== 'localhost') {
@@ -636,6 +636,21 @@
         s.defer = true;
         s.onerror = function () {};
         document.body.appendChild(s);
+
+        var la = document.createElement('script');
+        la.id = 'LA_COLLECT';
+        la.charset = 'UTF-8';
+        la.src = 'https://sdk.51.la/js-sdk-pro.min.js';
+        la.async = true;
+        la.onload = function () {
+          try {
+            if (window.LA && window.LA.init) {
+              window.LA.init({ id: '3S5prM4n5CWebVTR', ck: '3S5prM4n5CWebVTR', autoTrack: true });
+            }
+          } catch (e) {}
+        };
+        la.onerror = function () {};
+        document.body.appendChild(la);
       }
     })();
   </script>
