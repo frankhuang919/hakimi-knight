@@ -80,7 +80,7 @@ window.Hakimi.IntroCinema = (function () {
     TOTAL_DUR += sc.dur;
   });
 
-  // 预加载全部高精 3A 油画原画
+  // v25.1 按需懒加载开场 3A 油画原画（仅在进入开场动画时才下载，彻底释放首屏带宽！）
   const imgPaths = {
     title: 'assets/bg_title.webp',
     swarm: 'assets/bg_swarm.webp',
@@ -97,11 +97,17 @@ window.Hakimi.IntroCinema = (function () {
     paladin: 'assets/hero_paladin.webp',
   };
   const imgs = {};
-  Object.entries(imgPaths).forEach(([k, src]) => {
-    const im = new Image();
-    im.src = src;
-    imgs[k] = im;
-  });
+  let introImgsLoaded = false;
+  function ensureIntroImages() {
+    if (introImgsLoaded) return;
+    introImgsLoaded = true;
+    Object.entries(imgPaths).forEach(([k, src]) => {
+      const im = new Image();
+      im.decoding = 'async';
+      im.src = src;
+      imgs[k] = im;
+    });
+  }
 
   function clamp(v, a, b) {
     return Math.max(a, Math.min(b, v));
@@ -410,11 +416,10 @@ window.Hakimi.IntroCinema = (function () {
     return 0;
   }
 
-  function triggerSceneSfx(sfxKey) {
+  function triggerSceneSfx(sceneIdx) {
     const Audio = window.Hakimi.Audio;
     if (!Audio) return;
-    if (sfxKey === 'chapter_blood' && Audio.chapterSting) Audio.chapterSting('blood');
-    else if (sfxKey && Audio[sfxKey]) Audio[sfxKey]();
+    if (Audio.cinemaTransition) Audio.cinemaTransition(sceneIdx || 0);
   }
 
   function syncSceneCaption(idx) {
@@ -466,7 +471,7 @@ window.Hakimi.IntroCinema = (function () {
     if (idx !== currentSceneIdx) {
       currentSceneIdx = idx;
       syncSceneCaption(idx);
-      triggerSceneSfx(SCENES[idx].sfx);
+      triggerSceneSfx(idx);
     }
 
     const barEl = document.getElementById('intro-progress-fill');
@@ -536,6 +541,7 @@ window.Hakimi.IntroCinema = (function () {
       return;
     }
     onCompleteCb = typeof onDone === 'function' ? onDone : null;
+    ensureIntroImages();
     elapsed = 0;
     paused = false;
     currentSceneIdx = -1;

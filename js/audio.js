@@ -114,13 +114,21 @@ window.Hakimi.Audio = (function () {
     return ctx;
   }
 
-  // 🎵 真实交响 MP3 混合引擎状态（v25.0 单句柄防竞态淡入淡出 + 切页不中断 + 仅重击轻度闪避！）
+  // 🎵 真实交响 MP3 混合引擎状态（v25.1 防卡顿缓冲兜底 + 全点击自动唤醒 + 切页不中断！）
   const trackAudioCache = {};
   const missingTrackUrls = new Set();
   let activeRealAudio = null;
   let activeRealUrl = null;
   let realDuckFactor = 1.0;
   let realDuckTimer = null;
+  let bufferWatchdog = null;
+
+  function clearBufferWatchdog() {
+    if (bufferWatchdog) {
+      clearTimeout(bufferWatchdog);
+      bufferWatchdog = null;
+    }
+  }
 
   function getDesiredTrackUrl() {
     const map = (window.Hakimi && window.Hakimi.BGM_TRACKS) || {};
@@ -808,15 +816,19 @@ window.Hakimi.Audio = (function () {
     if (url && !missingTrackUrls.has(url)) {
       // 同曲目已在播放或缓冲中：绝不归零音量、绝不中断，平滑维持当前连贯播放！
       if (activeRealUrl === url && activeRealAudio) {
-        if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+        if (!activeRealAudio.paused && activeRealAudio.readyState >= 2) {
+          if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+          fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 320, false);
+          return;
+        }
         if (activeRealAudio.paused) {
           activeRealAudio.play().then(() => {
             if (activeRealAudio && activeRealUrl === url && bgmEnabled && !muted) {
+              clearBufferWatchdog();
+              if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
               fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 350, false);
             }
           }).catch(() => {});
-        } else {
-          fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 320, false);
         }
         return;
       }
@@ -826,7 +838,15 @@ window.Hakimi.Audio = (function () {
         el.loop = true;
         el.preload = 'auto';
         el.volume = 0;
+        el.addEventListener('playing', () => {
+          if (activeRealAudio === el && bgmEnabled && !muted) {
+            clearBufferWatchdog();
+            if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+            fadeAudioElement(el, getRealTargetVol() * realDuckFactor, 650, false);
+          }
+        });
         el.addEventListener('error', () => {
+          clearBufferWatchdog();
           missingTrackUrls.add(url);
           if (activeRealUrl === url) {
             activeRealUrl = null;
@@ -841,6 +861,14 @@ window.Hakimi.Audio = (function () {
       activeRealAudio = el;
       activeRealUrl = url;
       if (el.paused) el.volume = 0;
+      clearBufferWatchdog();
+      // ⏱️ 弱网防静音看门狗：若 2.8 秒内真实 MP3 仍在远程缓冲未出声，先自动响起内置交响合成器；待 MP3 缓冲就绪触发 playing 后无缝切回真交响！
+      bufferWatchdog = setTimeout(() => {
+        if (activeRealAudio === el && bgmEnabled && !muted && (el.paused || el.readyState < 2 || el.currentTime === 0)) {
+          if (!bgmTimer) startSynthFallback();
+        }
+      }, 2800);
+
       const playPromise = el.play();
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise.then(() => {
@@ -848,19 +876,21 @@ window.Hakimi.Audio = (function () {
             try { el.pause(); } catch {}
             return;
           }
+          clearBufferWatchdog();
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
           if (prevEl) fadeAudioElement(prevEl, 0, 750, true);
-          fadeAudioElement(el, getRealTargetVol() * realDuckFactor, 850, false);
+          fadeAudioElement(el, getRealTargetVol() * realDuckFactor, 750, false);
         }).catch(() => {
-          // 首次点击前被浏览器拦截自动播放：保留轨道引用等下次点击立即恢复，不破坏连贯性
+          // 浏览器策略拦截自动播放时：保持轨道引用，等待下一次真实点击（click/touchend）立刻唤醒！
           if (activeRealAudio === el && !el.paused) return;
-          if (!missingTrackUrls.has(url) && !bgmTimer) {
+          if (!missingTrackUrls.has(url) && !bgmTimer && ctx && ctx.state === 'running') {
             startSynthFallback();
           }
         });
       }
       return;
     }
+    clearBufferWatchdog();
     if (activeRealAudio) {
       fadeAudioElement(activeRealAudio, 0, 600, true);
       activeRealAudio = null;
@@ -870,6 +900,7 @@ window.Hakimi.Audio = (function () {
   }
 
   function stopBGM() {
+    clearBufferWatchdog();
     if (bgmTimer) {
       clearInterval(bgmTimer);
       bgmTimer = null;
@@ -893,18 +924,22 @@ window.Hakimi.Audio = (function () {
     unlock() {
       const c = ensure();
       if (!bgmEnabled || muted) return;
-      if (activeRealAudio) {
+      const desired = getDesiredTrackUrl();
+      if (activeRealAudio && activeRealUrl === desired) {
         if (activeRealAudio.paused) {
           activeRealAudio.play().then(() => {
-            if (activeRealAudio && bgmEnabled && !muted) {
+            if (activeRealAudio && activeRealUrl === desired && bgmEnabled && !muted) {
+              clearBufferWatchdog();
               if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
               fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 380, false);
             }
           }).catch(() => {});
+        } else if (activeRealAudio.volume < 0.05) {
+          fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 350, false);
         }
         return;
       }
-      if (c && !bgmTimer) {
+      if (c || desired) {
         startBGM();
       }
     },
@@ -944,6 +979,44 @@ window.Hakimi.Audio = (function () {
       scene.intensity = nextLv;
       scene.erosion = nextEr;
       if (tempoShift && bgmTimer) startBGM();
+    },
+
+    // ---- 电影级开场柔波转场音效（纯正弦低频呼吸 + 远景大教堂泛音，温润不刺耳且绝不打断交响 BGM！） ----
+    cinemaTransition(sceneIdx = 0) {
+      const c = ensure();
+      if (!c || muted) return;
+      const t = c.currentTime;
+      const notes = [146.83, 130.81, 110.0, 164.81, 196.0]; // D3, C3, A2, E3, G3
+      const base = notes[sceneIdx % notes.length];
+
+      // 1. 极温和的电影级低频心跳脉冲（纯正弦，无锯齿毛刺）
+      const sub = c.createOscillator();
+      const subG = c.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(base * 0.5, t);
+      sub.frequency.exponentialRampToValueAtTime(base * 0.36, t + 1.1);
+      subG.gain.setValueAtTime(0.0001, t);
+      subG.gain.linearRampToValueAtTime(0.085, t + 0.14);
+      subG.gain.exponentialRampToValueAtTime(0.0001, t + 1.25);
+      sub.connect(subG);
+      subG.connect(sfxBus);
+      sub.start(t);
+      sub.stop(t + 1.3);
+
+      // 2. 远景教堂钟声泛音（纯正弦五度叠音，空灵轻柔）
+      [base * 2, base * 3].forEach((freq, i) => {
+        const bell = c.createOscillator();
+        const bg = c.createGain();
+        bell.type = 'sine';
+        bell.frequency.setValueAtTime(freq, t + i * 0.06);
+        bg.gain.setValueAtTime(0.0001, t + i * 0.06);
+        bg.gain.linearRampToValueAtTime(i === 0 ? 0.042 : 0.022, t + i * 0.06 + 0.08);
+        bg.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+        bell.connect(bg);
+        bg.connect(sfxBus);
+        bell.start(t + i * 0.06);
+        bell.stop(t + 1.95);
+      });
     },
 
     // ---- 电影级战斗与事件音效（全部自带侧链闪避 duckBGM，音乐与打击永不打架！） ----
@@ -1101,11 +1174,11 @@ window.Hakimi.Audio = (function () {
   };
 })();
 
-// 📱 iOS Safari / 微信切后台自动唤醒 AudioContext，杜绝锁屏切回后游戏无声！
+// 📱 全端持久音频激活（click/touchend/keydown + iOS/微信切后台自动唤醒，彻底根治刷新后打几关都无声！）
 (function bindAudioResumeLifecycle() {
   const wake = () => {
     if (document.visibilityState && document.visibilityState !== 'visible') return;
-    if (window.Hakimi && window.Hakimi.Audio && !window.Hakimi.Audio.isMuted()) {
+    if (window.Hakimi && window.Hakimi.Audio && !window.Hakimi.Audio.isMuted() && window.Hakimi.Audio.isBgmOn()) {
       try {
         window.Hakimi.Audio.unlock();
       } catch {}
@@ -1114,4 +1187,7 @@ window.Hakimi.Audio = (function () {
   document.addEventListener('visibilitychange', wake);
   window.addEventListener('pageshow', wake);
   window.addEventListener('focus', wake);
+  window.addEventListener('click', wake, { passive: true });
+  window.addEventListener('touchend', wake, { passive: true });
+  window.addEventListener('keydown', wake, { passive: true });
 })();
