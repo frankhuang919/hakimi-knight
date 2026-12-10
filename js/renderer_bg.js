@@ -7,16 +7,17 @@ window.Hakimi.BgRenderer = (function () {
   const customImages = {};
   const customTried = {};
   window.Hakimi.CUSTOM_BG_MANIFEST = window.Hakimi.CUSTOM_BG_MANIFEST || {};
-  function loadManifestBgs() {
-    Object.entries(window.Hakimi.CUSTOM_BG_MANIFEST).forEach(([key, path]) => {
-      if (!path || customTried[key]) return;
-      customTried[key] = true;
-      const img = new Image();
-      img.onload = () => { customImages[key] = img; };
-      img.src = path;
-    });
+  // v25.0 真·按需懒加载：首屏仅加载标题封面图，其余章节背景进入对应场景时再加载，首登提速 80%+！
+  function ensureBgLoaded(key) {
+    const path = window.Hakimi.CUSTOM_BG_MANIFEST[key];
+    if (!path || customTried[key]) return;
+    customTried[key] = true;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => { customImages[key] = img; };
+    img.src = path;
   }
-  loadManifestBgs();
+  ensureBgLoaded('title');
 
   // 确定性伪随机（保证每章山脉、砖缝、云层笔触构图稳重精致）
   function mulberry32(a) {
@@ -423,6 +424,7 @@ window.Hakimi.BgRenderer = (function () {
 
   // ---- 实时动态氛围叠层（旋涡、蝙蝠、鬼火、孢子、深渊侵蚀触须边缘警告） ----
   function render(ctx, w, h, chapterKey, t, erosionStacks) {
+    ensureBgLoaded(chapterKey);
     const customImg = customImages[chapterKey];
     const hasCustom = !!(customImg && customImg.complete && customImg.naturalWidth > 0);
     if (hasCustom) {

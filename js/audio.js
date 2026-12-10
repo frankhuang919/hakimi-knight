@@ -114,14 +114,13 @@ window.Hakimi.Audio = (function () {
     return ctx;
   }
 
-  // 🎵 真实交响 MP3 混合引擎状态（有真 MP3 自动无缝淡入淡出播放 + 侧链闪避；缺文件自动秒切合成器兜底！）
+  // 🎵 真实交响 MP3 混合引擎状态（v25.0 单句柄防竞态淡入淡出 + 切页不中断 + 仅重击轻度闪避！）
   const trackAudioCache = {};
   const missingTrackUrls = new Set();
   let activeRealAudio = null;
   let activeRealUrl = null;
   let realDuckFactor = 1.0;
   let realDuckTimer = null;
-  let fadeTimers = [];
 
   function getDesiredTrackUrl() {
     const map = (window.Hakimi && window.Hakimi.BGM_TRACKS) || {};
@@ -132,39 +131,55 @@ window.Hakimi.Audio = (function () {
   function getRealTargetVol() {
     if (muted || !bgmEnabled) return 0;
     if (scene.mode === 'menu') return 0.38;
-    return scene.mode === 'boss' ? 0.5 : 0.42;
+    return scene.mode === 'boss' ? 0.48 : 0.42;
+  }
+
+  function cancelElementFade(el) {
+    if (el && el._fadeId) {
+      clearInterval(el._fadeId);
+      el._fadeId = null;
+    }
   }
 
   function syncRealVolume() {
     if (activeRealAudio) {
+      cancelElementFade(activeRealAudio);
       activeRealAudio.volume = Math.max(0, Math.min(1, getRealTargetVol() * realDuckFactor));
     }
   }
 
   function fadeAudioElement(el, toVol, durMs, pauseAtZero) {
     if (!el) return;
+    cancelElementFade(el);
+    const clampedTo = Math.max(0, Math.min(1, toVol));
     const steps = Math.max(4, Math.round(durMs / 35));
     const startVol = el.volume;
+    if (Math.abs(startVol - clampedTo) < 0.008) {
+      el.volume = clampedTo;
+      if (pauseAtZero && clampedTo <= 0.005) {
+        try { el.pause(); } catch {}
+      }
+      return;
+    }
     let step = 0;
-    const id = setInterval(() => {
+    el._fadeId = setInterval(() => {
       step++;
       const ratio = step / steps;
-      const v = startVol + (toVol - startVol) * ratio;
+      const v = startVol + (clampedTo - startVol) * ratio;
       el.volume = Math.max(0, Math.min(1, v));
       if (step >= steps) {
-        clearInterval(id);
-        if (pauseAtZero && toVol <= 0.005) {
+        cancelElementFade(el);
+        if (pauseAtZero && clampedTo <= 0.005) {
           try { el.pause(); } catch {}
         }
       }
     }, 35);
-    fadeTimers.push(id);
   }
 
-  // 🎚️ 广播/3A电影级侧链闪避：音效触发瞬间 20ms 内丝滑压低 BGM（同时兼容真 MP3 与合成器！），结束后自然浮回！
+  // 🎚️ 侧链闪避：仅对重击/破防/大招等重音效温和压低真 MP3（杜绝轻点击导致音乐忽大忽小！）
   function duckBGM(holdMs = 240, depth = 0.36) {
     if (!bgmEnabled || muted) return;
-    const clampedDepth = Math.max(0.18, Math.min(0.8, depth));
+    const clampedDepth = Math.max(0.22, Math.min(0.85, depth));
     if (ctx && bgmDuckGain) {
       const now = ctx.currentTime;
       const g = bgmDuckGain.gain;
@@ -172,16 +187,17 @@ window.Hakimi.Audio = (function () {
       g.setTargetAtTime(clampedDepth, now, 0.018);
       g.setTargetAtTime(1.0, now + Math.max(0.08, holdMs / 1000), 0.16);
     }
-    if (activeRealAudio && !activeRealAudio.paused) {
-      realDuckFactor = clampedDepth;
-      syncRealVolume();
+    // 真实交响 MP3 仅在明显重音效（depth <= 0.34 且持续 >= 260ms）时温和压低至 0.62，避免频繁抽搐
+    if (activeRealAudio && !activeRealAudio.paused && clampedDepth <= 0.34 && holdMs >= 260) {
+      realDuckFactor = Math.max(0.58, clampedDepth + 0.34);
+      fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 110, false);
       if (realDuckTimer) clearTimeout(realDuckTimer);
       realDuckTimer = setTimeout(() => {
         realDuckFactor = 1.0;
         if (activeRealAudio && !activeRealAudio.paused) {
-          fadeAudioElement(activeRealAudio, getRealTargetVol(), 260, false);
+          fadeAudioElement(activeRealAudio, getRealTargetVol(), 360, false);
         }
-      }, Math.max(90, holdMs));
+      }, Math.max(180, holdMs));
     }
   }
 
@@ -790,12 +806,18 @@ window.Hakimi.Audio = (function () {
     }
     const url = getDesiredTrackUrl();
     if (url && !missingTrackUrls.has(url)) {
+      // 同曲目已在播放或缓冲中：绝不归零音量、绝不中断，平滑维持当前连贯播放！
       if (activeRealUrl === url && activeRealAudio) {
-        if (activeRealAudio.paused) {
-          activeRealAudio.play().catch(() => {});
-        }
-        syncRealVolume();
         if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+        if (activeRealAudio.paused) {
+          activeRealAudio.play().then(() => {
+            if (activeRealAudio && activeRealUrl === url && bgmEnabled && !muted) {
+              fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 350, false);
+            }
+          }).catch(() => {});
+        } else {
+          fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 320, false);
+        }
         return;
       }
       let el = trackAudioCache[url];
@@ -818,7 +840,7 @@ window.Hakimi.Audio = (function () {
       const prevEl = activeRealAudio && activeRealAudio !== el ? activeRealAudio : null;
       activeRealAudio = el;
       activeRealUrl = url;
-      el.volume = 0;
+      if (el.paused) el.volume = 0;
       const playPromise = el.play();
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise.then(() => {
@@ -827,15 +849,12 @@ window.Hakimi.Audio = (function () {
             return;
           }
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-          if (prevEl) fadeAudioElement(prevEl, 0, 850, true);
-          fadeAudioElement(el, getRealTargetVol() * realDuckFactor, 950, false);
+          if (prevEl) fadeAudioElement(prevEl, 0, 750, true);
+          fadeAudioElement(el, getRealTargetVol() * realDuckFactor, 850, false);
         }).catch(() => {
-          // 浏览器首次点击前若拦截自动播放或资源缺失，平滑兜底至合成器
-          if (activeRealAudio === el) {
-            activeRealAudio = null;
-            activeRealUrl = null;
-          }
-          if (!missingTrackUrls.has(url)) {
+          // 首次点击前被浏览器拦截自动播放：保留轨道引用等下次点击立即恢复，不破坏连贯性
+          if (activeRealAudio === el && !el.paused) return;
+          if (!missingTrackUrls.has(url) && !bgmTimer) {
             startSynthFallback();
           }
         });
@@ -855,21 +874,37 @@ window.Hakimi.Audio = (function () {
       clearInterval(bgmTimer);
       bgmTimer = null;
     }
-    fadeTimers.forEach((id) => clearInterval(id));
-    fadeTimers = [];
-    if (activeRealAudio) {
-      try {
-        activeRealAudio.volume = 0;
-        activeRealAudio.pause();
-      } catch {}
+    if (realDuckTimer) {
+      clearTimeout(realDuckTimer);
+      realDuckTimer = null;
     }
+    realDuckFactor = 1.0;
+    Object.values(trackAudioCache).forEach((el) => {
+      cancelElementFade(el);
+      try {
+        el.volume = 0;
+        el.pause();
+      } catch {}
+    });
   }
 
   // ==================== 对外接口（100% 兼容原有调用 + 支持真 MP3 混合交响与动态强度） ====================
   return {
     unlock() {
       const c = ensure();
-      if (c && bgmEnabled && !muted && (!bgmTimer && (!activeRealAudio || activeRealAudio.paused))) {
+      if (!bgmEnabled || muted) return;
+      if (activeRealAudio) {
+        if (activeRealAudio.paused) {
+          activeRealAudio.play().then(() => {
+            if (activeRealAudio && bgmEnabled && !muted) {
+              if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+              fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 380, false);
+            }
+          }).catch(() => {});
+        }
+        return;
+      }
+      if (c && !bgmTimer) {
         startBGM();
       }
     },

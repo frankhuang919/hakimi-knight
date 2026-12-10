@@ -2,25 +2,30 @@
 window.Hakimi = window.Hakimi || {};
 
 window.Hakimi.Renderer = (function () {
-  // ---- 预加载 6 大职业 Gemini 3A 暗黑奇幻球体骑士立绘 ----
+  // ---- v25.0 按需懒加载职业立绘（首屏零预载，进入选人/战斗时按需加载，极大加速首次打开！） ----
   const heroPortraitImgs = {};
-  (function preloadHeroPortraits() {
+  const heroPortraitTried = {};
+  function ensureHeroPortrait(classId) {
+    if (!classId || heroPortraitTried[classId]) return;
     const manifest = window.Hakimi.HERO_PORTRAITS || {};
-    Object.entries(manifest).forEach(([cid, src]) => {
-      if (!src) return;
-      const img = new Image();
-      img.onload = () => { heroPortraitImgs[cid] = img; };
-      img.src = src;
-    });
-  })();
+    const src = manifest[classId];
+    if (!src) return;
+    heroPortraitTried[classId] = true;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => { heroPortraitImgs[classId] = img; };
+    img.src = src;
+  }
 
   function getHeroPortrait(classId) {
+    ensureHeroPortrait(classId);
     return heroPortraitImgs[classId] || null;
   }
 
   // 在圆形/圣殿画框内高清渲染 Gemini 3A 骑士立绘（严格按逻辑 CSS 尺寸 + DPR 重置变换，100% 完整展示全图绝不裁切！）
   function renderHeroPortrait(canvas, classId, opts) {
     if (!canvas) return false;
+    ensureHeroPortrait(classId);
     const img = heroPortraitImgs[classId];
     if (!img) {
       if (opts && opts.fallback) renderPreview(canvas, opts.fallback);

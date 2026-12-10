@@ -626,9 +626,24 @@ html, body {
 .modal-card {
   background: linear-gradient(180deg, #231c2e 0%, #120e1a 100%);
   border: 2px solid var(--gold-mid); border-radius: 14px; padding: 18px 20px;
-  max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+  max-height: 90vh; max-height: 88dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
 }
-.modal-md { width: 540px; max-width: 100%; text-align: center; }
+.modal-md { width: 560px; max-width: 100%; text-align: center; }
+.final-modal {
+  display: flex; flex-direction: column; align-items: center;
+  max-height: 88dvh; overflow: hidden !important;
+}
+.final-modal #final-knight-canvas { flex-shrink: 0; max-width: 132px; max-height: 132px; }
+.final-modal .final-summary {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; width: 100%;
+  padding: 6px 8px; margin: 8px 0; -webkit-overflow-scrolling: touch;
+}
+.final-modal .modal-actions {
+  flex-shrink: 0; width: 100%; padding-top: 10px;
+  border-top: 1px solid rgba(255, 209, 102, 0.22);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+}
 .modal-lg { width: 900px; max-width: 100%; }
 .modal-xl { width: 1060px; max-width: 100%; }
 
@@ -2003,7 +2018,9 @@ html, body {
 
   /* 4. 全弹窗手机单列与深度精排（军械库纸娃娃 / 神炉 / 地图 / 战报零截断！） */
   .modal { padding: 6px; }
-  .modal-card { padding: 10px 11px; max-height: 92vh; }
+  .modal-card { padding: 10px 11px; max-height: 90dvh; }
+  .final-modal #final-knight-canvas { width: 96px !important; height: 96px !important; }
+  .final-modal .modal-actions .btn { font-size: 12px; padding: 7px 10px; }
   .modal-head { flex-wrap: wrap; gap: 6px; margin-bottom: 8px; padding-bottom: 8px; }
   .modal-head h2 { font-size: 13.5px; }
   .modal-head-right { flex-wrap: wrap; gap: 4px; }

@@ -7,10 +7,12 @@ window.Hakimi.computePlayerStats = function (runState) {
 
   const lv = runState.level || 1;
   const pb = runState.permBonus || {};
+  const potLv = runState.potentialLv || 0;
+  const potMult = 1 + potLv * 0.04;
   const stats = {
-    maxHp: cls.stats.hp + (lv - 1) * 14 + (pb.hp || 0),
-    atk: cls.stats.atk + (lv - 1) * 3 + (pb.atk || 0),
-    def: cls.stats.def + (lv - 1) * 1 + (pb.def || 0),
+    maxHp: Math.round((cls.stats.hp + (lv - 1) * 14 + (pb.hp || 0)) * potMult),
+    atk: Math.round((cls.stats.atk + (lv - 1) * 3 + (pb.atk || 0)) * potMult),
+    def: Math.round((cls.stats.def + (lv - 1) * 1 + (pb.def || 0)) * potMult),
     crit: cls.stats.crit,
     dodge: cls.stats.dodge,
     startShield: 0,
@@ -2284,35 +2286,45 @@ window.Hakimi.App = (function () {
       return;
     }
 
-    // 页签1：3 座暗黑铁匠神炉祭坛 + 2x2 炼金药水陈列柜
+    // 页签1：3 座暗黑铁匠神炉祭坛 + 2x2 炼金药水陈列柜（v25.0 动态递增物价 + 珠宝每章限购 3 件防通胀！）
     const forgeEl = $('shop-forge-list');
-    const gearCost = 65 + chapterIdx * 45;
-    const bossGearCost = 160 + chapterIdx * 95;
-    const accCost = 90 + chapterIdx * 50;
+    runState.shopCounts = runState.shopCounts || { normalByCh: {}, bossByCh: {}, accByCh: {}, accTotal: 0 };
+    const sc = runState.shopCounts;
+    const chKey = String(chapterIdx);
+    const nCnt = (sc.normalByCh && sc.normalByCh[chKey]) || 0;
+    const bCnt = (sc.bossByCh && sc.bossByCh[chKey]) || 0;
+    const accChCnt = (sc.accByCh && sc.accByCh[chKey]) || 0;
+    const accTotal = sc.accTotal || 0;
+    const ACC_CH_LIMIT = 3;
+    const accSoldOut = accChCnt >= ACC_CH_LIMIT;
+
+    const gearCost = Math.round((70 + chapterIdx * 55) * Math.pow(1.22, nCnt));
+    const bossGearCost = Math.round((180 + chapterIdx * 120) * Math.pow(1.28, bCnt));
+    const accCost = Math.round((110 + chapterIdx * 65) * Math.pow(1.38, accTotal));
     forgeEl.innerHTML = `
       <div class="forge-altar-card">
         <div class="forge-emblem">⚒️</div>
         <div class="forge-title">铁匠锻造</div>
-        <div class="forge-sub">按第 ${chapterIdx + 1} 章爆率锻造随机套装/独立名器，有概率突变神器！</div>
+        <div class="forge-sub">按第 ${chapterIdx + 1} 章阶梯爆率锻造套装/独立名器（本章已锻 ${nCnt} 次，逐次微涨）</div>
         <button id="btn-forge-normal" class="btn ${runState.gold >= gearCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${runState.gold >= gearCost ? '' : 'disabled'}>💰 ${gearCost}</button>
       </div>
       <div class="forge-altar-card" style="border-color:#ffd166">
         <div class="forge-emblem">🔥</div>
         <div class="forge-title">秘银高炉</div>
-        <div class="forge-sub">BOSS 级爆率！大幅提升黄金、钻石、星辰与 3 神技神器概率！</div>
+        <div class="forge-sub">BOSS 级高阶爆率！随本章锻造次数递涨（已锻 ${bCnt} 次）</div>
         <button id="btn-forge-boss" class="btn ${runState.gold >= bossGearCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${runState.gold >= bossGearCost ? '' : 'disabled'}>💰 ${bossGearCost}</button>
       </div>
       <div class="forge-altar-card" style="border-color:#72efdd">
         <div class="forge-emblem">💍</div>
         <div class="forge-title">珠宝工坊</div>
-        <div class="forge-sub">立刻锻造 1 件无上限独立饰品并永久佩戴叠加属性！</div>
-        <button id="btn-forge-acc" class="btn ${runState.gold >= accCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${runState.gold >= accCost ? '' : 'disabled'}>💰 ${accCost}</button>
+        <div class="forge-sub">锻造本职业契合饰品永久叠加！本章限购 <b>${accChCnt}/${ACC_CH_LIMIT}</b>（随累计购买递涨）</div>
+        <button id="btn-forge-acc" class="btn ${!accSoldOut && runState.gold >= accCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${!accSoldOut && runState.gold >= accCost ? '' : 'disabled'}>${accSoldOut ? '🔒 本章已售罄' : `💰 ${accCost}`}</button>
       </div>
     `;
 
-    $('btn-forge-normal').onclick = () => doForge(gearCost, false, false, chapterIdx);
-    $('btn-forge-boss').onclick = () => doForge(bossGearCost, true, false, chapterIdx);
-    $('btn-forge-acc').onclick = () => doForge(accCost, true, true, chapterIdx);
+    $('btn-forge-normal').onclick = () => doForge(gearCost, false, false, chapterIdx, 'normal');
+    $('btn-forge-boss').onclick = () => doForge(bossGearCost, true, false, chapterIdx, 'boss');
+    $('btn-forge-acc').onclick = () => { if (!accSoldOut) doForge(accCost, true, true, chapterIdx, 'acc'); };
 
     // 2x2 炼金药水玻璃陈列柜
     const potEl = $('shop-potion-list');
@@ -2343,10 +2355,25 @@ window.Hakimi.App = (function () {
     });
   }
 
-  function doForge(cost, isBossPool, isAcc, chapterIdx) {
+  function doForge(cost, isBossPool, isAcc, chapterIdx, kindTag) {
     if (runState.gold < cost) return;
+    runState.shopCounts = runState.shopCounts || { normalByCh: {}, bossByCh: {}, accByCh: {}, accTotal: 0 };
+    const sc = runState.shopCounts;
+    const chKey = String(chapterIdx);
+    if (isAcc) {
+      sc.accByCh = sc.accByCh || {};
+      if ((sc.accByCh[chKey] || 0) >= 3) return;
+      sc.accByCh[chKey] = (sc.accByCh[chKey] || 0) + 1;
+      sc.accTotal = (sc.accTotal || 0) + 1;
+    } else if (kindTag === 'boss') {
+      sc.bossByCh = sc.bossByCh || {};
+      sc.bossByCh[chKey] = (sc.bossByCh[chKey] || 0) + 1;
+    } else {
+      sc.normalByCh = sc.normalByCh || {};
+      sc.normalByCh[chKey] = (sc.normalByCh[chKey] || 0) + 1;
+    }
     runState.gold -= cost;
-    const item = isAcc ? Loot.rollAccessory(chapterIdx, true) : Loot.rollBaseItem(chapterIdx, isBossPool, runState);
+    const item = isAcc ? Loot.rollAccessory(chapterIdx, true, runState) : Loot.rollBaseItem(chapterIdx, isBossPool, runState);
     if (isAcc) {
       runState.accessories.push(item);
       Audio.loot();
@@ -2926,6 +2953,37 @@ window.Hakimi.App = (function () {
       });
       grid.appendChild(card);
     });
+
+    // v25.0 溢出技能点回收槽：全 3 技能达到 Lv.5 圆满后，自动解锁「星核潜能突破」，杜绝技能点浪费！
+    const allSkillsMaxed = comp.skills.every((s) => s.level >= 5);
+    const potLv = runState.potentialLv || 0;
+    if (allSkillsMaxed || potLv > 0) {
+      const potCard = document.createElement('div');
+      potCard.className = 'sk-up-card is-max';
+      potCard.style.gridColumn = '1 / -1';
+      potCard.style.borderColor = '#72efdd';
+      potCard.innerHTML = `
+        <div class="sk-up-head" style="justify-content:center;gap:12px;">
+          <span>🌌 星核潜能突破（溢出技能点回收）</span>
+          <span style="color:#72efdd">当前 Lv.${potLv}（基础全属性 +${potLv * 4}%）</span>
+        </div>
+        <div class="lc-skill" style="text-align:center;">三大技能均已圆满！每消耗 1 点溢出技能点（SP），永久提升基础生命、攻击、防御 +4%！</div>
+        <button id="btn-sp-potential" class="btn ${sp > 0 ? 'btn-gold' : 'btn-muted'} sk-up-btn" ${sp > 0 ? '' : 'disabled'}>
+          ${sp > 0 ? `🌌 消耗 1 SP 突破至潜能 Lv.${potLv + 1}（全属性 +${(potLv + 1) * 4}%）` : '继续升级获取更多技能点'}
+        </button>
+      `;
+      potCard.querySelector('#btn-sp-potential').addEventListener('click', () => {
+        if ((runState.skillPoints || 0) <= 0) return;
+        runState.skillPoints--;
+        runState.potentialLv = (runState.potentialLv || 0) + 1;
+        Audio.ascend();
+        saveRun();
+        if (currentBattle && currentBattle.syncAppearance) currentBattle.syncAppearance(runState);
+        renderSkillsModal();
+        updateTopBar();
+      });
+      grid.appendChild(potCard);
+    }
   }
 
   function closeAllModals() {

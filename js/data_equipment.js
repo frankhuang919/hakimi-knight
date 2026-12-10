@@ -631,35 +631,58 @@ window.Hakimi.Loot = (function () {
     return 'eq_' + uidCounter.toString(36);
   }
 
-  // 根据章节(0~4)与是否BOSS决定 6 品质权重（黑铁最高，星辰最低；极小概率突变神器）
+  // v25.0 严格循序渐进的章节品质阶梯（杜绝第1章爆星辰/神器、第5章还掉黑铁青铜！）
   function rollRarity(chapterIdx, isBoss) {
-    // 神器突变极小概率：小怪 1.2% ~ 2.4%，Boss 4.5% ~ 9%
-    const artChance = isBoss ? 0.045 + chapterIdx * 0.012 : 0.01 + chapterIdx * 0.0035;
-    if (Math.random() < artChance) return 'artifact';
+    const ch = Math.max(0, Math.min(5, chapterIdx || 0));
+    // 神器突变仅从第2章 Boss / 第3章起解锁，逐章递升，绝不在初始阶段破坏体验！
+    const artChance = ch === 0 ? 0
+      : ch === 1 ? (isBoss ? 0.025 : 0)
+      : ch === 2 ? (isBoss ? 0.05 : 0.012)
+      : ch === 3 ? (isBoss ? 0.08 : 0.02)
+      : (isBoss ? 0.13 : 0.032);
+    if (artChance > 0 && Math.random() < artChance) return 'artifact';
 
-    // 6 基础品质权重随章节温和右移，始终保持低阶易出、星辰极罕
     const tables = [
-      { iron: 50, bronze: 32, silver: 12, gold: 4.5, diamond: 1.2, star: 0.3 }, // Ch.1
-      { iron: 32, bronze: 36, silver: 20, gold: 8.5, diamond: 2.7, star: 0.8 }, // Ch.2
-      { iron: 18, bronze: 28, silver: 28, gold: 17, diamond: 7.0, star: 2.0 },  // Ch.3
-      { iron: 10, bronze: 18, silver: 26, gold: 26, diamond: 15, star: 5.0 },   // Ch.4
-      { iron: 5, bronze: 12, silver: 20, gold: 28, diamond: 23, star: 12.0 },   // Ch.5
+      { iron: 62, bronze: 35, silver: 3, gold: 0, diamond: 0, star: 0 },   // Ch.1：黑铁/青铜起步
+      { iron: 8,  bronze: 46, silver: 38, gold: 8, diamond: 0, star: 0 },  // Ch.2：青铜/白银为主
+      { iron: 0,  bronze: 10, silver: 44, gold: 38, diamond: 8, star: 0 }, // Ch.3：白银/黄金为主（淘汰黑铁）
+      { iron: 0,  bronze: 0,  silver: 12, gold: 46, diamond: 34, star: 8 },// Ch.4：黄金/钻石为主（淘汰铁铜）
+      { iron: 0,  bronze: 0,  silver: 0,  gold: 20, diamond: 52, star: 28 },// Ch.5：钻石/星辰为主（淘汰低阶）
+      { iron: 0,  bronze: 0,  silver: 0,  gold: 10, diamond: 45, star: 45 },// Ch.6：原初星庭顶级掉率
     ];
-    const w = Object.assign({}, tables[Math.min(4, chapterIdx)]);
+    const w = Object.assign({}, tables[ch]);
     if (isBoss) {
-      w.iron *= 0.35;
-      w.bronze *= 0.6;
-      w.gold *= 1.6;
-      w.diamond *= 2.0;
-      w.star *= 2.5;
+      w.iron *= 0.25;
+      w.bronze *= 0.45;
+      if (ch >= 1) w.silver *= (ch === 1 ? 1.35 : 0.6);
+      if (ch >= 1) w.gold *= (ch <= 2 ? 1.8 : 1.15);
+      if (ch >= 2) w.diamond *= 1.65;
+      if (ch >= 3) w.star *= 1.8;
     }
     const total = Object.values(w).reduce((a, b) => a + b, 0);
     let r = Math.random() * total;
     for (const [k, val] of Object.entries(w)) {
+      if (val <= 0) continue;
       r -= val;
       if (r <= 0) return k;
     }
-    return 'iron';
+    return ch <= 1 ? 'bronze' : ch === 2 ? 'silver' : ch === 3 ? 'gold' : 'diamond';
+  }
+
+  // 防连续重复掉落记忆池（避免同部位/同名装备接连爆出）
+  const recentDropNames = [];
+  const recentDropSlots = [];
+  function rememberDrop(item) {
+    if (!item) return item;
+    if (item.name) {
+      recentDropNames.push(item.name);
+      if (recentDropNames.length > 6) recentDropNames.shift();
+    }
+    if (item.slot) {
+      recentDropSlots.push(item.slot);
+      if (recentDropSlots.length > 2) recentDropSlots.shift();
+    }
+    return item;
   }
 
   function getClassLootProfile(runState) {
@@ -749,24 +772,26 @@ window.Hakimi.Loot = (function () {
     // 38% 概率爆出「独特独立散件装备」（单件强力特技），62% 概率爆出「18大同系列同品质套装」！
     const uniquePool = (UNIQUE_GEAR || []).filter((u) => u.rarity === rarityId);
     if (uniquePool.length > 0 && Math.random() < 0.38) {
+      const freshUnique = uniquePool.filter((u) => !recentDropNames.includes(u.name));
+      const uPool = freshUnique.length > 0 ? freshUnique : uniquePool;
       let tpl = null;
       let matched = false;
       // 🎯 智能掉落：65% 概率优先挑选带本职业核心词条的独立名器
       if (prof && prof.preferredStats && Math.random() < 0.65) {
-        const prefList = uniquePool.filter((u) => Object.keys(u.stats || {}).some((k) => prof.preferredStats.includes(k)));
+        const prefList = uPool.filter((u) => Object.keys(u.stats || {}).some((k) => prof.preferredStats.includes(k)));
         if (prefList.length > 0) {
           tpl = prefList[Math.floor(Math.random() * prefList.length)];
           matched = true;
         }
       }
-      if (!tpl) tpl = uniquePool[Math.floor(Math.random() * uniquePool.length)];
+      if (!tpl) tpl = uPool[Math.floor(Math.random() * uPool.length)];
       const rObj = RARITIES[rarityId];
       const chScale = 1 + chapterIdx * 0.22;
       const scaledStats = {};
       Object.entries(tpl.stats).forEach(([k, v]) => {
         scaledStats[k] = k === 'crit' || k === 'dodge' ? v : Math.round(v * chScale);
       });
-      return {
+      return rememberDrop({
         uid: nextUid(),
         kind: 'gear',
         rarity: rarityId,
@@ -780,10 +805,10 @@ window.Hakimi.Loot = (function () {
         stats: scaledStats,
         skills: (tpl.skills || []).map((s) => Object.assign({}, s)),
         sell: Math.round(rObj.sell * 1.25 * (1 + chapterIdx * 0.2)),
-      };
+      });
     }
 
-    // 🎯 智能套装掉落：65% 概率优先命中本职业流派偏好套装！
+    // 🎯 智能套装掉落：65% 概率优先命中本职业流派偏好套装，且自动避开刚掉过的同部位！
     const matchingSets = EQUIP_SETS.filter((s) => s.rarity === rarityId);
     let chosenSet = null;
     let smartSetHit = false;
@@ -795,10 +820,12 @@ window.Hakimi.Loot = (function () {
       }
     }
     if (!chosenSet) chosenSet = matchingSets[Math.floor(Math.random() * matchingSets.length)];
-    const slotObj = EQUIP_SLOTS[Math.floor(Math.random() * EQUIP_SLOTS.length)];
+    const freshSlots = EQUIP_SLOTS.filter((s) => !recentDropSlots.includes(s.id));
+    const slotPool = freshSlots.length > 0 ? freshSlots : EQUIP_SLOTS;
+    const slotObj = slotPool[Math.floor(Math.random() * slotPool.length)];
     const piece = buildSetPiece(rarityId, chosenSet.id, slotObj.id, chapterIdx);
     if (smartSetHit) piece.smartMatch = true;
-    return piece;
+    return rememberDrop(piece);
   }
 
   function rollAccessory(chapterIdx, isBoss, runState) {
@@ -984,12 +1011,14 @@ window.Hakimi.Loot = (function () {
     return out;
   }
 
+  // v25.0 指数递增强化费用（+1~+4亲民，+6~+10显著拉高金币与粉尘消耗，杜绝中期无脑点满+10！）
   function getEnhanceCost(item) {
     const cur = (item && item.enhance) || 0;
     const rank = (item && RARITIES[item.rarity] && RARITIES[item.rarity].rank) || 1;
+    const exp = Math.pow(1.42, cur);
     return {
-      gold: Math.round((22 + rank * 14) * (1 + cur * 0.42)),
-      dust: Math.round((12 + rank * 8) * (1 + cur * 0.45)),
+      gold: Math.round((28 + rank * 18) * exp),
+      dust: Math.round((14 + rank * 10) * Math.pow(1.36, cur)),
     };
   }
 
