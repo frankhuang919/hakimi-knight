@@ -824,10 +824,16 @@ window.Hakimi.App = (function () {
     });
     renderBattleControls(currentBattle.state);
 
-    // 💡 1-1 首回合 5 秒极简新手气泡（一生仅弹出一次，点击或出招后自动永久消散，绝不打扰老玩家！）
+    // 💡 1-1 首回合新手气泡 / v26.1 战场机关首次亮相教学提示（点击或出招后自动消失！）
     const ftueEl = $('battle-ftue-tip');
     if (ftueEl) {
-      if (stageNum === 0 && !codex.seenBattleTip && (codex.wins || 0) === 0) {
+      const propTip = currentBattle && currentBattle.state && currentBattle.state.propFirstTip;
+      if (propTip) {
+        const spanEl = ftueEl.querySelector('span');
+        if (spanEl) spanEl.textContent = propTip;
+        ftueEl.classList.remove('hidden');
+        ftueEl.onclick = () => ftueEl.classList.add('hidden');
+      } else if (stageNum === 0 && !codex.seenBattleTip && (codex.wins || 0) === 0) {
         ftueEl.classList.remove('hidden');
         const dismissFtue = () => {
           ftueEl.classList.add('hidden');
@@ -914,6 +920,25 @@ window.Hakimi.App = (function () {
     updateTopBar();
     const p = bState.player;
     const cls = CLASSES[runState.classId];
+    // v26.1 实时刷新本关悬赏挑战胶囊
+    const bountyPill = $('hud-bounty-pill');
+    if (bountyPill) {
+      const b = bState.bounty;
+      if (b) {
+        bountyPill.classList.remove('hidden');
+        const failed = (b.id === 'fast' && bState.turn > 4) || (b.id === 'nopot' && bState.usedPotionInBattle);
+        const done = b.completed || (b.id === 'parry' && ((bState.stats.parries || 0) > 0 || (bState.stats.breaks || 0) > 0));
+        bountyPill.textContent = done
+          ? `✅ 悬赏达成：${b.label}（${b.rewardText}）`
+          : failed
+            ? `❌ 悬赏未达：${b.label}`
+            : `🎯 悬赏：${b.icon} ${b.label} ➔ ${b.rewardText}`;
+        bountyPill.style.opacity = failed ? '0.52' : '1';
+      } else {
+        bountyPill.classList.add('hidden');
+      }
+    }
+
     if (bState.phase === 'animating' || (bState.turn || 1) > 1) {
       const fTip = $('battle-ftue-tip');
       if (fTip && !fTip.classList.contains('hidden')) {
@@ -1143,7 +1168,8 @@ window.Hakimi.App = (function () {
     runState.gold += goldEarned;
     const { chapterIdx: winChIdx, groupIdx: winGrpIdx, stageIdx: winStIdx } = stageIndexToCoords(stageNum);
     const winStageDef = CHAPTERS[winChIdx].groups[winGrpIdx].stages[winStIdx];
-    const shardGain = Math.round(((winStageDef && winStageDef.isBoss ? 14 : 6) + winChIdx * 3) * (stageMut && stageMut.shardMult ? stageMut.shardMult : 1));
+    const bountyMult = (currentBattle && currentBattle.state && currentBattle.state.bountyShardMult) || 1;
+    const shardGain = Math.round(((winStageDef && winStageDef.isBoss ? 14 : 6) + winChIdx * 3) * (stageMut && stageMut.shardMult ? stageMut.shardMult : 1) * bountyMult);
     codex.starShards = (codex.starShards || 0) + shardGain;
     saveCodex();
     const levelNotices = grantExperience(xpEarned || 0);
@@ -3090,6 +3116,18 @@ window.Hakimi.App = (function () {
         if (window.Hakimi.IntroCinema) window.Hakimi.IntroCinema.stop();
       });
     }
+    const btnCycleTarget = $('btn-cycle-target');
+    if (btnCycleTarget) {
+      btnCycleTarget.addEventListener('click', () => {
+        if (currentBattle && currentBattle.cycleTarget) currentBattle.cycleTarget();
+      });
+    }
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Tab' && currentBattle && currentBattle.state && currentBattle.state.running && !$('screen-battle').classList.contains('hidden')) {
+        ev.preventDefault();
+        if (currentBattle.cycleTarget) currentBattle.cycleTarget();
+      }
+    });
     const btnTouchInspect = $('btn-touch-inspect');
     if (btnTouchInspect) {
       btnTouchInspect.addEventListener('click', () => {

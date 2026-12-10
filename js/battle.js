@@ -112,8 +112,7 @@ window.Hakimi.Battle = (function () {
       const endgameAdapt = (tpl.isBoss && chapterIdx >= 3 && computed.atk > 260)
         ? (1 + Math.min(1.4, (computed.atk - 260) / 340))
         : 1;
-      const bossHardcoreScale = (tpl.isBoss && chapterIdx >= 2) ? 1.25 : 1;
-      const baseHp = Math.round(tpl.hp * thrallScale * eggScale * endgameAdapt * bossHardcoreScale * (mut && mut.enemyHpMult ? mut.enemyHpMult : 1));
+      const baseHp = Math.round(tpl.hp * thrallScale * eggScale * endgameAdapt * (mut && mut.enemyHpMult ? mut.enemyHpMult : 1));
       const baseAtk = Math.round(tpl.atk * thrallScale * (state.enemyAtkMult || 1));
       const baseDef = Math.round(tpl.def * (mut && mut.enemyDefMult ? mut.enemyDefMult : 1));
       const poiseBase = tpl.isEgg ? 0 : tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6));
@@ -240,6 +239,108 @@ window.Hakimi.Battle = (function () {
         targetNem.gold = Math.round(targetNem.gold * 2);
         rollIntent(targetNem);
         activeNemesis = targetNem;
+      }
+    }
+
+    // v26.1 普通小怪关 5 大硬核趣味系统：战场可破坏机关(+首次出现教学提示) + 伏兵二波精英 + 单关悬赏挑战！
+    const PROP_DEFS = [
+      {
+        kind: 'barrel', name: '烈焰火药桶', eliteTag: '🧨 烈焰火药桶', color: '#c84b31', eyeColor: '#ffbe0b',
+        intentLabel: '🧨 敲碎炸全敌32%真伤',
+        firstTip: '🧨 首次发现战场机关【烈焰火药桶】：点击选中（或按 Tab 切换）并敲碎它，立刻引爆全场对所有敌人造成 32% 最大生命真实伤害 + 灼烧！',
+      },
+      {
+        kind: 'totem', name: '诅咒祭坛图腾', eliteTag: '🔮 诅咒图腾', color: '#5a189a', eyeColor: '#e0aaff',
+        intentLabel: '🔮 每回合强化敌阵',
+        firstTip: '🔮 首次发现战场机关【诅咒祭坛图腾】：不先敲掉它会每回合给敌人回血 +8% 并增攻！优先切目标敲碎它，可清除全敌护盾并削减韧性！',
+      },
+      {
+        kind: 'crystal', name: '充能星晶', eliteTag: '⚡ 充能星晶', color: '#0077b6', eyeColor: '#72efdd',
+        intentLabel: '⚡ 敲碎回3战魂+减CD',
+        firstTip: '⚡ 首次发现战场机关【充能星晶】：选中敲碎它不会反击，反而立刻为你补充 +3 格战魂并让全部技能冷却 -1 回合！',
+      },
+    ];
+    const ELITE_AFFIXES = [
+      { key: 'berserk', tag: '🔥狂暴精英', desc: '半血以下攻击+25%' },
+      { key: 'thorns', tag: '🌵棘甲精英', desc: '反弹15%所受伤害' },
+      { key: 'siphon', tag: '🌑噬魂精英', desc: '命中吸取1点战魂' },
+      { key: 'fortified', tag: '🛡️铁壁精英', desc: '入场自带35%护盾' },
+    ];
+    if (!state.isBossStage) {
+      // 1. 单关随机悬赏挑战目标
+      const bountyPool = [
+        { id: 'fast', icon: '⚡', label: '4回合内速杀', rewardText: '额外多掉1件装备' },
+        { id: 'nopot', icon: '🛡️', label: '全程不喝药通关', rewardText: '星辰碎片×2' },
+        { id: 'parry', icon: '💥', label: '触发1次弹反或破防', rewardText: '金币+60%' },
+      ];
+      state.bounty = Object.assign({}, bountyPool[Math.floor(Math.random() * bountyPool.length)], { completed: false });
+      state.usedPotionInBattle = false;
+      state.bountyShardMult = 1;
+
+      // 2. 伏兵第 2 波增援标记（第 2 关起 35% 概率触发）
+      state._hasAmbush = (runState.currentStage >= 1 && Math.random() < 0.35);
+      state.ambushTriggered = false;
+
+      // 3. 55% 概率刷出 1 个可破坏战场机关（并检测首次出现教学提示！）
+      if (state.enemies.length < 3 && Math.random() < 0.55) {
+        const pd = PROP_DEFS[Math.floor(Math.random() * PROP_DEFS.length)];
+        const refHp = state.enemies[0] ? state.enemies[0].maxHp : 120;
+        const propHp = Math.max(35, Math.round(refHp * (pd.kind === 'totem' ? 0.52 : 0.35)));
+        const propUnit = {
+          id: 'prop_' + pd.kind,
+          uid: 'prop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          baseName: pd.name,
+          name: pd.name,
+          isProp: true,
+          propKind: pd.kind,
+          eliteTag: pd.eliteTag,
+          isBoss: false,
+          isFinal: false,
+          isEgg: false,
+          isThrall: false,
+          maxHp: propHp,
+          hp: propHp,
+          atk: 0,
+          def: 0,
+          gold: 18 + chapterIdx * 10,
+          color: pd.color,
+          eyeColor: pd.eyeColor,
+          style: chapter.key,
+          helmet: 'none',
+          weapon: 'none',
+          size: 0.78,
+          traits: {},
+          maxStagger: 0,
+          stagger: 0,
+          brokenTurns: 0,
+          shield: 0,
+          x: 540,
+          y: 266,
+          lunge: 0,
+          lungeTarget: 0,
+          knockback: 0,
+          weaponSwing: 0,
+          weaponSwingTarget: 0,
+          hitFlash: 0,
+          woundTimer: 0,
+          expr: 'normal',
+          exprTimer: 0,
+          deadAlpha: 1,
+          statuses: { vuln: 0, burn: 0, burnDmg: 0, bleed: 0, bleedDmg: 0, poison: 0, poisonDmg: 0, stun: 0, stunType: '', sin: 0 },
+          nextIntent: { kind: 'prop_idle', val: 0, label: pd.intentLabel, bg: 'rgba(12,38,46,0.92)', border: '#72efdd' },
+        };
+        state.enemies.push(propUnit);
+
+        // 首次出现机关时弹出一次性教学提示！
+        try {
+          const seenRaw = localStorage.getItem('hakimi_seen_props_v1');
+          const seenArr = seenRaw ? JSON.parse(seenRaw) : [];
+          if (!seenArr.includes(pd.kind)) {
+            seenArr.push(pd.kind);
+            localStorage.setItem('hakimi_seen_props_v1', JSON.stringify(seenArr));
+            state.propFirstTip = pd.firstTip;
+          }
+        } catch {}
       }
     }
 
@@ -467,6 +568,19 @@ window.Hakimi.Battle = (function () {
     }
 
     function rollIntent(enemy) {
+      if (enemy.isProp) {
+        const lbl = enemy.propKind === 'barrel' ? '🧨 敲碎炸全敌32%真伤'
+          : enemy.propKind === 'totem' ? '🔮 强化全敌+回血8%'
+          : '⚡ 敲碎回3战魂+减CD';
+        enemy.nextIntent = {
+          kind: enemy.propKind === 'totem' ? 'prop_totem' : 'prop_idle',
+          val: 0,
+          label: lbl,
+          bg: 'rgba(12,38,46,0.92)',
+          border: '#72efdd',
+        };
+        return;
+      }
       if (enemy.isEgg) {
         const turns = Math.max(1, enemy.hatchTurns || 1);
         enemy.nextIntent = {
@@ -528,6 +642,10 @@ window.Hakimi.Battle = (function () {
 
     function aliveEnemies() {
       return state.enemies.filter((e) => e.hp > 0);
+    }
+
+    function aliveCombatEnemies() {
+      return state.enemies.filter((e) => e.hp > 0 && !e.isProp);
     }
 
     // 同步全部血族主人的实时吸血倍率（基础吸血 + 每名存活眷族 +20%！）
@@ -720,6 +838,49 @@ window.Hakimi.Battle = (function () {
     // 处理敌人阵亡（第二章鬼魂强化：最多复活 5 次且每次复活召唤 1 只无复活【幽冥鬼兵】；破防/超载斩杀直接【✨圣光超度】！）
     function handleEnemyDeathCheck(enemy, killMeta) {
       if (!enemy || enemy.hp > 0 || enemy.lootDropped) return;
+
+      // v26.1 战场机关被敲碎时的专属战术回报！
+      if (enemy.isProp) {
+        enemy.lootDropped = true;
+        const foes = aliveCombatEnemies();
+        if (enemy.propKind === 'barrel') {
+          Audio.heavyHit();
+          state.shake = 1.45;
+          spawnBurst(enemy.x, enemy.y, '#ff6b35', 32, 'ring');
+          showBanner('🧨 火药桶剧烈引爆！全敌遭受 32% 真伤 + 灼烧！', '#ff9e00', true, false);
+          foes.forEach((f) => {
+            const dmg = Math.max(25, Math.round(f.maxHp * 0.32));
+            f.hp = Math.max(0, f.hp - dmg);
+            f.hitFlash = 0.3;
+            f.statuses.burn = Math.max(f.statuses.burn || 0, 2);
+            f.statuses.burnDmg = Math.max(f.statuses.burnDmg || 0, Math.round(state.player.atk * 0.45));
+            spawnBeam(enemy.x, enemy.y, f.x, f.y, '#ff6b35', 5);
+            spawnFloat(f.x, f.y - 46, `🧨爆破 -${dmg}`, '#ff9e00', 22);
+            if (f.hp <= 0) handleEnemyDeathCheck(f);
+          });
+          addLog('🧨 敲碎【烈焰火药桶】！剧烈爆炸横扫全敌，造成 32% 真伤并附加 2 回合灼烧！');
+        } else if (enemy.propKind === 'totem') {
+          Audio.breakShatter();
+          spawnBurst(enemy.x, enemy.y, '#c77dff', 26, 'ring');
+          showBanner('🔮 诅咒图腾粉碎！全敌护盾清空 + 破韧！', '#e0aaff', false, false);
+          foes.forEach((f) => {
+            f.shield = 0;
+            spawnFloat(f.x, f.y - 46, '🔮破盾+削韧!', '#e0aaff', 18);
+            if (f.brokenTurns <= 0 && f.maxStagger > 0) chipEnemyStagger(f, 1);
+          });
+          addLog('🔮 摧毁【诅咒祭坛图腾】！敌军全部护盾粉碎并削减 1 点韧性！');
+        } else if (enemy.propKind === 'crystal') {
+          Audio.soulReady();
+          spawnBurst(enemy.x, enemy.y, '#72efdd', 26, 'ring');
+          gainSoul(3);
+          state.player.cooldowns = state.player.cooldowns.map((c) => Math.max(0, c - 1));
+          state.player.gearCooldowns = state.player.gearCooldowns.map((c) => Math.max(0, c - 1));
+          showBanner('⚡ 充能星晶破碎！战魂 +3 · 全技能冷却 -1！', '#72efdd', false, false);
+          spawnFloat(state.player.x, state.player.y - 68, '⚡战魂+3 · CD-1!', '#72efdd', 21);
+          addLog('⚡ 敲碎【充能星晶】！瞬间回复 3 格战魂并使全部技能冷却 -1 回合！');
+        }
+        return;
+      }
 
       const maxRev = (enemy.traits && enemy.traits.maxRevives) || 3;
       if (enemy.traits && enemy.traits.ghost && enemy.revivesUsed < maxRev) {
@@ -1050,9 +1211,10 @@ window.Hakimi.Battle = (function () {
         spawnFloat(enemy.x, enemy.y - 34, isCrit ? `💥${totalHpHit}!` : `${totalHpHit}`, isCrit ? '#ffd166' : '#ffffff', isCrit ? 26 : 21);
       }
 
-      // 第六章星庭圣盾反伤（保底留 1 血，护盾优先抵挡）
-      if (enemy.traits && enemy.traits.sanctumThorns && totalHpHit > 0 && p.hp > 1) {
-        let thDmg = Math.min(Math.round(p.maxHp * 0.08), Math.max(8, Math.round(totalHpHit * enemy.traits.sanctumThorns)));
+      // 第六章星庭圣盾反伤 / v26.1 棘甲精英词缀反伤（保底留 1 血，护盾优先抵挡）
+      const reflectRatio = (enemy.traits && enemy.traits.sanctumThorns ? enemy.traits.sanctumThorns : 0) + (enemy.eliteAffix === 'thorns' ? 0.15 : 0);
+      if (reflectRatio > 0 && totalHpHit > 0 && p.hp > 1) {
+        let thDmg = Math.min(Math.round(p.maxHp * 0.1), Math.max(8, Math.round(totalHpHit * reflectRatio)));
         if (p.shield > 0) {
           const abs = Math.min(p.shield, thDmg);
           p.shield -= abs;
@@ -1060,7 +1222,7 @@ window.Hakimi.Battle = (function () {
         }
         if (thDmg > 0) {
           p.hp = Math.max(1, p.hp - thDmg);
-          spawnFloat(p.x, p.y - 54, `☀️圣辉反震 -${thDmg}`, '#ffd166', 15);
+          spawnFloat(p.x, p.y - 54, enemy.eliteAffix === 'thorns' ? `🌵棘甲反伤 -${thDmg}` : `☀️圣辉反震 -${thDmg}`, '#ffd166', 15);
         }
       }
       if (sinTriggered > 0) {
@@ -1581,11 +1743,12 @@ window.Hakimi.Battle = (function () {
       return p.hp <= 0;
     }
 
-    // ---- 触发深渊侵蚀（第3/5章核心硬核机制：回血 + 成比例递增侵蚀伤 + 封技 + 15层噬魂爆发！） ----
+    // ---- 触发深渊侵蚀（v26.1 封顶修复：按玩家最大生命严格封顶，8层约扣20%血，告别无解暴毙！） ----
     function triggerAbyssErosion(enemy) {
       const p = state.player;
       state.lastAttacker = enemy;
-      const healPct = enemy.traits.abyssHealPct || 0.08;
+      const rawHealPct = enemy.traits.abyssHealPct || 0.08;
+      const healPct = enemy.isBoss ? Math.min(rawHealPct, 0.05) : rawHealPct;
       const healVal = Math.max(10, Math.round(enemy.maxHp * healPct));
       enemy.hp = Math.min(enemy.maxHp, enemy.hp + healVal);
 
@@ -1594,10 +1757,12 @@ window.Hakimi.Battle = (function () {
       state.erosionStacks = Math.min(15, state.erosionStacks + addStacks);
       syncMusicIntensity();
 
-      // 侵蚀伤害严格与敌人回血量成正比，且随侵蚀层数线性累加！
+      // 侵蚀伤害按比例递增，但严格以玩家自身最大生命百分比封顶（1层~9%，8层~20%，12层~26%！）
       const ratio = enemy.traits.abyssRatio || 0.44;
       const resist = p.passive.abyssResist || 0;
-      const erosionDmg = Math.max(6, Math.round(healVal * ratio * (1 + state.erosionStacks * 0.22) * (1 - resist)));
+      const uncapped = Math.round(healVal * ratio * (1 + state.erosionStacks * 0.22));
+      const playerCap = Math.round(p.maxHp * (0.08 + state.erosionStacks * 0.015));
+      const erosionDmg = Math.max(6, Math.round(Math.min(uncapped, playerCap) * (1 - resist)));
 
       Audio.abyss();
       spawnBeam(enemy.x, enemy.y, p.x, p.y, '#c77dff', 5);
@@ -1680,8 +1845,27 @@ window.Hakimi.Battle = (function () {
         }
       }
 
-      // 2.5 每个存活非虫卵敌人按意图行动（快照防止刚孵化的小虫本回合立刻出手）
-      const actors = aliveEnemies().filter((u) => !u.isEgg && u.turnsAlive !== undefined);
+      // 2.2 战场机关【诅咒图腾】每回合强化存活敌军（逼迫玩家优先切目标敲碎！）
+      const totems = aliveEnemies().filter((u) => u.isProp && u.propKind === 'totem');
+      for (const tm of totems) {
+        const foes = aliveCombatEnemies();
+        if (foes.length > 0) {
+          Audio.magic();
+          spawnBurst(tm.x, tm.y, '#c77dff', 14, 'ring');
+          foes.forEach((f) => {
+            const hl = Math.max(8, Math.round(f.maxHp * 0.08));
+            f.hp = Math.min(f.maxHp, f.hp + hl);
+            f.atk = Math.round(f.atk * 1.08);
+            spawnBeam(tm.x, tm.y, f.x, f.y, '#c77dff', 3.5);
+            spawnFloat(f.x, f.y - 54, `🔮图腾+${hl}血/攻+8%`, '#e0aaff', 15);
+          });
+          addLog('🔮 【诅咒祭坛图腾】脉动！全敌回复 8% 生命且攻击 +8%（优先敲碎图腾！）');
+          await wait(240);
+        }
+      }
+
+      // 2.5 每个存活非虫卵非机关敌人按意图行动（快照防止刚孵化的小虫本回合立刻出手）
+      const actors = aliveEnemies().filter((u) => !u.isEgg && !u.isProp && u.turnsAlive !== undefined);
       // 剔除本回合刚由虫卵破壳的新幼虫（让它们先在场上亮相，下一回合再进攻与产卵！）
       const actingUnits = actors.filter((u) => !(u._justHatched));
       actors.forEach((u) => { u._justHatched = false; });
@@ -1987,6 +2171,7 @@ window.Hakimi.Battle = (function () {
       let dmg = baseVal;
       if (e.stance === 'eclipse') dmg *= 1.35; // 🌑 漆黑日蚀态攻击 +35%！
       if (mut && mut.enemyLowHpAtkBonus && e.hp / e.maxHp <= 0.5) dmg *= (1 + mut.enemyLowHpAtkBonus);
+      if (e.eliteAffix === 'berserk' && e.hp / e.maxHp <= 0.5) dmg *= 1.25;
       if (p.statuses.vuln > 0) dmg *= 1.25;
       if (p.statuses.curse > 0) dmg *= 1.2;
       if (p.statuses.grievous > 0) dmg *= 1.5; // 🩸 魔族【重伤】：后续所受伤害 +50%！
@@ -2010,6 +2195,12 @@ window.Hakimi.Battle = (function () {
         remain -= abs;
       }
       p.hp = Math.max(0, p.hp - remain);
+      // v26.1 噬魂精英词缀：命中吸取 1 点战魂
+      if (e.eliteAffix === 'siphon' && dmg > 0 && p.soul > 0) {
+        p.soul = Math.max(0, p.soul - 1);
+        if (p.soul < p.maxSoul) p.overcharged = false;
+        spawnFloat(p.x, p.y - 68, '🌑噬魂 -1战魂', '#c77dff', 16);
+      }
       // v26.0 日蚀异变【嗜血魔潮】：敌方攻击附带 20% 吸血
       if (mut && mut.enemyLifesteal && dmg > 0 && e.hp > 0) {
         const eHeal = Math.max(8, Math.round(dmg * mut.enemyLifesteal));
@@ -2223,6 +2414,7 @@ window.Hakimi.Battle = (function () {
       if (!state.running || state.phase !== 'player') return false;
       if (!runState.potions[potionId] || runState.potions[potionId] <= 0) return false;
       const p = state.player;
+      state.usedPotionInBattle = true;
       runState.potions[potionId]--;
 
       const potBoost = 1 + ((p.passive && p.passive.potionPowerBonus) || 0);
@@ -2265,7 +2457,63 @@ window.Hakimi.Battle = (function () {
     }
 
     function checkVictory() {
-      if (aliveEnemies().length === 0 && state.phase !== 'won') {
+      if (aliveCombatEnemies().length === 0 && state.phase !== 'won') {
+        // v26.1 伏兵第 2 波突袭（35% 概率在普通关第 1 波清空时降临 1~2 只伏兵，含 1 只紫金词缀精英怪，击败额外掉装备！）
+        if (!state.isBossStage && state._hasAmbush && !state.ambushTriggered) {
+          state.ambushTriggered = true;
+          const ambushIds = stageData.enemies.slice(0, Math.min(2, Math.max(1, stageData.enemies.length)));
+          const affix = ELITE_AFFIXES[Math.floor(Math.random() * ELITE_AFFIXES.length)];
+          ambushIds.forEach((eid, aIdx) => {
+            const u = spawnEnemy(eid, 580 + aIdx * 160, 260);
+            if (!u) return;
+            if (aIdx === 0) {
+              u.eliteAffix = affix.key;
+              u.eliteTag = `${affix.tag}`;
+              u.maxHp = Math.round(u.maxHp * 1.25);
+              u.hp = u.maxHp;
+              u.atk = Math.round(u.atk * 1.12);
+              u.gold = Math.round(u.gold * 1.8);
+              if (affix.key === 'fortified') u.shield += Math.round(u.maxHp * 0.35);
+            }
+            rollIntent(u);
+            state.enemies.push(u);
+          });
+          layoutEnemyPositions();
+          ensureValidTarget();
+          Audio.horn();
+          state.shake = 1.15;
+          showBanner(`⚠️ 伏兵突袭！【${affix.tag}】率队增援（${affix.desc} · 击杀多掉装备）！`, '#ffd166', true, true);
+          addLog(`⚠️ 【伏兵第 2 波突袭】${affix.tag}（${affix.desc}）率队杀出！击败伏兵将额外掉落高阶装备！`);
+          state.stageDrops.push(Loot.rollBaseItem(chapterIdx, false, runState));
+          if (callbacks.onUpdate) callbacks.onUpdate(state);
+          return false;
+        }
+
+        // 清空未打破的残留战场机关
+        state.enemies.forEach((e) => { if (e.isProp && e.hp > 0) e.hp = 0; });
+
+        // v26.1 结算本关「悬赏挑战目标」奖励！
+        if (state.bounty && !state.bounty.completed) {
+          const ok =
+            (state.bounty.id === 'fast' && state.turn <= 4) ||
+            (state.bounty.id === 'nopot' && !state.usedPotionInBattle) ||
+            (state.bounty.id === 'parry' && ((state.stats.parries || 0) > 0 || (state.stats.breaks || 0) > 0));
+          if (ok) {
+            state.bounty.completed = true;
+            if (state.bounty.id === 'fast') {
+              state.stageDrops.push(Loot.rollBaseItem(chapterIdx, true, runState));
+              addLog(`🎯 【悬赏达成 · 4回合速杀】额外获得 1 件高阶战利品！`);
+            } else if (state.bounty.id === 'nopot') {
+              state.bountyShardMult = 2;
+              addLog(`🎯 【悬赏达成 · 全程不喝药】本关星辰碎片收益 ×2！`);
+            } else if (state.bounty.id === 'parry') {
+              const bonusGold = Math.max(30, Math.round(state.totalGoldEarned * 0.6));
+              state.totalGoldEarned += bonusGold;
+              addLog(`🎯 【悬赏达成 · 弹反/破防大师】额外赏金 +${bonusGold} 金币！`);
+            }
+          }
+        }
+
         state.phase = 'won';
         setExpr(state.player, 'victory', 5);
         Audio.victory();
@@ -2443,7 +2691,7 @@ window.Hakimi.Battle = (function () {
       const my = (py - v.offsetY) / v.scale;
       state.enemies.forEach((e, idx) => {
         if (e.hp <= 0) return;
-        const rad = 52 * (e.size || 1);
+        const rad = 64 * (e.size || 1);
         if (Math.hypot(mx - e.x, my - e.y) <= rad) {
           state.selectedEnemy = idx;
           Audio.click();
@@ -2452,6 +2700,18 @@ window.Hakimi.Battle = (function () {
       });
     }
     canvas.addEventListener('click', onCanvasClick);
+
+    function cycleTarget() {
+      const aliveIdxs = [];
+      state.enemies.forEach((e, idx) => { if (e.hp > 0) aliveIdxs.push(idx); });
+      if (aliveIdxs.length <= 1) return;
+      const curPos = aliveIdxs.indexOf(state.selectedEnemy);
+      state.selectedEnemy = aliveIdxs[(curPos + 1) % aliveIdxs.length];
+      Audio.click();
+      const target = state.enemies[state.selectedEnemy];
+      if (target) spawnFloat(target.x, target.y - 52, '🎯锁定!', target.isProp ? '#72efdd' : '#ff4d6d', 16);
+      if (callbacks.onUpdate) callbacks.onUpdate(state);
+    }
 
     function syncAppearance(latestRun) {
       if (!latestRun) return;
@@ -2479,6 +2739,7 @@ window.Hakimi.Battle = (function () {
       executePlayerAction,
       usePotion,
       toggleOvercharge,
+      cycleTarget,
       isSkillLockedByErosion,
       syncAppearance,
       setSpeed: (sp) => (state.speed = sp),

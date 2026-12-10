@@ -2531,6 +2531,55 @@ window.Hakimi.Renderer = (function () {
         weaponSwing: e.weaponSwing || 0,
         castCharge: e.castCharge || 0,
       });
+      // v26.1 显性动态锁定红金准星 + 精英词缀/战场机关紫金铭牌！
+      if (idx === state.selectedEnemy && e.hp > 0) {
+        ctx.save();
+        const rBase = 44 * (e.size || 1);
+        const pulse = 1 + Math.sin(t * 6.2) * 0.06;
+        ctx.translate(e.x, e.y + 42 * (e.size || 1));
+        ctx.scale(1, 0.34);
+        ctx.rotate(t * 1.4);
+        ctx.strokeStyle = e.isProp ? '#72efdd' : '#ff4d6d';
+        ctx.shadowColor = e.isProp ? '#72efdd' : '#ff4d6d';
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 3.2;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.arc(0, 0, rBase * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // 头顶跳动红色锁定三角准星
+        ctx.save();
+        const arrowY = e.y - 64 * (e.size || 1) - Math.abs(Math.sin(t * 5.2)) * 6;
+        ctx.fillStyle = e.isProp ? '#72efdd' : '#ff4d6d';
+        ctx.shadowColor = e.isProp ? '#72efdd' : '#ff4d6d';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(e.x, arrowY + 11);
+        ctx.lineTo(e.x - 8, arrowY);
+        ctx.lineTo(e.x + 8, arrowY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      if (e.eliteTag && e.hp > 0) {
+        ctx.save();
+        const tagY = e.y - 76 * (e.size || 1);
+        ctx.font = 'bold 11px "Microsoft YaHei", sans-serif';
+        const tw = ctx.measureText(e.eliteTag).width + 14;
+        ctx.fillStyle = e.isProp ? 'rgba(12, 38, 46, 0.92)' : 'rgba(52, 12, 72, 0.92)';
+        ctx.strokeStyle = e.isProp ? '#72efdd' : '#ffd166';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(e.x - tw / 2, tagY - 12, tw, 18, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = e.isProp ? '#95f2d8' : '#ffe8a3';
+        ctx.textAlign = 'center';
+        ctx.fillText(e.eliteTag, e.x, tagY + 1);
+        ctx.restore();
+      }
       // 受击残留发光斩痕（打击感利器！）
       if (e.woundTimer > 0 && e.hp > 0) {
         ctx.save();

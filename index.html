@@ -58,7 +58,7 @@
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 26.0<span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 26.1<span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -148,6 +148,7 @@
         <div id="stage-dots" class="stage-dots"></div>
         <div id="hud-mechanic-pill" class="stage-rule-pill" title="悬停查看本章机制与化学反制">🥚 拍卵引爆酸爆 · 每2回合产卵</div>
         <div id="hud-mutation-pill" class="stage-mut-pill hidden" title="悬停查看本关随机日蚀异变">🌀 日蚀异变</div>
+        <div id="hud-bounty-pill" class="stage-rule-pill hidden" style="border-color:rgba(114,239,221,0.55);color:#95f2d8;background:rgba(16,42,48,0.65);" title="达成悬赏立即获得额外丰厚奖励！">🎯 本关悬赏</div>
       </div>
 
       <div id="boss-epic-bar" class="boss-epic-bar hidden">
@@ -220,7 +221,8 @@
         <div id="soul-pips" class="soul-pips">
           <span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span>
         </div>
-        <button id="btn-overcharge" class="overcharge-btn" disabled title="攒满 5 格战魂可开启超载（伤害×1.45必爆 · +2破韧 · 12%吸血）">🔥 战魂超载 [V]</button>
+        <button id="btn-overcharge" class="overcharge-btn" disabled title="攒满 5 格战魂可开启超载（伤害×1.28必爆 · +2破韧 · 12%吸血）">🔥 战魂超载 [V]</button>
+        <button id="btn-cycle-target" class="touch-inspect-btn" title="切换集火目标（快捷键 Tab，或直接点击敌方怪物/机关）">🎯 切目标</button>
         <button id="btn-touch-inspect" class="touch-inspect-btn" title="触控查看模式：开启后点技能/药水仅看说明不误触释放">ⓘ 详情</button>
       </div>
 
@@ -235,7 +237,7 @@
         <div class="hotbar-divider"></div>
         <div id="potion-buttons" class="hotbar-potions"></div>
       </div>
-      <div class="hotbar-hint">点击敌方切目标 ｜ 满5战魂按 V 触发【🔥战魂超载】｜ 1~4 出招 · G 弹反 · Q/W/E/R/T 喝药</div>
+      <div class="hotbar-hint">点怪物/按 Tab 切目标 ｜ 满5魂按 V 触发【🔥战魂超载】｜ 1~4 出招 · G 弹反 · Q/W/E/R/T 喝药</div>
     </div>
 
     <!-- 电影级过场黑幕字幕 & BOSS 登场特写台词叠层（点击可跳过） -->
@@ -620,11 +622,11 @@
   <script src="js/data_events.js?v=15.2"></script>
   <script src="js/item_icons.js?v=15"></script>
   <script src="js/renderer_bg.js?v=25.0"></script>
-  <script src="js/renderer_units.js?v=25.0"></script>
+  <script src="js/renderer_units.js?v=26.1"></script>
   <script src="js/intro_cinema.js?v=25.1"></script>
   <script src="js/poster.js?v=23.0"></script>
-  <script src="js/battle.js?v=26.0"></script>
-  <script src="js/main.js?v=26.0"></script>
+  <script src="js/battle.js?v=26.1"></script>
+  <script src="js/main.js?v=26.1"></script>
   <script>
     // v26.0 零阻塞匿名访问统计（vercount 前台计数 + 51.LA V6 后台统计；仅公网异步加载，绝不拖慢首屏、本地/离线零外网请求）
     (function () {
