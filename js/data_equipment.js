@@ -709,6 +709,21 @@ window.Hakimi.Loot = (function () {
   }
 
   function buildArtifactItem(tpl) {
+    // v26.0 B档硬核收敛：25件神话神器面板 -25%、主动大招倍率收敛至 2.1~2.55，保留梦幻地位但告别一刀秒杀！
+    const tunedStats = {};
+    Object.entries(tpl.stats || {}).forEach(([k, v]) => {
+      tunedStats[k] = (k === 'crit' || k === 'dodge') ? Math.max(4, Math.round(v * 0.8)) : Math.max(10, Math.round(v * 0.75));
+    });
+    const tunedSkills = (tpl.skills || []).map((s) => {
+      const copy = Object.assign({}, s);
+      if (copy.effect) {
+        copy.effect = Object.assign({}, copy.effect);
+        if (copy.effect.dmgMult && copy.effect.dmgMult > 2.2) {
+          copy.effect.dmgMult = Number(Math.max(2.05, Math.min(2.55, copy.effect.dmgMult * 0.68)).toFixed(2));
+        }
+      }
+      return copy;
+    });
     return {
       uid: nextUid(),
       kind: 'gear',
@@ -720,8 +735,8 @@ window.Hakimi.Loot = (function () {
       signatureFor: tpl.signatureFor || null,
       smartMatch: !!tpl.signatureFor,
       name: tpl.name,
-      stats: Object.assign({}, tpl.stats),
-      skills: tpl.skills.map((s) => Object.assign({}, s)),
+      stats: tunedStats,
+      skills: tunedSkills,
       sell: RARITIES.artifact.sell,
       enhance: 0,
     };

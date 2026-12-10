@@ -2926,7 +2926,7 @@ window.Hakimi.App = (function () {
       const pips = [1, 2, 3, 4, 5].map((n) => `<span class="sk-pip ${lv >= n ? 'on' : ''}"></span>`).join('');
       let nextPreviewHtml = '';
       if (!isMax && !locked) {
-        const dmgScale = [1, 1, 1.22, 1.46, 1.74, 2.08];
+        const dmgScale = [1, 1, 1.15, 1.32, 1.50, 1.72];
         const curBoost = Math.round((dmgScale[lv] - 1) * 100);
         const nxtBoost = Math.round((dmgScale[lv + 1] - 1) * 100);
         const perks = [`威力加成 +${curBoost}% → +${nxtBoost}%`];

@@ -1002,9 +1002,9 @@ window.Hakimi.applySkillMastery = function (skill, level, classId, skillIdx) {
   out.name = `${skill.name}${rankSuffix[lv]}`;
   const eff = out.effect;
 
-  // 逐级数值跃升（严格沿用该技能既有伤害/护盾/治疗体系）
-  const dmgScale = [1, 1, 1.22, 1.46, 1.74, 2.08][lv];
-  const utilScale = [1, 1, 1.18, 1.38, 1.62, 1.9][lv];
+  // 逐级数值跃升（v26.0 B档硬核收敛：避免Lv.5技能配合乘区一刀秒Boss）
+  const dmgScale = [1, 1, 1.15, 1.32, 1.50, 1.72][lv];
+  const utilScale = [1, 1, 1.14, 1.30, 1.48, 1.68][lv];
   if (eff.dmgMult) eff.dmgMult = Number((eff.dmgMult * dmgScale).toFixed(2));
   if (eff.selfShieldPct) eff.selfShieldPct = Number((eff.selfShieldPct * utilScale).toFixed(2));
   if (eff.healPct) eff.healPct = Number((eff.healPct * utilScale).toFixed(2));

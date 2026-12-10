@@ -112,7 +112,8 @@ window.Hakimi.Battle = (function () {
       const endgameAdapt = (tpl.isBoss && chapterIdx >= 3 && computed.atk > 260)
         ? (1 + Math.min(1.4, (computed.atk - 260) / 340))
         : 1;
-      const baseHp = Math.round(tpl.hp * thrallScale * eggScale * endgameAdapt * (mut && mut.enemyHpMult ? mut.enemyHpMult : 1));
+      const bossHardcoreScale = (tpl.isBoss && chapterIdx >= 2) ? 1.25 : 1;
+      const baseHp = Math.round(tpl.hp * thrallScale * eggScale * endgameAdapt * bossHardcoreScale * (mut && mut.enemyHpMult ? mut.enemyHpMult : 1));
       const baseAtk = Math.round(tpl.atk * thrallScale * (state.enemyAtkMult || 1));
       const baseDef = Math.round(tpl.def * (mut && mut.enemyDefMult ? mut.enemyDefMult : 1));
       const poiseBase = tpl.isEgg ? 0 : tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6));
@@ -848,12 +849,36 @@ window.Hakimi.Battle = (function () {
           spawnFloat(enemy.x, enemy.y - 54, `📦${rInfo.name}·${d.name}`, rInfo.color, 16);
         }
       });
+
+      // v26.0 日蚀异变【复仇遗志】：每倒下 1 名非卵敌人，其余存活敌回血 15% 且攻 +12%
+      if (mut && mut.enemyVengeance && !enemy.isEgg) {
+        const survivors = aliveEnemies().filter((u) => !u.isEgg);
+        if (survivors.length > 0) {
+          survivors.forEach((u) => {
+            const hl = Math.max(12, Math.round(u.maxHp * 0.15));
+            u.hp = Math.min(u.maxHp, u.hp + hl);
+            u.atk = Math.round(u.atk * 1.12);
+            spawnFloat(u.x, u.y - 64, `⚔️复仇 +${hl}血/攻+12%`, '#f59e0b', 16);
+          });
+          addLog(`⚔️ 【复仇遗志】触发！其余存活敌人回复 15% 生命并提升 12% 攻击！`);
+        }
+      }
     }
 
     function dealPlayerDamage(enemy, opts) {
       if (!enemy || enemy.hp <= 0) return 0;
       const p = state.player;
       const ps = p.passive;
+
+      // v26.0 日蚀异变【暗影步法】：敌方闪避率（超载/必爆或破防状态下必定命中！）
+      if (mut && mut.enemyDodgeBonus && !opts.usedOvercharge && !(enemy.brokenTurns > 0) && !enemy.isEgg) {
+        if (Math.random() * 100 < mut.enemyDodgeBonus) {
+          Audio.pierce();
+          spawnFloat(enemy.x, enemy.y - 44, '💨暗影闪避!', '#90e0ef', 19);
+          addLog(`💨 ${enemy.name} 借【暗影步法】闪避了攻击！（提示：战魂超载或破防必定命中）`);
+          return 0;
+        }
+      }
 
       // 诅咒降低玩家 25% 攻击
       const curseAtkMult = p.statuses.curse > 0 ? 0.75 : 1;
@@ -893,9 +918,9 @@ window.Hakimi.Battle = (function () {
       if (opts.executePct && enemy.hp / enemy.maxHp <= opts.executePct) {
         dmgMult += opts.executeBonus || 0.45;
       }
-      if (enemy.statuses.vuln > 0) dmgMult *= 1.3;
-      if (enemy.brokenTurns > 0) dmgMult *= 1.5; // 💥 BREAK 破防期间受到 1.5 倍易伤！
-      if (p.statuses.fury > 0) dmgMult *= 1.7;
+      if (enemy.statuses.vuln > 0) dmgMult *= 1.22;
+      if (enemy.brokenTurns > 0) dmgMult *= 1.35; // 💥 BREAK 破防期间受到 1.35 倍易伤！（v26.0 硬核收敛）
+      if (p.statuses.fury > 0) dmgMult *= 1.5;
 
       raw *= dmgMult;
 
@@ -913,7 +938,7 @@ window.Hakimi.Battle = (function () {
       const critRate = p.crit + (opts.bonusCrit || 0) + (p.classId === 'commander' && ps.minionAuraDmg ? state.minions.length * 15 : 0);
       const isCrit = opts.forceCrit || p.statuses.fury > 0 || Math.random() * 100 < critRate;
       if (isCrit) {
-        const cm = 1.55 + (ps.critMultBonus || 0);
+        const cm = 1.45 + (ps.critMultBonus || 0);
         normalDmg *= cm;
         trueDmg *= cm;
         if (p.classId === 'spear' && !state.critReducedThisTurn) {
@@ -990,6 +1015,17 @@ window.Hakimi.Battle = (function () {
           hitCapped = true;
         }
       }
+      // v26.0 硬核 Boss 50% 血量转阶段锁血保护（杜绝一刀打穿半血直接跳过二阶段演出！）
+      let phaseGated = false;
+      if (enemy.isBoss && !enemy._phaseGateTriggered && enemy.maxHp > 0 && enemy.hp > enemy.maxHp * 0.5 && (enemy.hp - totalHpHit) < enemy.maxHp * 0.5) {
+        const halfHp = Math.ceil(enemy.maxHp * 0.5);
+        totalHpHit = Math.max(1, enemy.hp - halfHp);
+        enemy._phaseGateTriggered = true;
+        phaseGated = true;
+        if (!enemy.isFinal) {
+          enemy.shield += Math.round(enemy.maxHp * 0.12);
+        }
+      }
       enemy.hp = Math.max(0, enemy.hp - totalHpHit);
       state.stats.dmgDealt += totalHpHit;
       if (totalHpHit > state.stats.maxHit) state.stats.maxHit = totalHpHit;
@@ -1001,7 +1037,10 @@ window.Hakimi.Battle = (function () {
       state.shake = Math.max(state.shake, isCrit ? 1.05 : 0.48);
       if (isCrit) state.hitstop = Math.max(state.hitstop, 0.06);
 
-      if (hitCapped) {
+      if (phaseGated) {
+        spawnFloat(enemy.x, enemy.y - 98, '🔥半血锁血·进入二阶段!', '#ff4d6d', 18);
+        addLog(`🔥 【首领转阶段】${enemy.name} 在 50% 血量触发锁血护壁，进入狂暴二阶段！`);
+      } else if (hitCapped) {
         spawnFloat(enemy.x, enemy.y - 84, '🛡️首领韧壁限伤!', '#ffd166', 16);
       }
       if (trueToHp > 0) {
@@ -1297,7 +1336,7 @@ window.Hakimi.Battle = (function () {
         }
         const baseCd = Math.max(1, sk.cd - (ps.cdReduce || 0) - (mut && mut.cdReduce ? mut.cdReduce : 0));
         if (isGear) p.gearCooldowns[skillIdx] = baseCd;
-        else p.cooldowns[skillIdx] = baseCd;
+        else p.cooldowns[skillIdx] = baseCd + (skillIdx === 2 && mut && mut.ultCdIncrease ? mut.ultCdIncrease : 0);
 
         // 1. 史诗技能起手演出：战场微暗聚光 + 招式名横幅 + 蓄力光环（超载时全面升格为全屏爆发！）
         setExpr(p, eff.dmgMult ? 'attack' : 'cast', 1.15);
@@ -1421,7 +1460,7 @@ window.Hakimi.Battle = (function () {
             ? Object.values((runState && runState.alchemyMats) || {}).filter((v) => v > 0).length
             : 0;
           for (let h = 0; h < hits; h++) {
-            const perHit = ((eff.dmgMult + (eff.minionScaleAll ? state.minions.length * eff.minionScaleAll : 0) + (alcMatTypes * (eff.alchemyScale || 0))) / hits) * ((useOC ? 1.45 : 1) + abyssBonus);
+            const perHit = ((eff.dmgMult + (eff.minionScaleAll ? state.minions.length * eff.minionScaleAll : 0) + (alcMatTypes * (eff.alchemyScale || 0))) / hits) * ((useOC ? 1.28 : 1) + abyssBonus);
             for (const tEnemy of targets) {
               if (tEnemy.hp <= 0) continue;
               let extra = 0;
@@ -1460,7 +1499,7 @@ window.Hakimi.Battle = (function () {
           await wait(290);
           p.lungeTarget = 0;
           p.weaponSwingTarget = 0;
-          addLog(`${useOC ? '🔥【战魂超载】' : '✨ '}施放【${sk.name}】，总计造成 ${totalDmg} 点伤害${useOC ? '（1.45倍必爆·+2破韧·12%吸血）' : ''}！`);
+          addLog(`${useOC ? '🔥【战魂超载】' : '✨ '}施放【${sk.name}】，总计造成 ${totalDmg} 点伤害${useOC ? '（1.28倍必爆·+2破韧·12%吸血）' : ''}！`);
 
           if (eff.volleyMult && state.minions.length > 0 && aliveEnemies().length > 0) {
             for (const m of state.minions) {
@@ -1833,6 +1872,35 @@ window.Hakimi.Battle = (function () {
           if (!e.isEgg) e.shield += Math.round(e.maxHp * mut.turnShieldBothPct);
         });
       }
+      // v26.0 日蚀异变【铁壁圣盾】：敌方每 2 回合自动获 18% 护盾
+      if (mut && mut.enemyPeriodicShieldPct && state.turn % 2 === 0) {
+        aliveEnemies().forEach((e) => {
+          if (!e.isEgg) {
+            const sh = Math.round(e.maxHp * mut.enemyPeriodicShieldPct);
+            e.shield += sh;
+            spawnFloat(e.x, e.y - 58, `🛡️日蚀护盾+${sh}`, '#72efdd', 15);
+          }
+        });
+      }
+      // v26.0 日蚀异变【腐毒大地】：我方每回合受 4% 最大生命毒伤（护盾优先吸收）
+      if (mut && mut.playerTurnDotPct && p.hp > 1) {
+        let dot = Math.max(6, Math.round(p.maxHp * mut.playerTurnDotPct));
+        if (p.shield > 0) {
+          const abs = Math.min(p.shield, dot);
+          p.shield -= abs;
+          dot -= abs;
+        }
+        if (dot > 0) {
+          p.hp = Math.max(1, p.hp - dot);
+          spawnFloat(p.x, p.y - 62, `☠️腐毒大地 -${dot}`, '#9ef01a', 15);
+        }
+      }
+      // v26.0 日蚀异变【魔力枯竭】：每回合开始扣除我方 1 点战魂
+      if (mut && mut.turnSoulDrain && p.soul > 0) {
+        p.soul = Math.max(0, p.soul - mut.turnSoulDrain);
+        if (p.soul < p.maxSoul) p.overcharged = false;
+        spawnFloat(p.x, p.y - 76, `🌑战魂枯竭 -${mut.turnSoulDrain}`, '#c77dff', 14);
+      }
 
       state.turn++;
       p.guarding = false;
@@ -1918,6 +1986,7 @@ window.Hakimi.Battle = (function () {
 
       let dmg = baseVal;
       if (e.stance === 'eclipse') dmg *= 1.35; // 🌑 漆黑日蚀态攻击 +35%！
+      if (mut && mut.enemyLowHpAtkBonus && e.hp / e.maxHp <= 0.5) dmg *= (1 + mut.enemyLowHpAtkBonus);
       if (p.statuses.vuln > 0) dmg *= 1.25;
       if (p.statuses.curse > 0) dmg *= 1.2;
       if (p.statuses.grievous > 0) dmg *= 1.5; // 🩸 魔族【重伤】：后续所受伤害 +50%！
@@ -1929,7 +1998,7 @@ window.Hakimi.Battle = (function () {
         dmg *= 0.45; // 🛡️ 精准架势减伤 55%（同时暴降血族吸血量！）
       }
       // v18.0 暴雪递减护甲减伤曲线（彻底消除高防后怪物只打 3 点挠痒痒的问题，最高减伤 62%！）
-      const enemyPen = e.armorPen || 0;
+      const enemyPen = Math.min(0.8, (e.armorPen || 0) + (mut && mut.enemyPenBonus ? mut.enemyPenBonus : 0));
       const effDef = Math.max(0, p.def * (1 - enemyPen));
       const defMit = Math.min(0.62, effDef / (effDef + 85 + chapterIdx * 55));
       dmg = Math.max(8, Math.round(dmg * (1 - defMit)));
@@ -1941,6 +2010,12 @@ window.Hakimi.Battle = (function () {
         remain -= abs;
       }
       p.hp = Math.max(0, p.hp - remain);
+      // v26.0 日蚀异变【嗜血魔潮】：敌方攻击附带 20% 吸血
+      if (mut && mut.enemyLifesteal && dmg > 0 && e.hp > 0) {
+        const eHeal = Math.max(8, Math.round(dmg * mut.enemyLifesteal));
+        e.hp = Math.min(e.maxHp, e.hp + eHeal);
+        spawnFloat(e.x, e.y - 52, `🩸吸血 +${eHeal}`, '#ff4d6d', 15);
+      }
       p.hitFlash = didGuard ? 0.1 : 0.24;
       p.knockback = didGuard ? 8 : Math.min(30, 14 + Math.round((remain / Math.max(1, p.maxHp)) * 40));
       setExpr(p, p.hp <= 0 ? 'dead' : didGuard ? 'attack' : 'hurt', 0.55);

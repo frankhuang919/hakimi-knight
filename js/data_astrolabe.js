@@ -96,66 +96,79 @@ window.Hakimi.applyAstrolabeEmber = function (stats, lv) {
 // =====================================================================
 // 2. 🌀 多周目专属【日蚀异变】（一周目纯净 0 异变；二周目每关 1 条；三周目+每关 2 条叠加！）
 // =====================================================================
+// v26.0 二周目+ 12 条「非对称硬核日蚀法则」（彻底废除白送玩家增伤的旧异变，纯考验策略构筑 + 高额碎片回报！）
 window.Hakimi.STAGE_MUTATIONS = [
   {
-    id: 'mut_blaze', icon: '🔥', name: '炽焰星流', color: '#ff6b35',
-    short: '双方攻+18% · 暴击+15%',
-    desc: '星火炙烤战场：本关敌我双方攻击力 +18%，你的暴击率额外 +15%！',
-    playerAtkMult: 1.18, enemyAtkMult: 1.18, playerCritBonus: 15,
+    id: 'mut_aegis_foe', icon: '🛡️', name: '铁壁圣盾', color: '#72efdd',
+    short: '敌每2回合获18%护盾 · 碎片+35%',
+    desc: '日蚀护壁降临敌阵：敌方每 2 回合自动获得 18% 最大生命护盾（利好破盾与真伤），结算星辰碎片 +35%！',
+    enemyPeriodicShieldPct: 0.18, shardMult: 1.35,
   },
   {
-    id: 'mut_soul', icon: '⚡', name: '战魂沸腾', color: '#ffd166',
-    short: '每次出招额外+1战魂 · 敌韧性-1',
-    desc: '战场星魂澎湃：你的每次攻击与技能额外获得 +1 战魂，且敌人最大破防韧性 -1！',
-    extraSoul: 1, enemyPoiseDelta: -1,
+    id: 'mut_berserk_foe', icon: '🔥', name: '雷霆狂怒', color: '#ff6b35',
+    short: '敌半血后攻+28% · 碎片+35%',
+    desc: '濒死星火点燃敌军：敌人生命低于 50% 时攻击力暴涨 +28%（留爆发与弹反收尾！），结算星辰碎片 +35%！',
+    enemyLowHpAtkBonus: 0.28, shardMult: 1.35,
   },
   {
-    id: 'mut_aegis', icon: '🛡️', name: '圣盾共振', color: '#72efdd',
-    short: '每回合双方获 12% 护盾',
-    desc: '星庭护壁回响：每回合开始，你与敌方均获得 12% 最大生命护盾（利好真伤与破盾技）！',
-    turnShieldBothPct: 0.12,
+    id: 'mut_iron_poise', icon: '🪨', name: '韧性硬化', color: '#cbd5e1',
+    short: '敌最大韧性+2 · 碎片+35%',
+    desc: '星铁浇筑敌躯：本关所有敌人最大破防韧性 +2（更考验精准弹反与破韧技能），结算星辰碎片 +35%！',
+    enemyPoiseDelta: 2, shardMult: 1.35,
   },
   {
-    id: 'mut_bloodmoon', icon: '🩸', name: '猩红满月', color: '#ff4d6d',
-    short: '你获 18% 全伤吸血 · 敌血量+12%',
-    desc: '血月照耀圣桥：你所有攻击附带 18% 生命偷取，但敌人血量 +12%！',
-    playerLifesteal: 0.18, enemyHpMult: 1.12,
+    id: 'mut_soul_drain', icon: '🌑', name: '魔力枯竭', color: '#c77dff',
+    short: '每回合初扣1战魂 · 碎片+40%',
+    desc: '永夜虹吸吞噬战意：每回合开始扣除我方 1 点战魂（积极弹反破防快速补魂！），结算星辰碎片 +40%！',
+    turnSoulDrain: 1, shardMult: 1.4,
   },
   {
-    id: 'mut_frost', icon: '❄️', name: '极寒回响', color: '#4cc9f0',
-    short: '全技能冷却-1 · 敌防御+22%',
-    desc: '寒霜凝滞时空：你的主动技能基础冷却 -1 回合（最低 1），但敌人防御提升 22%！',
-    cdReduce: 1, enemyDefMult: 1.22,
+    id: 'mut_shadow_step', icon: '💨', name: '暗影步法', color: '#90e0ef',
+    short: '敌闪避+15%（超载必中）· 碎片+35%',
+    desc: '敌军遁入日蚀暗影：敌人获得 15% 闪避率（战魂超载攻击必定命中！），结算星辰碎片 +35%！',
+    enemyDodgeBonus: 15, shardMult: 1.35,
   },
   {
-    id: 'mut_vault', icon: '💎', name: '黄金星库', color: '#f4d35e',
-    short: '本关金币+85% · 星辰碎片+50%',
-    desc: '日蚀撕开古帝国宝库：本关金币收益暴涨 +85%，结算额外多得 50% 星辰碎片！',
-    goldMult: 1.85, shardMult: 1.5,
+    id: 'mut_toxic_ground', icon: '☠️', name: '腐毒大地', color: '#9ef01a',
+    short: '我方每回合4%毒伤 · 碎片+35%',
+    desc: '焦土弥漫蚀骨瘴气：每回合结束我方受到 4% 最大生命毒伤（护盾优先吸收），结算星辰碎片 +35%！',
+    playerTurnDotPct: 0.04, shardMult: 1.35,
   },
   {
-    id: 'mut_miasma', icon: '☠️', name: '腐毒瘴气', color: '#9ef01a',
-    short: '首回合全敌中毒3回合 · 双方易伤+10%',
-    desc: '毒雾弥漫断桥：开战敌方全体立即陷入 3 回合【中毒】，且敌我双方互相伤害 +10%！',
-    startEnemyPoison: 3, playerAtkMult: 1.1, enemyAtkMult: 1.1,
+    id: 'mut_blood_tide', icon: '🩸', name: '嗜血魔潮', color: '#ff4d6d',
+    short: '敌攻击附带20%吸血 · 碎片+35%',
+    desc: '猩红月潮强化敌刃：敌方每次攻击回复造成伤害 20% 的生命（格挡减伤可大幅压制吸血），结算星辰碎片 +35%！',
+    enemyLifesteal: 0.2, shardMult: 1.35,
   },
   {
-    id: 'mut_thorns', icon: '🌵', name: '荆棘律令', color: '#52b788',
-    short: '你常驻 25% 反伤 · 弹反额外+1战魂',
-    desc: '古圣荆棘庇佑：你常驻反弹 25% 所受伤害，且触发【G 铁壁弹反】额外获得 +1 战魂！',
-    playerThorns: 0.25, parryBonusSoul: 1,
+    id: 'mut_fortress', icon: '🏰', name: '重甲要塞', color: '#4cc9f0',
+    short: '敌防御+32% · 碎片+35%',
+    desc: '古圣铁壁笼罩敌阵：敌方防御力提升 32%（利好破甲、穿甲与真伤流派），结算星辰碎片 +35%！',
+    enemyDefMult: 1.32, shardMult: 1.35,
   },
   {
-    id: 'mut_void', icon: '🌀', name: '虚空裂隙', color: '#c77dff',
-    short: '全攻击 22% 转为真实伤害',
-    desc: '空间裂隙扭曲护甲：你的所有攻击额外将 22% 伤害转化为无视防御与护盾的真实伤害！',
-    trueDmgBonus: 0.22,
+    id: 'mut_time_warp', icon: '⏳', name: '时空迟滞', color: '#a78bfa',
+    short: '终极技冷却+1回合 · 碎片+40%',
+    desc: '日蚀扭曲时间流速：我方 3 号终极技能基础冷却 +1 回合（考验小技能与普攻节奏），结算星辰碎片 +40%！',
+    ultCdIncrease: 1, shardMult: 1.4,
   },
   {
-    id: 'mut_supernova', icon: '🌟', name: '星辰庇佑', color: '#ffbe0b',
-    short: '开局满 5 战魂 · 敌血量+15%',
-    desc: '星核超频共振：本关开战即满 5/5 格战魂（起手即可开大招超载！），但敌人血量 +15%！',
-    startFullSoul: true, enemyHpMult: 1.15,
+    id: 'mut_vengeance', icon: '⚔️', name: '复仇遗志', color: '#f59e0b',
+    short: '敌死1只余敌回血15%攻+12% · 碎片+40%',
+    desc: '同袍赴死激发死志：每击败 1 名敌人，其余存活敌人回血 15% 且攻击 +12%（利好 AOE 同步收割！），结算星辰碎片 +40%！',
+    enemyVengeance: true, shardMult: 1.4,
+  },
+  {
+    id: 'mut_reinforce', icon: '🚩', name: '日蚀精锐', color: '#fb7185',
+    short: '敌血+22% · 穿甲+15% · 碎片+40%',
+    desc: '精锐铁骑扼守古桥：敌方生命 +22% 且攻击额外无视 15% 护甲，结算星辰碎片 +40%！',
+    enemyHpMult: 1.22, enemyPenBonus: 0.15, shardMult: 1.4,
+  },
+  {
+    id: 'mut_eclipse_bounty', icon: '💎', name: '星蚀赏金', color: '#f4d35e',
+    short: '敌血+30%攻+18% · 金币+80%碎片+60%',
+    desc: '高危赏金死战：敌方血量 +30%、攻击 +18%，但斩杀后金币收益 +80%、星辰碎片 +60%！',
+    enemyHpMult: 1.3, enemyAtkMult: 1.18, goldMult: 1.8, shardMult: 1.6,
   },
 ];
 
@@ -164,7 +177,7 @@ window.Hakimi.mergeStageMutations = function (list, cycleCount) {
   if (!list || list.length === 0) return null;
   const cyc = Math.max(1, cycleCount || 1);
   const cycleName = cyc === 1 ? '二周目' : cyc === 2 ? '三周目' : `第${cyc + 1}周目`;
-  const cycleShardBonus = cyc >= 2 ? 1.5 : 1.25;
+  const cycleShardBonus = cyc >= 2 ? 1.35 : 1.15;
   const merged = {
     id: list.map((m) => m.id).join('+'),
     list: list.slice(),
@@ -177,7 +190,7 @@ window.Hakimi.mergeStageMutations = function (list, cycleCount) {
     short: list.length >= 2 ? list.map((m) => `${m.icon}${m.name}`).join(' + ') : `${list[0].icon} ${list[0].name}：${list[0].short}`,
     desc:
       list.map((m, idx) => `${list.length >= 2 ? `【异变${idx + 1}】` : ''}${m.icon} ${m.name}：${m.desc}`).join('\n') +
-      `\n✨ ${cycleName}奖励加成：星辰碎片额外 ×${cycleShardBonus.toFixed(2)}`,
+      `\n✨ ${cycleName}硬核加成：星辰碎片总倍率 ×${(cycleShardBonus * list.reduce((a, m) => a * (m.shardMult || 1), 1)).toFixed(2)}`,
     playerAtkMult: 1,
     enemyAtkMult: 1,
     enemyHpMult: 1,
@@ -186,6 +199,15 @@ window.Hakimi.mergeStageMutations = function (list, cycleCount) {
     extraSoul: 0,
     enemyPoiseDelta: 0,
     turnShieldBothPct: 0,
+    enemyPeriodicShieldPct: 0,
+    enemyLowHpAtkBonus: 0,
+    turnSoulDrain: 0,
+    enemyDodgeBonus: 0,
+    playerTurnDotPct: 0,
+    enemyLifesteal: 0,
+    ultCdIncrease: 0,
+    enemyVengeance: false,
+    enemyPenBonus: 0,
     playerLifesteal: 0,
     cdReduce: 0,
     goldMult: 1,
@@ -197,54 +219,72 @@ window.Hakimi.mergeStageMutations = function (list, cycleCount) {
     startFullSoul: false,
   };
   list.forEach((m) => {
-    if (m.playerAtkMult) merged.playerAtkMult *= m.playerAtkMult;
     if (m.enemyAtkMult) merged.enemyAtkMult *= m.enemyAtkMult;
     if (m.enemyHpMult) merged.enemyHpMult *= m.enemyHpMult;
     if (m.enemyDefMult) merged.enemyDefMult *= m.enemyDefMult;
-    if (m.playerCritBonus) merged.playerCritBonus += m.playerCritBonus;
-    if (m.extraSoul) merged.extraSoul += m.extraSoul;
     if (m.enemyPoiseDelta) merged.enemyPoiseDelta += m.enemyPoiseDelta;
-    if (m.turnShieldBothPct) merged.turnShieldBothPct += m.turnShieldBothPct;
-    if (m.playerLifesteal) merged.playerLifesteal += m.playerLifesteal;
-    if (m.cdReduce) merged.cdReduce += m.cdReduce;
+    if (m.enemyPeriodicShieldPct) merged.enemyPeriodicShieldPct += m.enemyPeriodicShieldPct;
+    if (m.enemyLowHpAtkBonus) merged.enemyLowHpAtkBonus += m.enemyLowHpAtkBonus;
+    if (m.turnSoulDrain) merged.turnSoulDrain += m.turnSoulDrain;
+    if (m.enemyDodgeBonus) merged.enemyDodgeBonus += m.enemyDodgeBonus;
+    if (m.playerTurnDotPct) merged.playerTurnDotPct += m.playerTurnDotPct;
+    if (m.enemyLifesteal) merged.enemyLifesteal += m.enemyLifesteal;
+    if (m.ultCdIncrease) merged.ultCdIncrease += m.ultCdIncrease;
+    if (m.enemyVengeance) merged.enemyVengeance = true;
+    if (m.enemyPenBonus) merged.enemyPenBonus += m.enemyPenBonus;
     if (m.goldMult) merged.goldMult *= m.goldMult;
     if (m.shardMult) merged.shardMult *= m.shardMult;
-    if (m.startEnemyPoison) merged.startEnemyPoison = Math.max(merged.startEnemyPoison, m.startEnemyPoison);
-    if (m.playerThorns) merged.playerThorns += m.playerThorns;
-    if (m.parryBonusSoul) merged.parryBonusSoul += m.parryBonusSoul;
-    if (m.trueDmgBonus) merged.trueDmgBonus += m.trueDmgBonus;
-    if (m.startFullSoul) merged.startFullSoul = true;
   });
   return merged;
 };
 
-// 一周目（cycleCount === 0）：严格 0 异变；二周目（1）：每关 1 条异变；三周目+（>=2）：每关 2 条不重复且无死局冲突的异变！
+// v26.0 洗牌袋防重队列（12 条异变洗匀顺序发牌，杜绝连续多关抽到同一条异变！）
+let _mutShuffleBag = [];
+let _lastPickedMutIds = new Set();
+function drawOneFromShuffleBag(blockedIds) {
+  const all = window.Hakimi.STAGE_MUTATIONS || [];
+  if (all.length === 0) return null;
+  if (_mutShuffleBag.length === 0) {
+    _mutShuffleBag = all.slice();
+    for (let i = _mutShuffleBag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = _mutShuffleBag[i];
+      _mutShuffleBag[i] = _mutShuffleBag[j];
+      _mutShuffleBag[j] = tmp;
+    }
+    // 防止新洗完的牌堆第一张恰好与上一关重复
+    if (_mutShuffleBag.length > 1 && _lastPickedMutIds.has(_mutShuffleBag[0].id)) {
+      _mutShuffleBag.push(_mutShuffleBag.shift());
+    }
+  }
+  let idx = _mutShuffleBag.findIndex((m) => !blockedIds.has(m.id));
+  if (idx < 0) {
+    const fallback = all.filter((m) => !blockedIds.has(m.id));
+    return fallback.length > 0 ? fallback[Math.floor(Math.random() * fallback.length)] : all[0];
+  }
+  return _mutShuffleBag.splice(idx, 1)[0];
+}
+
+// 一周目（cycleCount === 0）：严格 0 异变；二周目（1）：每关 1 条不重复硬核异变；三周目+（>=2）：每关 2 条无死局冲突异变！
 window.Hakimi.pickStageMutations = function (stageNum, cycleCount) {
   const cyc = Number(cycleCount) || 0;
   if (cyc <= 0) return null;
-  const pool = (window.Hakimi.STAGE_MUTATIONS || []).slice();
-  if (pool.length === 0) return null;
   const count = cyc >= 2 ? 2 : 1;
-  // 禁止同时抽中「极寒回响（敌防+22%）+ 圣盾共振（双方每回合+12%盾）」以免非真伤职业在 6-4 刮痧卡死
-  const forbiddenPairs = [['mut_frost', 'mut_aegis']];
+  // 禁止同时抽中「重甲要塞（敌防+32%）+ 铁壁圣盾（敌每2回合+18%盾）」避免极端刮痧
+  const forbiddenPairs = [['mut_fortress', 'mut_aegis_foe']];
   const picked = [];
-  for (let i = 0; i < count && pool.length > 0; i++) {
-    let candidates = pool;
-    if (picked.length > 0) {
-      const firstId = picked[0].id;
-      const blocked = new Set();
-      forbiddenPairs.forEach(([a, b]) => {
-        if (firstId === a) blocked.add(b);
-        if (firstId === b) blocked.add(a);
-      });
-      const filtered = pool.filter((m) => !blocked.has(m.id));
-      if (filtered.length > 0) candidates = filtered;
-    }
-    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+  const blocked = new Set();
+  for (let i = 0; i < count; i++) {
+    const chosen = drawOneFromShuffleBag(blocked);
+    if (!chosen) break;
     picked.push(chosen);
-    const pIdx = pool.indexOf(chosen);
-    if (pIdx >= 0) pool.splice(pIdx, 1);
+    blocked.add(chosen.id);
+    forbiddenPairs.forEach(([a, b]) => {
+      if (chosen.id === a) blocked.add(b);
+      if (chosen.id === b) blocked.add(a);
+    });
   }
+  _lastPickedMutIds = new Set(picked.map((m) => m.id));
   return window.Hakimi.mergeStageMutations(picked, cyc);
 };
 
