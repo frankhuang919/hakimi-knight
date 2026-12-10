@@ -890,7 +890,7 @@ window.Hakimi.App = (function () {
     const spBadge = $('sp-badge');
     if (spBadge) {
       spBadge.textContent = sp;
-      spBadge.classList.toggle('hidden', sp <= 0);
+      spBadge.classList.toggle('hidden', !canSpendAnySkillPoint(runState));
     }
     syncAudioButtons();
 
@@ -2887,7 +2887,21 @@ window.Hakimi.App = (function () {
     $('modal-final').classList.remove('hidden');
   }
 
-  // ---- 骑士技能研习与 5 级体系内进阶弹窗 ----
+  // ---- 骑士技能研习与 5 级体系内进阶弹窗（v25.2 技能点递增消耗 [1, 2, 3, 4]） ----
+  const SKILL_UPGRADE_COSTS = [1, 2, 3, 4]; // 升至 Lv.2/3/4/5 分别消耗 1/2/3/4 点 SP
+  function getSkillUpgradeCost(curLv) {
+    if (curLv < 1 || curLv >= 5) return 0;
+    return SKILL_UPGRADE_COSTS[curLv - 1] || 1;
+  }
+  function canSpendAnySkillPoint(rs) {
+    if (!rs) return false;
+    const sp = rs.skillPoints || 0;
+    if (sp <= 0) return false;
+    const lvs = rs.skillLevels || [1, 1, 1];
+    if (lvs.every((lv) => lv >= 5)) return sp >= 1;
+    return lvs.some((lv) => lv >= 1 && lv < 5 && sp >= getSkillUpgradeCost(lv));
+  }
+
   function openSkillsModal() {
     Audio.click();
     renderSkillsModal();
@@ -2897,7 +2911,7 @@ window.Hakimi.App = (function () {
   function renderSkillsModal() {
     const comp = window.Hakimi.computePlayerStats(runState);
     const sp = runState.skillPoints || 0;
-    $('skills-sp-bar').textContent = `当前骑士等级：Lv.${runState.level || 1} ｜ 可用技能点（SP）：${sp} 点（每次升级获得 +1 点，可将已解锁技能沿本体系升至 Lv.5 圆满！）`;
+    $('skills-sp-bar').textContent = `当前骑士等级：Lv.${runState.level || 1} ｜ 可用技能点（SP）：${sp} 点（升级消耗递增：Lv.2需1点 · Lv.3需2点 · Lv.4需3点 · Lv.5需4点）`;
     const grid = $('skills-upgrade-grid');
     grid.innerHTML = '';
 
@@ -2905,6 +2919,8 @@ window.Hakimi.App = (function () {
       const lv = sk.level;
       const isMax = lv >= 5;
       const locked = lv <= 0;
+      const cost = getSkillUpgradeCost(lv);
+      const canAfford = !locked && !isMax && sp >= cost;
       const card = document.createElement('div');
       card.className = 'sk-up-card' + (isMax ? ' is-max' : '');
       const pips = [1, 2, 3, 4, 5].map((n) => `<span class="sk-pip ${lv >= n ? 'on' : ''}"></span>`).join('');
@@ -2917,7 +2933,7 @@ window.Hakimi.App = (function () {
         if (lv + 1 === 3) perks.push('解锁职业专属机制进阶');
         if (lv + 1 === 4) perks.push(sk.cd > 2 ? '基础冷却 -1 回合 + 高阶特效' : '解锁宗师高阶特效');
         if (lv + 1 === 5) perks.push('🌟 圆满质变：必定暴击 + 特效倍增');
-        nextPreviewHtml = `<div class="sk-next-preview"><b>升至 Lv.${lv + 1} 预览：</b>${perks.join(' · ')}</div>`;
+        nextPreviewHtml = `<div class="sk-next-preview"><b>升至 Lv.${lv + 1} 预览（消耗 ${cost} SP）：</b>${perks.join(' · ')}</div>`;
       } else if (isMax) {
         nextPreviewHtml = `<div class="sk-next-preview is-max-preview"><b>🌟 体系圆满：</b>技能威力与专属质变特效已全面觉醒！</div>`;
       }
@@ -2931,14 +2947,14 @@ window.Hakimi.App = (function () {
         <div class="lc-stats">基础冷却：${sk.cd} 回合</div>
         <div class="lc-skill">${sk.desc}</div>
         ${nextPreviewHtml}
-        <button class="btn ${!locked && !isMax && sp > 0 ? 'btn-gold' : 'btn-muted'} sk-up-btn" ${locked || isMax || sp <= 0 ? 'disabled' : ''}>
-          ${locked ? `🔒 达到 Lv.${sk.unlockLevel} 自动习得` : isMax ? '🌟 已达体系圆满 Lv.5' : sp > 0 ? `⚡ 消耗 1 技能点升至 Lv.${lv + 1}` : '升级获取更多技能点'}
+        <button class="btn ${canAfford ? 'btn-gold' : 'btn-muted'} sk-up-btn" ${canAfford ? '' : 'disabled'}>
+          ${locked ? `🔒 达到 Lv.${sk.unlockLevel} 自动习得` : isMax ? '🌟 已达体系圆满 Lv.5' : canAfford ? `⚡ 消耗 ${cost} SP 升至 Lv.${lv + 1}` : `需 ${cost} SP（还差 ${cost - sp} 点）`}
         </button>
       `;
       const btn = card.querySelector('.sk-up-btn');
       btn.addEventListener('click', () => {
-        if (locked || isMax || (runState.skillPoints || 0) <= 0) return;
-        runState.skillPoints--;
+        if (locked || isMax || (runState.skillPoints || 0) < cost) return;
+        runState.skillPoints -= cost;
         runState.skillLevels[idx] = lv + 1;
         Audio.ascend();
         saveRun();
@@ -3356,7 +3372,7 @@ window.Hakimi.App = (function () {
           const goSk = $('btn-victory-go-skills');
           if (goSk) {
             const sp = (runState && runState.skillPoints) || 0;
-            if (sp > 0) goSk.textContent = `⚡ 立刻强化技能（SP ${sp}）`;
+            if (canSpendAnySkillPoint(runState)) goSk.textContent = `⚡ 立刻强化技能（SP ${sp}）`;
             else {
               goSk.classList.add('hidden');
               const banner = $('result-level-banner');
