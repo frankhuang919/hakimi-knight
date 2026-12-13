@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://frankhuang919.github.io/hakimi-knight/assets/bg_title.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" as="image" href="assets/bg_title.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="dist/style.min.css?v=27.3" />
+  <link rel="stylesheet" href="dist/style.min.css?v=27.4" />
 </head>
 <body>
   <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
@@ -59,7 +59,7 @@
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 27.3<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">· 📦 离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 27.4<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">· 📦 离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -296,9 +296,9 @@
   <div id="modal-result" class="modal hidden">
     <div class="modal-card modal-xl aaa-panel victory-modal">
       <div class="victory-header">
-        <div id="result-grade-seal" class="victory-grade-seal">S</div>
+        <div id="result-grade-seal" class="victory-grade-seal"><span>S</span></div>
         <div class="victory-title-block">
-          <h2 id="result-title">⚔️ 战斗胜利 · 战利品与经验结算</h2>
+          <h2 id="result-title">战斗胜利 · 战利品与战报结算</h2>
           <p id="result-desc" class="modal-desc"></p>
         </div>
         <div id="result-telemetry" class="victory-telemetry"></div>
@@ -307,7 +307,7 @@
       <div id="result-story-epilogue" class="story-epilogue-card hidden"></div>
       <div id="result-defeat-panel" class="defeat-debrief-card hidden"></div>
       <div id="result-aaa-body" class="victory-aaa-grid">
-        <!-- 左：实时换装骑士立绘 + 动态经验进度条 + 升级横幅 -->
+        <!-- 左：实时换装动态小铁球 + 动态经验进度条 + 升级横幅 -->
         <div class="victory-hero-col">
           <div class="victory-hero-stage" id="result-hero-stage">
             <canvas id="result-hero-canvas" width="150" height="150"></canvas>
@@ -326,22 +326,22 @@
         <!-- 右：光柱战利品卡（含2D绘像、红绿属性差值对比、一键穿戴与速卖） -->
         <div class="victory-loot-col">
           <div class="victory-loot-bar">
-            <span class="pane-label" style="margin:0">✨ 缴获战利品（含属性增减对比 · 点击穿戴实时预览变装）</span>
-            <button id="btn-result-sell-low" class="btn btn-outline btn-sm">💰 速卖本关黑铁/青铜</button>
+            <span class="pane-label" style="margin:0">◆ 缴获战利品（含属性增减对比 · 点击穿戴实时预览变装）</span>
+            <button id="btn-result-sell-low" class="btn btn-outline btn-sm">速卖本关黑铁 / 青铜</button>
           </div>
           <div id="result-loot-list" class="result-loot-list"></div>
-          <!-- ⚗️ 炼金术士专属：结算炼金熔炉（仅炼金术士可见，随机刷新配方，投入独家素材融出强力道具！） -->
+          <!-- 炼金术士专属：结算炼金熔炉 -->
           <div id="result-alchemy-furnace" class="alchemy-furnace-box hidden"></div>
         </div>
       </div>
 
-      <div class="modal-actions">
-        <button id="btn-result-title" class="btn btn-outline">🏛️ 返回初始页面</button>
+      <div class="modal-actions victory-actions-bar">
+        <button id="btn-result-title" class="btn btn-outline">返回首页</button>
         <button id="btn-result-astrolabe" class="btn btn-outline">永夜星盘</button>
         <button id="btn-result-equip" class="btn btn-outline">军械库 / 套装</button>
         <button id="btn-result-shop" class="btn btn-outline">暗黑神炉</button>
         <button id="btn-result-poster" class="btn btn-outline">荣耀海报</button>
-        <button id="btn-result-primary" class="btn btn-gold">继续下一关 (Space)</button>
+        <button id="btn-result-primary" class="btn btn-gold victory-primary-btn">继续下一关 (Space)</button>
       </div>
     </div>
   </div>
@@ -663,7 +663,7 @@
   </div>
 
   <!-- v26.4 单文件极速合包（由 build_bundle.py 自动合并全部 15 个 js/*.js，16 请求压至 2 请求，首屏提速 3~5 倍！） -->
-  <script src="dist/app.min.js?v=27.3"></script>
+  <script src="dist/app.min.js?v=27.4"></script>
   <script>
     // v26.10 边玩边缓存完整离线包（Service Worker）：仅公网启用；本地 127.0.0.1/localhost 自动注销旧 SW 并清缓存，确保本地预览永远秒见最新样式！
     (function () {
@@ -682,7 +682,7 @@
           return;
         }
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('sw.js?v=27.3').then(function (reg) {
+          navigator.serviceWorker.register('sw.js?v=27.4').then(function (reg) {
             var triggerTrickle = function () {
               var sw = reg.active || navigator.serviceWorker.controller;
               if (sw) sw.postMessage({ type: 'CACHE_ALL_OFFLINE' });

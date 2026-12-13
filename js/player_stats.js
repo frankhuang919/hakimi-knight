@@ -229,39 +229,39 @@ window.Hakimi.PlayerStats = (function () {
   function formatStatBrief(s) {
     if (!s) return '';
     const arr = [];
-    if (s.hp) arr.push(`❤️+${s.hp}`);
-    if (s.atk) arr.push(`⚔️+${s.atk}`);
-    if (s.def) arr.push(`🛡️+${s.def}`);
-    if (s.crit) arr.push(`💥+${s.crit}%`);
-    if (s.dodge) arr.push(`💨+${s.dodge}%`);
-    if (s.startShield) arr.push(`🔰开战盾+${s.startShield}`);
-    if (s.lifesteal) arr.push(`🩸吸血+${Math.round(s.lifesteal * 100)}%`);
-    if (s.skillDmg) arr.push(`✨技伤+${Math.round(s.skillDmg * 100)}%`);
-    return arr.join(' ');
+    if (s.hp) arr.push(`生命 +${s.hp}`);
+    if (s.atk) arr.push(`攻击 +${s.atk}`);
+    if (s.def) arr.push(`防御 +${s.def}`);
+    if (s.crit) arr.push(`暴击 +${s.crit}%`);
+    if (s.dodge) arr.push(`闪避 +${s.dodge}%`);
+    if (s.startShield) arr.push(`开战盾 +${s.startShield}`);
+    if (s.lifesteal) arr.push(`吸血 +${Math.round(s.lifesteal * 100)}%`);
+    if (s.skillDmg) arr.push(`技伤 +${Math.round(s.skillDmg * 100)}%`);
+    return arr.join(' · ');
   }
 
   function formatStatDeltaHtml(newItem, curEq) {
     const Loot = window.Hakimi.Loot;
     if (!newItem || newItem.kind === 'accessory') return '';
     if (!curEq) {
-      return `<div class="stat-delta-row"><span class="delta-up">✨ 空槽位 · 穿戴即刻生效上述全部属性</span></div>`;
+      return `<div class="stat-delta-row"><span class="delta-up">◆ 空槽位 · 穿戴即刻生效上述全部属性</span></div>`;
     }
     const ns = Loot.getEffectiveStats(newItem);
     const os = Loot.getEffectiveStats(curEq);
     const keys = [
-      ['hp', '❤️', ''],
-      ['atk', '⚔️', ''],
-      ['def', '🛡️', ''],
-      ['crit', '💥', '%'],
-      ['dodge', '💨', '%'],
+      ['hp', '生命', ''],
+      ['atk', '攻击', ''],
+      ['def', '防御', ''],
+      ['crit', '暴击', '%'],
+      ['dodge', '闪避', '%'],
     ];
     const parts = [];
-    keys.forEach(([k, ico, suf]) => {
+    keys.forEach(([k, lbl, suf]) => {
       const nv = ns[k] || 0;
       const ov = os[k] || 0;
       const diff = nv - ov;
-      if (diff > 0) parts.push(`<span class="delta-up">${ico}+${diff}${suf}</span>`);
-      else if (diff < 0) parts.push(`<span class="delta-dn">${ico}${diff}${suf}</span>`);
+      if (diff > 0) parts.push(`<span class="delta-up">${lbl} +${diff}${suf}</span>`);
+      else if (diff < 0) parts.push(`<span class="delta-dn">${lbl} ${diff}${suf}</span>`);
     });
     if (!parts.length) return `<div class="stat-delta-row"><span class="delta-eq">＝ 基础属性与当前装备持平</span></div>`;
     return `<div class="stat-delta-row"><span style="color:#948aa8;font-size:10.5px;">对比当前：</span>${parts.join(' ')}</div>`;

@@ -1092,7 +1092,7 @@ window.Hakimi.App = (function () {
     if (!canvas || !runState) return;
     const cls = CLASSES[runState.classId];
     const comp = window.Hakimi.computePlayerStats(runState);
-    $('result-hero-title').textContent = `${runState.currentTitle}（⚔️${comp.atk} · ❤️${comp.maxHp}）`;
+    $('result-hero-title').textContent = `${runState.currentTitle} · 攻 ${comp.atk} / 血 ${comp.maxHp}`;
     Renderer.renderPreview(canvas, {
       color: cls.color, accent: cls.accent,
       eyeColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
@@ -1134,20 +1134,20 @@ window.Hakimi.App = (function () {
     }
     const seal = $('result-grade-seal');
     const grade = (report && report.grade) || 'S';
-    seal.textContent = grade;
+    seal.innerHTML = `<span>${grade}</span>`;
     seal.className = `victory-grade-seal grade-${grade}`;
 
-    $('result-title').textContent = drops.some((d) => d.isArtifact) ? '🌟 传说神器突变降世！' : '⚔️ 战斗胜利 · 战利品与战报结算';
-    $('result-desc').textContent = `缴获金币 +${goldEarned} ｜ 经验 +${xpEarned || 0} ｜ ✨星辰碎片（星盘永久）已进账 ｜ 战利品 ${drops.length} 件`;
+    $('result-title').textContent = drops.some((d) => d.isArtifact) ? '传说神器突变降世' : '战斗胜利 · 战利品与战报结算';
+    $('result-desc').textContent = `缴获金币 +${goldEarned} ｜ 经验 +${xpEarned || 0} ｜ 星辰碎片（星盘永久）已进账 ｜ 战利品 ${drops.length} 件`;
 
-    // 战绩数据芯片条
+    // 单行紧凑暗金战绩条（不折行落单、零 Emoji）
     const hpPct = Math.round(((report && report.hpRatio) || 1) * 100);
     $('result-telemetry').innerHTML = `
-      <span class="vt-chip">⏱️ <b>${report.turns || 1}</b> 回合</span>
-      <span class="vt-chip">💥 最高单击 <b>${report.maxHit || 0}</b></span>
-      <span class="vt-chip">⚡ 破防 <b>${report.breaks || 0}</b></span>
-      <span class="vt-chip">🛡️ 弹反 <b>${report.parries || 0}</b></span>
-      <span class="vt-chip">❤️ 余血 <b>${hpPct}%</b></span>
+      <span class="vt-chip">回合 <b>${report.turns || 1}</b></span>
+      <span class="vt-chip">最高 <b>${report.maxHit || 0}</b></span>
+      <span class="vt-chip">破防 <b>${report.breaks || 0}</b></span>
+      <span class="vt-chip">弹反 <b>${report.parries || 0}</b></span>
+      <span class="vt-chip is-hp">余血 <b>${hpPct}%</b></span>
     `;
 
     // 左侧：实时骑士立绘 + 动画经验条 + 升级快捷引导
@@ -1169,11 +1169,15 @@ window.Hakimi.App = (function () {
 
     const lvBanner = $('result-level-banner');
     const sp = runState.skillPoints || 0;
-    if ((levelNotices && levelNotices.length > 0) || sp > 0) {
+    const gainedLvCount = (levelNotices && levelNotices.length) || 0;
+    if (gainedLvCount > 0 || sp > 0) {
       lvBanner.classList.remove('hidden');
+      const lvText = gainedLvCount > 0
+        ? `◆ 晋升至 <b>Lv.${lv}</b>（本次连升 ${gainedLvCount} 级 · 全属性提升 · 技能点 +${gainedLvCount}）`
+        : `◆ 当前共有 <b>${sp}</b> 点未分配技能点`;
       lvBanner.innerHTML = `
-        <div>${levelNotices && levelNotices.length > 0 ? levelNotices.join('<br>') : `⚡ 你有 <b>${sp}</b> 点未分配技能点！`}</div>
-        ${sp > 0 ? `<button id="btn-victory-go-skills" class="btn btn-gold btn-sm" style="width:100%">⚡ 立刻强化技能（SP ${sp}）</button>` : ''}
+        <div class="vlb-text">${lvText}</div>
+        ${sp > 0 ? `<button id="btn-victory-go-skills" class="btn btn-gold btn-sm" style="width:100%">立刻研习技能（SP ${sp}）</button>` : ''}
       `;
       const goSk = $('btn-victory-go-skills');
       if (goSk) {
@@ -1209,7 +1213,7 @@ window.Hakimi.App = (function () {
         card.innerHTML = `
           ${artHtml}
           <div class="lca-body">
-            <div class="lc-head"><span style="color:${r.color}">[${r.name}] ${item.name}</span><span class="lc-tag">${item.smartMatch ? '🎯 契合本职 · ' : ''}∞ 独立饰品已佩戴</span></div>
+            <div class="lc-head"><span style="color:${r.color}">[${r.name}] ${item.name}</span><span class="lc-tag">${item.smartMatch ? '契合本职 · ' : ''}∞ 独立饰品已佩戴</span></div>
             <div class="lc-stats">${formatStatBrief(item.stats)}</div>
           </div>
         `;
@@ -1219,9 +1223,9 @@ window.Hakimi.App = (function () {
         const curEq = runState.equipped[item.slot];
         const isBetter = !curEq || Loot.calcGearScore(item) > Loot.calcGearScore(curEq);
         const smartBadge = item.signatureFor
-          ? '<span class="smart-loot-pill is-sig">👑 职业专属核心</span>'
+          ? '<span class="smart-loot-pill is-sig">职业专属核心</span>'
           : item.smartMatch
-          ? '<span class="smart-loot-pill">🎯 契合本职</span>'
+          ? '<span class="smart-loot-pill">契合本职</span>'
           : '';
         card.innerHTML = `
           ${artHtml}
@@ -1232,10 +1236,10 @@ window.Hakimi.App = (function () {
             </div>
             <div class="lc-stats">${formatStatBrief(item.stats)}</div>
             ${formatStatDeltaHtml(item, curEq)}
-            ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
+            ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '◆' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
             <div class="lca-actions">
-              <button class="btn btn-sm ${isBetter ? 'btn-gold' : 'btn-outline'} quick-eq-btn">${isBetter ? '⬆ 推荐穿戴' : '穿戴替换'}</button>
-              <button class="btn btn-sm btn-outline quick-sell-btn">💰 售出 +${item.sell}金</button>
+              <button class="btn btn-sm ${isBetter ? 'btn-gold' : 'btn-outline'} quick-eq-btn">${isBetter ? '推荐穿戴' : '穿戴替换'}</button>
+              <button class="btn btn-sm btn-outline quick-sell-btn">售出 +${item.sell}金</button>
             </div>
           </div>
         `;
@@ -1243,7 +1247,7 @@ window.Hakimi.App = (function () {
         const sellBtn = card.querySelector('.quick-sell-btn');
         eqBtn.addEventListener('click', () => {
           equipItemFromBag(item.uid);
-          eqBtn.textContent = '✅ 已穿戴';
+          eqBtn.textContent = '已穿戴';
           eqBtn.disabled = true;
           sellBtn.disabled = true;
           sellBtn.style.opacity = '0.35';
@@ -1252,7 +1256,7 @@ window.Hakimi.App = (function () {
         });
         sellBtn.addEventListener('click', () => {
           sellItemFromBag(item.uid);
-          sellBtn.textContent = `✅ +${item.sell}金`;
+          sellBtn.textContent = `已售 +${item.sell}金`;
           sellBtn.disabled = true;
           eqBtn.disabled = true;
           eqBtn.style.opacity = '0.35';
@@ -1268,7 +1272,7 @@ window.Hakimi.App = (function () {
     const hasLow = drops.some((d) => d.kind !== 'accessory' && (d.rarity === 'iron' || d.rarity === 'bronze'));
     sellLowBtn.classList.toggle('hidden', !hasLow);
     sellLowBtn.disabled = false;
-    sellLowBtn.textContent = '💰 速卖本关黑铁/青铜';
+    sellLowBtn.textContent = '速卖本关黑铁 / 青铜';
     sellLowBtn.onclick = () => {
       let earned = 0;
       drops.forEach((d) => {
@@ -1292,7 +1296,7 @@ window.Hakimi.App = (function () {
         Audio.coin();
         saveRun();
         updateTopBar();
-        sellLowBtn.textContent = `✅ +${earned}金 +${dustEarned}粉尘`;
+        sellLowBtn.textContent = `已售 +${earned}金 +${dustEarned}星尘`;
         sellLowBtn.disabled = true;
         lootWrap.querySelectorAll('.loot-card-aaa').forEach((c, i) => {
           const d = sortedDrops[i];
