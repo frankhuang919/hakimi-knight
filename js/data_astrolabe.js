@@ -66,11 +66,11 @@ window.Hakimi.ASTROLABE_NODES = [
   {
     id: 'ast_pen', name: '宿命逆转', icon: '🌟', maxLv: 5, baseCost: 18, stepCost: 16,
     x: 50, y: 50, color: '#c77dff',
-    desc: '核心中枢星位：每级穿透防御 +5%、深渊侵蚀抗性 +6%、全攻击真伤转化 +3%！',
+    desc: '核心中枢星位：每级穿透防御 +5%、深渊侵蚀抗性 +6%、全伤害加成 +4%！',
     apply(stats, passive, lv) {
       passive.armorPen = Math.min(1, (passive.armorPen || 0) + lv * 0.05);
       passive.abyssResist = Math.min(0.85, (passive.abyssResist || 0) + lv * 0.06);
-      passive.trueDmgBonus = Math.min(1, (passive.trueDmgBonus || 0) + lv * 0.03);
+      passive.allDmgBonus = (passive.allDmgBonus || 0) + lv * 0.04;
     },
   },
 ];

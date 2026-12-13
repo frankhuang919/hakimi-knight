@@ -212,6 +212,24 @@ window.Hakimi.createUIModals = function (appCtx) {
   }
 
   // ---- 穿戴 / 卸下 / 一键穿最强 / 装备与无上限饰品面板 ----
+  function unequipSlot(slot) {
+    const rs = appCtx.getRunState();
+    if (!rs || !rs.equipped || !rs.equipped[slot]) return;
+    const old = rs.equipped[slot];
+    rs.equipped[slot] = null;
+    rs.bag.unshift(old);
+    selectedBagUid = old.uid;
+    Audio.click();
+    saveRun();
+    if (appCtx.getBattle()) {
+      const fresh = window.Hakimi.computePlayerStats(rs);
+      appCtx.getBattle().state.player.gearActiveSkills = fresh.gearActiveSkills;
+      appCtx.getBattle().state.player.gearCooldowns = fresh.gearActiveSkills.map(() => 0);
+      if (appCtx.getBattle().syncAppearance) appCtx.getBattle().syncAppearance(rs);
+      renderBattleControls(appCtx.getBattle().state);
+    }
+  }
+
   function equipItemFromBag(uid) {
     const idx = appCtx.getRunState().bag.findIndex((i) => i.uid === uid);
     if (idx < 0) return;
@@ -429,17 +447,36 @@ window.Hakimi.createUIModals = function (appCtx) {
           ${!isEquipped ? formatStatDeltaHtml(item, curEq) : ''}
         </div>
       </div>
-      ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
+      ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '◆' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
       ${
         isEquipped
-          ? `<div class="muted-txt" style="margin-top:4px">✅ 当前已穿戴在【${slotInfo.name}】槽位（可去「⚒️ 神炉」淬炼强化至 +10）</div>`
+          ? `<div class="bag-btns">
+              <button id="insp-uneq-btn" class="btn btn-outline btn-sm">卸下放回行囊</button>
+              <button id="insp-forge-btn" class="btn btn-gold btn-sm">前往神炉淬炼</button>
+            </div>`
           : `<div class="bag-btns">
-              <button id="insp-eq-btn" class="btn btn-gold btn-sm">⚔️ 立即穿戴</button>
-              <button id="insp-sell-btn" class="btn btn-outline btn-sm">💰 分解 +${item.sell}金 +${dustGain}粉尘</button>
+              <button id="insp-eq-btn" class="btn btn-gold btn-sm">${curEq ? '穿戴并替换当前装备' : '立即穿戴'}</button>
+              <button id="insp-sell-btn" class="btn btn-outline btn-sm">分解 +${item.sell}金 +${dustGain}星尘</button>
             </div>`
       }
     `;
-    if (!isEquipped) {
+    if (isEquipped) {
+      const uneqBtn = $('insp-uneq-btn');
+      if (uneqBtn) {
+        uneqBtn.onclick = () => {
+          unequipSlot(item.slot);
+          renderEquipModal();
+          updateTopBar();
+        };
+      }
+      const forgeBtn = $('insp-forge-btn');
+      if (forgeBtn) {
+        forgeBtn.onclick = () => {
+          $('modal-equip').classList.add('hidden');
+          openShopModal('enhance');
+        };
+      }
+    } else {
       $('insp-eq-btn').onclick = () => {
         equipItemFromBag(item.uid);
         renderEquipModal();

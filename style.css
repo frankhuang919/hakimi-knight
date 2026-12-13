@@ -3352,3 +3352,180 @@ html, body {
   color: #ebc87c;
   font-weight: 700;
 }
+
+
+/* ============================================================================
+   v27.3 全站剩余弹窗子组件 100% 3A 暗黑哥特圣典风彻底拉齐
+   覆盖：军械库 · 暗黑神炉 · 远征沙盘 · 血统升阶 · 暗黑奇遇 · 永夜星盘 · 战后结算与终局
+   ============================================================================ */
+
+/* ---- 军械库子组件：纸娃娃槽位 / 背包瓦片 / 装备检视器 / 饰品陈列 ---- */
+.bag-tile,
+.trophy-tile,
+.set-active-box {
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, rgba(21, 17, 28, 0.94) 0%, rgba(11, 9, 16, 0.98) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(200, 164, 92, 0.1) !important;
+}
+.bag-tile.active,
+.pd-slot.active {
+  box-shadow: 0 0 16px rgba(214, 174, 90, 0.34), inset 0 0 0 1px rgba(236, 198, 118, 0.55) !important;
+}
+.lc-head {
+  font-family: var(--font-display);
+  letter-spacing: 0.6px;
+}
+.lc-set {
+  color: #a99b84 !important;
+  font-size: 11px !important;
+}
+.lc-stats {
+  color: #d8ccb4 !important;
+}
+.lc-skill {
+  border-radius: 2px !important;
+  background: rgba(11, 9, 16, 0.82) !important;
+  border: 1px solid rgba(200, 164, 92, 0.16) !important;
+  color: #c5baa6 !important;
+}
+.lc-skill b {
+  font-family: var(--font-display);
+  color: #ede0c0 !important;
+}
+
+/* ---- 暗黑神炉 3 页签子卡片（锻造 / 药柜 / 淬炼 / 重铸） ---- */
+.forge-altar-card,
+.apothecary-item,
+.enhance-card,
+.reforge-item,
+.forge-result-box,
+.reforge-slot-btn {
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, rgba(21, 17, 28, 0.95) 0%, rgba(11, 9, 16, 0.98) 100%) !important;
+  border: 1px solid rgba(200, 164, 92, 0.24) !important;
+  box-shadow: inset 0 0 0 1px rgba(200, 164, 92, 0.07) !important;
+}
+.forge-altar-card:hover,
+.apothecary-item:hover,
+.reforge-item:hover,
+.reforge-slot-btn:hover {
+  border-color: rgba(226, 186, 102, 0.68) !important;
+}
+.forge-altar-card h4,
+.apothecary-item h4,
+.enhance-card h4 {
+  font-family: var(--font-display);
+  color: #f0e2c0 !important;
+  letter-spacing: 0.8px;
+}
+
+/* ---- 远征沙盘节点地图 ---- */
+.map-group-box {
+  border-radius: 3px !important;
+  background: rgba(14, 11, 20, 0.86) !important;
+  border: 1px solid rgba(200, 164, 92, 0.2) !important;
+  padding: 12px 14px !important;
+}
+.map-group-title {
+  font-family: var(--font-display);
+  letter-spacing: 1.4px;
+  color: #d6ba7d !important;
+  border-bottom: 1px solid rgba(200, 164, 92, 0.16);
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+.campaign-node {
+  border-radius: 3px !important;
+  border: 1px solid rgba(200, 164, 92, 0.24) !important;
+}
+.campaign-node.is-boss {
+  border-color: rgba(217, 72, 84, 0.55) !important;
+}
+.campaign-node.is-now {
+  border-color: rgba(232, 192, 106, 0.88) !important;
+  box-shadow: 0 0 16px rgba(214, 174, 90, 0.26) !important;
+}
+.cn-name {
+  font-family: var(--font-display);
+  color: #efe2c4 !important;
+}
+.cn-code {
+  color: #b7a274 !important;
+}
+
+/* ---- 血统升阶 3 选 1 仪式 ---- */
+.ascend-crown {
+  color: #d8b264 !important;
+  font-size: 20px !important;
+}
+.ascend-header h2 {
+  font-family: var(--font-display);
+  letter-spacing: 3px;
+  color: #f3e4c2 !important;
+}
+.ascend-card {
+  position: relative;
+  padding-top: 18px !important;
+}
+.ascend-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(226, 186, 102, 0.65), transparent);
+}
+.ascend-badge {
+  border-radius: 2px !important;
+  font-family: var(--font-display);
+  letter-spacing: 1px;
+  background: rgba(200, 164, 92, 0.12) !important;
+  border: 1px solid rgba(214, 174, 90, 0.45) !important;
+  color: #f0d79c !important;
+}
+.ascend-name {
+  font-family: var(--font-display);
+  letter-spacing: 1.5px;
+  color: #f3e4c2 !important;
+}
+.ascend-skill-up {
+  border-radius: 2px !important;
+  background: rgba(11, 9, 16, 0.82) !important;
+  border: 1px solid rgba(200, 164, 92, 0.22) !important;
+  border-left: 2.5px solid #c8a45c !important;
+}
+
+/* ---- 暗黑奇遇 / 永夜星盘 / 战后结算与终局盛典 ---- */
+.event-orb {
+  border-radius: 3px !important;
+  border: 1px solid rgba(214, 174, 90, 0.52) !important;
+  background: radial-gradient(circle, rgba(200, 164, 92, 0.16) 0%, rgba(11, 9, 16, 0.96) 100%) !important;
+  color: #f0d79c !important;
+}
+.event-kicker,
+.ending-kicker {
+  font-family: var(--font-display);
+  letter-spacing: 3px;
+  color: #c8a45c !important;
+}
+.event-story,
+.ending-beat {
+  color: #cfc4b0 !important;
+  line-height: 1.75 !important;
+}
+.event-outcome,
+.ending-stats,
+.ast-ember-box,
+.victory-report-box,
+.victory-drop-item {
+  border-radius: 3px !important;
+  background: rgba(12, 10, 18, 0.88) !important;
+  border: 1px solid rgba(200, 164, 92, 0.24) !important;
+}
+.final-modal h2,
+#result-title {
+  font-family: var(--font-display);
+  letter-spacing: 3px;
+  color: #f3e4c2 !important;
+}

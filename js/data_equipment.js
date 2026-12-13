@@ -44,7 +44,7 @@ window.Hakimi.EQUIP_SKILLS = {
     { id: 'eq_s_smite', type: 'active', name: '碎星致命斩', icon: '🌟', cd: 3, desc: '【装备主动】必爆 330% 无视防御与护盾一击！', effect: { dmgMult: 3.3, armorPen: 1.0, ignoreShield: true, forceCrit: true, sfx: 'heavyHit' } },
     { id: 'eq_s_revive', type: 'passive', name: '星魂涅槃', desc: '【装备被动】每场战斗获得 1 次致命伤复活（回 55% 血与护盾，深渊15层除外）。', passive: { cheatDeath: true } },
     { id: 'eq_s_cd', type: 'passive', name: '星穹时隙', desc: '【装备被动】全技能冷却 -1 回合，全伤害 +18%。', passive: { cdReduce: 1, allDmgBonus: 0.18 } },
-    { id: 'eq_s_hp', type: 'passive', name: '泰坦星核', desc: '【装备被动】攻击附加自身 12% 最大生命真伤，每回合回 8% 血。', passive: { hpToDmgPct: 0.12, turnRegenPct: 0.08 } },
+    { id: 'eq_s_hp', type: 'passive', name: '泰坦星核', desc: '【装备被动】攻击附加自身 12% 最大生命重伤，每回合回 8% 血。', passive: { hpToDmgPct: 0.12, turnRegenPct: 0.08 } },
   ],
 };
 
@@ -93,7 +93,7 @@ window.Hakimi.EQUIP_SETS = [
     bonuses: {
       2: { desc: '防御 +12，开战护盾 +75', stats: { def: 12, startShield: 75 } },
       4: { desc: '每回合自动回 7% 血与 10% 护盾', passive: { turnRegenPct: 0.07, turnShieldPct: 0.1 } },
-      5: { desc: '【古铜不倒】攻击附加 8% 最大生命真伤', passive: { hpToDmgPct: 0.08 } },
+      5: { desc: '【古铜不倒】攻击附加 8% 最大生命重伤', passive: { hpToDmgPct: 0.08 } },
     },
   },
   {
@@ -127,7 +127,7 @@ window.Hakimi.EQUIP_SETS = [
     bonuses: {
       2: { desc: '生命 +160，防御 +18', stats: { hp: 160, def: 18 } },
       4: { desc: '每回合自动获 16% 生命护盾 + 8% 回血', passive: { turnShieldPct: 0.16, turnRegenPct: 0.08 } },
-      5: { desc: '【王室壁垒】常驻 45% 反伤 + 攻击附加 10% 生命真伤', passive: { permanentThorns: 0.45, hpToDmgPct: 0.1 } },
+      5: { desc: '【王室壁垒】常驻 45% 反伤 + 攻击附加 10% 生命重伤', passive: { permanentThorns: 0.45, hpToDmgPct: 0.1 } },
     },
   },
 
@@ -171,7 +171,7 @@ window.Hakimi.EQUIP_SETS = [
     bonuses: {
       2: { desc: '生命 +380，防御 +36', stats: { hp: 380, def: 36 } },
       4: { desc: '每回合白嫖 24% 冰盾 + 55% 反伤', passive: { turnShieldPct: 0.24, permanentThorns: 0.55 } },
-      5: { desc: '【霜龙领域】攻击附加 16% 最大生命真伤，全伤 +40%', passive: { hpToDmgPct: 0.16, allDmgBonus: 0.4 } },
+      5: { desc: '【霜龙领域】攻击附加 16% 最大生命重伤，全伤 +40%', passive: { hpToDmgPct: 0.16, allDmgBonus: 0.4 } },
     },
   },
   {
@@ -205,7 +205,7 @@ window.Hakimi.EQUIP_SETS = [
     bonuses: {
       2: { desc: '生命 +620，防御 +56', stats: { hp: 620, def: 56 } },
       4: { desc: '每回合 30% 神盾 + 15% 回血 + 80% 反伤', passive: { turnShieldPct: 0.3, turnRegenPct: 0.15, permanentThorns: 0.8 } },
-      5: { desc: '【不朽神躯】攻击附加 22% 最大生命真伤 + 复活！', passive: { hpToDmgPct: 0.22, cheatDeath: true } },
+      5: { desc: '【不朽神躯】攻击附加 22% 最大生命重伤 + 复活！', passive: { hpToDmgPct: 0.22, cheatDeath: true } },
     },
   },
 ];
@@ -230,7 +230,7 @@ window.Hakimi.ARTIFACTS = [
     stats: { atk: 160, hp: 240, crit: 32, dodge: 12 },
     skills: [
       { id: 'as_lg_1', type: 'active', name: '贯星七连绝杀', icon: '🔱', cd: 3, desc: '【神器神技】7 段必爆枪芒共 380% 完全无视防御与护盾！', effect: { dmgMult: 3.8, hits: 7, armorPen: 1.0, ignoreShield: true, forceCrit: true, sfx: 'pierce' } },
-      { id: 'as_lg_2', type: 'passive', name: '弑神真伤', desc: '【神器被动】所有攻击 100% 无视防御与护盾，暴伤 +65%。', passive: { armorPen: 1.0, ignoreShield: true, critMultBonus: 0.65 } },
+      { id: 'as_lg_2', type: 'passive', name: '弑神破甲', desc: '【神器被动】所有攻击 100% 无视防御与护盾，暴伤 +65%。', passive: { armorPen: 1.0, ignoreShield: true, critMultBonus: 0.65 } },
       { id: 'as_lg_3', type: 'passive', name: '疾电瞬发', desc: '【神器被动】每次暴击 55% 概率立刻清空全冷却！', passive: { cdResetChance: 0.55 } },
     ],
   },
@@ -267,9 +267,9 @@ window.Hakimi.ARTIFACTS = [
     id: 'art_abysshelm', slot: 'helmet', name: '深渊虚空盔',
     stats: { hp: 460, atk: 102, def: 36, crit: 22 },
     skills: [
-      { id: 'as_ab_1', type: 'active', name: '深渊死视', icon: '👁️', cd: 3, desc: '【神器神技】340% 无视防盾真伤 + 100% 眩晕 + 3 回合破甲！', effect: { dmgMult: 3.4, armorPen: 1.0, ignoreShield: true, stunChance: 1.0, debuff: { type: 'vuln', turns: 3 }, sfx: 'abyss' } },
+      { id: 'as_ab_1', type: 'active', name: '深渊死视', icon: '👁️', cd: 3, desc: '【神器神技】340% 无视防盾穿甲重伤 + 100% 眩晕 + 3 回合破甲！', effect: { dmgMult: 3.4, armorPen: 1.0, ignoreShield: true, stunChance: 1.0, debuff: { type: 'vuln', turns: 3 }, sfx: 'abyss' } },
       { id: 'as_ab_2', type: 'passive', name: '虚空侵蚀抗性', desc: '【神器被动】深渊侵蚀造成的伤害减免 45%！', passive: { abyssResist: 0.45 } },
-      { id: 'as_ab_3', type: 'passive', name: '虚空真伤', desc: '【神器被动】全攻击无视 75% 防御，全伤 +30%。', passive: { armorPen: 0.75, allDmgBonus: 0.3 } },
+      { id: 'as_ab_3', type: 'passive', name: '虚空穿甲', desc: '【神器被动】全攻击无视 75% 防御，全伤 +30%。', passive: { armorPen: 0.75, allDmgBonus: 0.3 } },
     ],
   },
 
@@ -279,7 +279,7 @@ window.Hakimi.ARTIFACTS = [
     stats: { hp: 760, def: 68, atk: 58 },
     skills: [
       { id: 'as_tt_1', type: 'passive', name: '泰坦神盾', desc: '【神器被动】每回合自动获 35% 最大生命神盾！', passive: { turnShieldPct: 0.35 } },
-      { id: 'as_tt_2', type: 'passive', name: '泰坦神力', desc: '【神器被动】所有攻击附加 20% 自身最大生命真伤！', passive: { hpToDmgPct: 0.2 } },
+      { id: 'as_tt_2', type: 'passive', name: '泰坦神力', desc: '【神器被动】所有攻击附加 20% 自身最大生命重伤！', passive: { hpToDmgPct: 0.2 } },
       { id: 'as_tt_3', type: 'active', name: '泰坦碎界撞', icon: '🏔️', cd: 3, desc: '【神器神技】220% + 当前护盾 180% 毁天重击 + 全体眩晕！', effect: { dmgMult: 2.2, shieldToDmg: 1.8, aoe: true, stunChance: 0.9, sfx: 'heavyHit' } },
     ],
   },
@@ -289,7 +289,7 @@ window.Hakimi.ARTIFACTS = [
     skills: [
       { id: 'as_th_1', type: 'passive', name: '百分百反甲', desc: '【神器被动】常驻反弹 100% 所受伤害！', passive: { permanentThorns: 1.0 } },
       { id: 'as_th_2', type: 'passive', name: '铁壁震反', desc: '【神器被动】受击额外反弹 防御×3.5 伤害！', passive: { defReflectBonus: 3.5 } },
-      { id: 'as_th_3', type: 'active', name: '万刺炼狱爆', icon: '🌵', cd: 3, desc: '【神器神技】获 55% 护盾 + 全体 380% 防御真伤 + 流血！', effect: { selfShieldPct: 0.55, dmgMult: 1.2, defToDmg: 3.8, aoe: true, dot: { type: 'bleed', turns: 3, mult: 0.65 }, sfx: 'shield' } },
+      { id: 'as_th_3', type: 'active', name: '万刺炼狱爆', icon: '🌵', cd: 3, desc: '【神器神技】获 55% 护盾 + 全体 380% 防御重击 + 流血！', effect: { selfShieldPct: 0.55, dmgMult: 1.2, defToDmg: 3.8, aoe: true, dot: { type: 'bleed', turns: 3, mult: 0.65 }, sfx: 'shield' } },
     ],
   },
   {
@@ -326,7 +326,7 @@ window.Hakimi.ARTIFACTS = [
     stats: { hp: 580, def: 56, atk: 66 },
     skills: [
       { id: 'as_op_1', type: 'passive', name: '黑曜再生', desc: '【神器被动】每回合回 14% 血与 20% 护盾！', passive: { turnRegenPct: 0.14, turnShieldPct: 0.2 } },
-      { id: 'as_op_2', type: 'passive', name: '巨像重压', desc: '【神器被动】攻击附加 15% 最大生命真伤！', passive: { hpToDmgPct: 0.15 } },
+      { id: 'as_op_2', type: 'passive', name: '巨像重压', desc: '【神器被动】攻击附加 15% 最大生命重伤！', passive: { hpToDmgPct: 0.15 } },
       { id: 'as_op_3', type: 'active', name: '黑曜震天踏', icon: '🌋', cd: 3, desc: '【神器神技】全体 240% + 260% 防御伤 + 必晕！', effect: { dmgMult: 2.4, defToDmg: 2.6, aoe: true, stunChance: 1.0, sfx: 'heavyHit' } },
     ],
   },
@@ -365,7 +365,7 @@ window.Hakimi.ARTIFACTS = [
     id: 'art_sig_heavy', slot: 'weapon', name: '猩红断罪巨剑', signatureFor: 'heavy', signatureLabel: '重骑士专属核心',
     stats: { atk: 168, hp: 360, crit: 26, def: 18 },
     skills: [
-      { id: 'as_sh_1', type: 'active', name: '断罪霸王裂空斩', icon: '⚔️', cd: 3, desc: '【专属神技】必爆 390% 重剑处刑，目标半血以下额外 +90% 真伤并获 30% 护盾！', effect: { dmgMult: 3.9, armorPen: 0.85, forceCrit: true, executePct: 0.5, executeBonus: 0.9, selfShieldPct: 0.3, sfx: 'heavyHit' } },
+      { id: 'as_sh_1', type: 'active', name: '断罪霸王裂空斩', icon: '⚔️', cd: 3, desc: '【专属神技】必爆 390% 重剑处刑，目标半血以下额外 +90% 穿甲重伤并获 30% 护盾！', effect: { dmgMult: 3.9, armorPen: 0.85, forceCrit: true, executePct: 0.5, executeBonus: 0.9, selfShieldPct: 0.3, sfx: 'heavyHit' } },
       { id: 'as_sh_2', type: 'passive', name: '巨剑霸体', desc: '【专属被动】全伤 +40%，暴伤 +65%，普攻附带重流血。', passive: { allDmgBonus: 0.4, critMultBonus: 0.65, basicBleed: true } },
       { id: 'as_sh_3', type: 'passive', name: '血战不屈', desc: '【专属被动】全攻击附带 24% 生命偷取，每次出招稳固护盾。', passive: { lifesteal: 0.24, turnShieldPct: 0.14 } },
     ],
@@ -394,7 +394,7 @@ window.Hakimi.ARTIFACTS = [
     skills: [
       { id: 'as_ss_1', type: 'active', name: '叹息壁垒震爆', icon: '🛡️', cd: 3, desc: '【专属神技】立即获 60% 护盾 + 造成 当前护盾 210% + 防御 320% 全体眩晕猛击！', effect: { selfShieldPct: 0.6, dmgMult: 1.4, shieldToDmg: 2.1, defToDmg: 3.2, aoe: true, stunChance: 0.9, sfx: 'shield' } },
       { id: 'as_ss_2', type: 'passive', name: '绝对荆棘', desc: '【专属被动】常驻反弹 110% 伤害 + 额外反弹 防御×3.5！', passive: { permanentThorns: 1.1, defReflectBonus: 3.5 } },
-      { id: 'as_ss_3', type: 'passive', name: '铁壁永恒', desc: '【专属被动】每回合自动获 34% 最大生命护盾 + 攻击附加 18% 生命真伤！', passive: { turnShieldPct: 0.34, hpToDmgPct: 0.18 } },
+      { id: 'as_ss_3', type: 'passive', name: '铁壁永恒', desc: '【专属被动】每回合自动获 34% 最大生命护盾 + 攻击附加 18% 生命重伤！', passive: { turnShieldPct: 0.34, hpToDmgPct: 0.18 } },
     ],
   },
   {
@@ -410,9 +410,9 @@ window.Hakimi.ARTIFACTS = [
     id: 'art_sig_paladin', slot: 'armor', name: '黎明圣契战铠', signatureFor: 'paladin', signatureLabel: '圣骑士专属核心',
     stats: { hp: 690, def: 62, atk: 88, crit: 18 },
     skills: [
-      { id: 'as_pa_1', type: 'active', name: '圣契黎明审判', icon: '☀️', cd: 3, desc: '【专属神技】全体 300% 圣光真伤 + 净化异常 + 回复 40% 血与 40% 护盾！', effect: { dmgMult: 3.0, aoe: true, armorPen: 0.8, cleanse: true, healPct: 0.4, selfShieldPct: 0.4, sfx: 'heal' } },
+      { id: 'as_pa_1', type: 'active', name: '圣契黎明审判', icon: '☀️', cd: 3, desc: '【专属神技】全体 300% 圣光爆发 + 净化异常 + 回复 40% 血与 40% 护盾！', effect: { dmgMult: 3.0, aoe: true, armorPen: 0.8, cleanse: true, healPct: 0.4, selfShieldPct: 0.4, sfx: 'heal' } },
       { id: 'as_pa_2', type: 'passive', name: '黎明不死圣体', desc: '【专属被动】致命伤圣光重生 + 每回合回复 16% 生命与 20% 护盾！', passive: { cheatDeath: true, turnRegenPct: 0.16, turnShieldPct: 0.2 } },
-      { id: 'as_pa_3', type: 'passive', name: '圣辉反震', desc: '【专属被动】攻击附加 16% 最大生命真伤，全伤 +30%。', passive: { hpToDmgPct: 0.16, allDmgBonus: 0.3 } },
+      { id: 'as_pa_3', type: 'passive', name: '圣辉反震', desc: '【专属被动】攻击附加 16% 最大生命重伤，全伤 +30%。', passive: { hpToDmgPct: 0.16, allDmgBonus: 0.3 } },
     ],
   },
   {
@@ -428,9 +428,9 @@ window.Hakimi.ARTIFACTS = [
     id: 'art_sig_priest', slot: 'helmet', name: '炽天使祈祷冠', signatureFor: 'priest', signatureLabel: '牧师专属核心',
     stats: { hp: 620, def: 52, atk: 96, crit: 18 },
     skills: [
-      { id: 'as_pr_1', type: 'active', name: '天国圣泉洗礼', icon: '✝️', cd: 3, desc: '【专属神技】净化全异常 + 回复 50% 血与 45% 护盾 + 全体 270% 圣光真伤！', effect: { dmgMult: 2.7, aoe: true, armorPen: 1.0, ignoreShield: true, cleanse: true, healPct: 0.5, selfShieldPct: 0.45, sfx: 'heal' } },
+      { id: 'as_pr_1', type: 'active', name: '天国圣泉洗礼', icon: '✝️', cd: 3, desc: '【专属神技】净化全异常 + 回复 50% 血与 45% 护盾 + 全体 270% 圣光爆发！', effect: { dmgMult: 2.7, aoe: true, armorPen: 1.0, ignoreShield: true, cleanse: true, healPct: 0.5, selfShieldPct: 0.45, sfx: 'heal' } },
       { id: 'as_pr_2', type: 'passive', name: '圣泉永生', desc: '【专属被动】致命伤复活 + 每回合自愈 20% 血 + 24% 护盾！', passive: { cheatDeath: true, turnRegenPct: 0.2, turnShieldPct: 0.24 } },
-      { id: 'as_pr_3', type: 'passive', name: '慈悲真伤转化', desc: '【专属被动】所有攻击附加 20% 自身最大生命真伤，冷却 -1！', passive: { hpToDmgPct: 0.2, cdReduce: 1 } },
+      { id: 'as_pr_3', type: 'passive', name: '慈悲圣光转化', desc: '【专属被动】所有攻击附加 20% 自身最大生命重伤，冷却 -1！', passive: { hpToDmgPct: 0.2, cdReduce: 1 } },
     ],
   },
   {
@@ -551,7 +551,7 @@ window.Hakimi.UNIQUE_GEAR = [
   // 黄金独立装 (6，黄金及以上必带 1 强技！)
   { rarity: 'gold', slot: 'weapon', name: '烈阳鎏金斧', stats: { atk: 64, crit: 16, hp: 70 }, tag: '独立·黄金名器', skills: [{ id: 'uq_g_1', type: 'active', name: '烈阳裂地斩', icon: '🪓', cd: 3, desc: '【独立主动】全体 205% 烈焰重劈 + 3 回合灼烧！', effect: { dmgMult: 2.05, aoe: true, dot: { type: 'burn', turns: 3, mult: 0.5 }, vfx: 'heavy_cleave', sfx: 'heavyHit' } }] },
   { rarity: 'gold', slot: 'helmet', name: '狮鹫金羽盔', stats: { hp: 210, def: 24, atk: 20 }, tag: '独立·统帅金盔', skills: [{ id: 'uq_g_2', type: 'passive', name: '狮鹫威压', desc: '【独立被动】每回合自动获 14% 护盾，全伤 +12%。', passive: { turnShieldPct: 0.14, allDmgBonus: 0.12 } }] },
-  { rarity: 'gold', slot: 'armor', name: '龙骨镀金板甲', stats: { hp: 280, def: 30 }, tag: '独立·重装金甲', skills: [{ id: 'uq_g_3', type: 'passive', name: '龙骨压迫', desc: '【独立被动】攻击附加 9% 最大生命真伤！', passive: { hpToDmgPct: 0.09 } }] },
+  { rarity: 'gold', slot: 'armor', name: '龙骨镀金板甲', stats: { hp: 280, def: 30 }, tag: '独立·重装金甲', skills: [{ id: 'uq_g_3', type: 'passive', name: '龙骨压迫', desc: '【独立被动】攻击附加 9% 最大生命重伤！', passive: { hpToDmgPct: 0.09 } }] },
   { rarity: 'gold', slot: 'pants', name: '狂战金护腿', stats: { hp: 185, atk: 28, crit: 12 }, tag: '独立·狂战腿甲', skills: [{ id: 'uq_g_4', type: 'passive', name: '血战狂气', desc: '【独立被动】全伤 14% 吸血，暴伤 +30%。', passive: { lifesteal: 0.14, critMultBonus: 0.3 } }] },
   { rarity: 'gold', slot: 'boots', name: '黄金雷翼战靴', stats: { hp: 155, atk: 24, dodge: 14, crit: 10 }, tag: '独立·雷翼金靴', skills: [{ id: 'uq_g_5', type: 'active', name: '雷霆瞬步突', icon: '⚡', cd: 3, desc: '【独立主动】235% 必爆穿刺突击 + 2 回合高闪避！', effect: { dmgMult: 2.35, forceCrit: true, buff: { type: 'evade', turns: 2 }, vfx: 'spear_flurry', sfx: 'pierce' } }] },
   { rarity: 'gold', slot: 'weapon', name: '圣女祝福剑', stats: { atk: 58, hp: 110, def: 12 }, tag: '独立·圣光名剑', skills: [{ id: 'uq_g_6', type: 'active', name: '圣耀天光柱', icon: '☀️', cd: 3, desc: '【独立主动】220% 神圣光柱打击 + 回血 24%！', effect: { dmgMult: 2.2, healPct: 0.24, armorPen: 0.4, vfx: 'holy_smite', sfx: 'heal' } }] },
@@ -567,7 +567,7 @@ window.Hakimi.UNIQUE_GEAR = [
   // 星辰独立装 (6)
   { rarity: 'star', slot: 'weapon', name: '银河断界刃', stats: { atk: 148, crit: 28, hp: 200 }, tag: '独立·星辰绝刃', skills: [{ id: 'uq_st_1', type: 'active', name: '银河一刀断', icon: '🌌', cd: 3, desc: '【独立主动】必爆 355% 无视防盾重斩 + 全体余波！', effect: { dmgMult: 3.55, armorPen: 1.0, ignoreShield: true, forceCrit: true, vfx: 'heavy_cleave', sfx: 'heavyHit' } }] },
   { rarity: 'star', slot: 'helmet', name: '星界先知盔', stats: { hp: 460, def: 48, atk: 58, crit: 18 }, tag: '独立·星界王盔', skills: [{ id: 'uq_st_2', type: 'passive', name: '先知预言', desc: '【独立被动】致命伤复活 + 释放技能 40% 清冷却！', passive: { cheatDeath: true, cdResetChance: 0.4 } }] },
-  { rarity: 'star', slot: 'armor', name: '引力星辰铠', stats: { hp: 590, def: 60, atk: 44 }, tag: '独立·引力星铠', skills: [{ id: 'uq_st_3', type: 'passive', name: '引力坍缩', desc: '【独立被动】攻击附加 16% 生命真伤 + 每回合 24% 护盾！', passive: { hpToDmgPct: 0.16, turnShieldPct: 0.24 } }] },
+  { rarity: 'star', slot: 'armor', name: '引力星辰铠', stats: { hp: 590, def: 60, atk: 44 }, tag: '独立·引力星铠', skills: [{ id: 'uq_st_3', type: 'passive', name: '引力坍缩', desc: '【独立被动】攻击附加 16% 生命重伤 + 每回合 24% 护盾！', passive: { hpToDmgPct: 0.16, turnShieldPct: 0.24 } }] },
   { rarity: 'star', slot: 'pants', name: '彗星疾驰腿', stats: { hp: 390, atk: 68, crit: 24, dodge: 18 }, tag: '独立·彗星腿甲', skills: [{ id: 'uq_st_4', type: 'passive', name: '彗星连击', desc: '【独立被动】全技能冷却 -1，暴伤 +60%！', passive: { cdReduce: 1, critMultBonus: 0.6 } }] },
   { rarity: 'star', slot: 'boots', name: '超新星战靴', stats: { hp: 360, atk: 64, dodge: 24, crit: 22 }, tag: '独立·超新星靴', skills: [{ id: 'uq_st_5', type: 'active', name: '超新星陨灭', icon: '☄️', cd: 3, desc: '【独立主动】5 段星陨轰击全体共 310% 无视 65% 防御！', effect: { dmgMult: 3.1, hits: 5, aoe: true, armorPen: 0.65, vfx: 'meteor_rain', sfx: 'magic' } }] },
   { rarity: 'star', slot: 'weapon', name: '宿命终结星矛', stats: { atk: 156, crit: 32, dodge: 12 }, tag: '独立·宿命星矛', skills: [{ id: 'uq_st_6', type: 'active', name: '宿命七连贯穿', icon: '🔱', cd: 3, desc: '【独立主动】7 连枪芒共 365% 无视 100% 防御！', effect: { dmgMult: 3.65, hits: 7, armorPen: 1.0, forceCrit: true, vfx: 'spear_flurry', sfx: 'pierce' } }] },

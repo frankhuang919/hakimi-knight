@@ -1085,9 +1085,10 @@ window.Hakimi.Battle = (function () {
 
       raw *= dmgMult;
 
-      // 🗡️ 无妄骑士 & 真伤技能 & 虚空异变：将一定比例的伤害直接转化为完全无视防御与护盾的【真实伤害】！
-      const baseTruePct = (p.classId === 'wuwang' ? 0.35 : 0) + (ps.trueDmgBonus || 0);
-      const truePct = Math.min(1, Math.max(Math.min(1, baseTruePct), opts.trueDmgPct || 0));
+      // 🗡️ 【无妄骑士绝对独占】真实伤害：仅无妄骑士可触发，无视防御/护盾/眷族代伤/Boss半血锁血/形态转换，强制扣血！
+      const isWuwang = p.classId === 'wuwang';
+      const baseTruePct = isWuwang ? (0.35 + (ps.trueDmgBonus || 0)) : 0;
+      const truePct = isWuwang ? Math.min(1, Math.max(Math.min(1, baseTruePct), opts.trueDmgPct || 0)) : 0;
       const basePen = p.classId === 'spear' ? 0.34 : 0;
       const pen = Math.min(1, Math.max(basePen, opts.armorPen || 0, ps.armorPen || 0));
 
@@ -1166,25 +1167,41 @@ window.Hakimi.Battle = (function () {
         dmgToHp -= abs;
       }
 
-      // v18.0 暴雪级首领防一刀秒杀韧壁保护（保证玩家完整体验二阶段与机制博弈！）
+      // v27.3 暴雪级首领防一刀秒杀韧壁保护 & 50% 锁血保护
+      // 💠 无妄骑士【真实伤害】霸权规则：无视韧壁限伤、无视 Boss 50% 锁血门、无视形态转换护壁，强制扣减真实生命！
       let totalHpHit = dmgToHp + trueToHp;
       let hitCapped = false;
-      if (enemy.maxSingleHitPct > 0 && enemy.maxHp > 0) {
-        const hitCap = Math.max(120, Math.round(enemy.maxHp * enemy.maxSingleHitPct));
-        if (totalHpHit > hitCap) {
-          totalHpHit = hitCap;
-          hitCapped = true;
-        }
-      }
-      // v26.0 硬核 Boss 50% 血量转阶段锁血保护（杜绝一刀打穿半血直接跳过二阶段演出！）
       let phaseGated = false;
-      if (enemy.isBoss && !enemy._phaseGateTriggered && enemy.maxHp > 0 && enemy.hp > enemy.maxHp * 0.5 && (enemy.hp - totalHpHit) < enemy.maxHp * 0.5) {
-        const halfHp = Math.ceil(enemy.maxHp * 0.5);
-        totalHpHit = Math.max(1, enemy.hp - halfHp);
-        enemy._phaseGateTriggered = true;
-        phaseGated = true;
-        if (!enemy.isFinal) {
-          enemy.shield += Math.round(enemy.maxHp * 0.12);
+      let truePiercedLock = false;
+
+      if (trueToHp > 0) {
+        // 普通伤害部分仍受首领韧壁与半血门限制，但真伤部分 100% 强制穿透，绝不被锁血或形态转换拦截！
+        let cappedNormal = dmgToHp;
+        if (enemy.maxSingleHitPct > 0 && enemy.maxHp > 0) {
+          const hitCap = Math.max(120, Math.round(enemy.maxHp * enemy.maxSingleHitPct));
+          if (cappedNormal > hitCap) cappedNormal = hitCap;
+        }
+        totalHpHit = cappedNormal + trueToHp;
+        if (enemy.isBoss && !enemy._phaseGateTriggered && enemy.maxHp > 0 && enemy.hp > enemy.maxHp * 0.5 && (enemy.hp - totalHpHit) < enemy.maxHp * 0.5) {
+          enemy._phaseGateTriggered = true;
+          truePiercedLock = true;
+        }
+      } else {
+        if (enemy.maxSingleHitPct > 0 && enemy.maxHp > 0) {
+          const hitCap = Math.max(120, Math.round(enemy.maxHp * enemy.maxSingleHitPct));
+          if (totalHpHit > hitCap) {
+            totalHpHit = hitCap;
+            hitCapped = true;
+          }
+        }
+        if (enemy.isBoss && !enemy._phaseGateTriggered && enemy.maxHp > 0 && enemy.hp > enemy.maxHp * 0.5 && (enemy.hp - totalHpHit) < enemy.maxHp * 0.5) {
+          const halfHp = Math.ceil(enemy.maxHp * 0.5);
+          totalHpHit = Math.max(1, enemy.hp - halfHp);
+          enemy._phaseGateTriggered = true;
+          phaseGated = true;
+          if (!enemy.isFinal) {
+            enemy.shield += Math.round(enemy.maxHp * 0.12);
+          }
         }
       }
       enemy.hp = Math.max(0, enemy.hp - totalHpHit);
@@ -1198,7 +1215,10 @@ window.Hakimi.Battle = (function () {
       state.shake = Math.max(state.shake, isCrit ? 1.05 : 0.48);
       if (isCrit) state.hitstop = Math.max(state.hitstop, 0.06);
 
-      if (phaseGated) {
+      if (truePiercedLock) {
+        spawnFloat(enemy.x, enemy.y - 98, '💠无妄真伤·击穿锁血与形态!', '#00f5d4', 19);
+        addLog(`💠 【无妄真伤霸权】无视 ${enemy.name} 的半血锁血与形态转换护壁，强制贯透造成 ${trueToHp} 点真实伤害！`);
+      } else if (phaseGated) {
         spawnFloat(enemy.x, enemy.y - 98, '🔥半血锁血·进入二阶段!', '#ff4d6d', 18);
         addLog(`🔥 【首领转阶段】${enemy.name} 在 50% 血量触发锁血护壁，进入狂暴二阶段！`);
       } else if (hitCapped) {

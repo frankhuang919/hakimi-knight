@@ -47,7 +47,7 @@ window.Hakimi.CLASSES = {
         passiveUpgrade: { allDmgBonus: 0.14 },
         subBranches: [
           { key: 'star', name: '碎星大剑师', tag: '暴击核爆', desc: '星陨铁重铸巨剑，暴击与全体清场毁天灭地。', bonuses: { hp: 75, atk: 22, def: 5, crit: 15 }, visual: { aura: '#ffb703', crown: 'spikes' }, skillUpgrade: { index: 1, name: '星陨回旋斩', desc: '全体 195% 必爆重斩，附加 2 回合【破甲】！', effect: { dmgMult: 1.95, aoe: true, forceCrit: true, debuff: { type: 'vuln', turns: 2 }, sfx: 'heavyHit' } }, passiveUpgrade: { critMultBonus: 0.35 } },
-          { key: 'dawn', name: '破晓裁决剑', tag: '真伤破甲', desc: '剑刃缠绕破晓光流，无视 45% 防御直切 Boss 要害。', bonuses: { hp: 80, atk: 24, def: 6, crit: 10 }, visual: { aura: '#ffe66d', crown: 'crest' }, skillUpgrade: { index: 0, name: '破晓断钢劈', desc: '215% 无视 50% 防御伤害，挂 3 回合【破甲】！', effect: { dmgMult: 2.15, armorPen: 0.5, debuff: { type: 'vuln', turns: 3 }, sfx: 'heavyHit' } }, passiveUpgrade: { armorPen: 0.4 } },
+          { key: 'dawn', name: '破晓裁决剑', tag: '破晓穿甲', desc: '剑刃缠绕破晓光流，无视 45% 防御直切 Boss 要害。', bonuses: { hp: 80, atk: 24, def: 6, crit: 10 }, visual: { aura: '#ffe66d', crown: 'crest' }, skillUpgrade: { index: 0, name: '破晓断钢劈', desc: '215% 无视 50% 防御伤害，挂 3 回合【破甲】！', effect: { dmgMult: 2.15, armorPen: 0.5, debuff: { type: 'vuln', turns: 3 }, sfx: 'heavyHit' } }, passiveUpgrade: { armorPen: 0.4 } },
           { key: 'king', name: '狮心大公爵', tag: '护盾重压', desc: '兼顾王族厚甲与巨剑爆发，越打护盾越厚。', bonuses: { hp: 110, atk: 18, def: 10, crit: 8 }, visual: { aura: '#f4a261', crown: 'royal' }, skillUpgrade: { index: 2, name: '狮心帝国斩', desc: '先获 28% 生命护盾，再造成 270%+护盾值 120% 巨伤！', effect: { dmgMult: 2.7, selfShieldPct: 0.28, shieldToDmg: 1.2, sfx: 'heavyHit' } }, passiveUpgrade: { skillShieldPct: 0.12 } },
         ],
       },
@@ -74,7 +74,7 @@ window.Hakimi.CLASSES = {
         subBranches: [
           { key: 'jugg', name: '黑铁战车', tag: '防转巨伤', desc: '每点防御都化作巨剑重压，硬抗 Boss 大招。', bonuses: { hp: 120, atk: 16, def: 14, crit: 6 }, visual: { aura: '#48cae4', crown: 'crest' }, skillUpgrade: { index: 1, name: '铁壁碾压波', desc: '全体 175% + 260% 防御伤害，65% 概率【眩晕】！', effect: { dmgMult: 1.75, defToDmg: 2.6, aoe: true, stunChance: 0.65, sfx: 'heavyHit' } }, passiveUpgrade: { turnShieldPct: 0.14 } },
           { key: 'warden', name: '深渊狱卒长', tag: '铁链封控', desc: '沉重枷锁压碎敌阵，高控制高反伤。', bonuses: { hp: 105, atk: 19, def: 11, crit: 8 }, visual: { aura: '#7209b7', crown: 'horns' }, skillUpgrade: { index: 2, name: '死刑断罪击', desc: '275% 伤害 + 100% 必晕 + 自身获得 30% 护盾！', effect: { dmgMult: 2.75, stunChance: 1.0, selfShieldPct: 0.3, sfx: 'heavyHit' } }, passiveUpgrade: { permanentThorns: 0.35 } },
-          { key: 'colossus', name: '泰坦重剑卫', tag: '血量转伤', desc: '生命值飙升，普攻和技能皆附带自身最大生命真伤。', bonuses: { hp: 155, atk: 15, def: 11, crit: 6 }, visual: { aura: '#ffd166', crown: 'spikes' }, skillUpgrade: { index: 0, name: '泰坦崩山劈', desc: '215% 伤害 + 破甲 + 回复 18% 最大生命！', effect: { dmgMult: 2.15, debuff: { type: 'vuln', turns: 2 }, healPct: 0.18, sfx: 'heavyHit' } }, passiveUpgrade: { hpToDmgPct: 0.1 } },
+          { key: 'colossus', name: '泰坦重剑卫', tag: '血量转伤', desc: '生命值飙升，普攻和技能皆附带自身最大生命重伤。', bonuses: { hp: 155, atk: 15, def: 11, crit: 6 }, visual: { aura: '#ffd166', crown: 'spikes' }, skillUpgrade: { index: 0, name: '泰坦崩山劈', desc: '215% 伤害 + 破甲 + 回复 18% 最大生命！', effect: { dmgMult: 2.15, debuff: { type: 'vuln', turns: 2 }, healPct: 0.18, sfx: 'heavyHit' } }, passiveUpgrade: { hpToDmgPct: 0.1 } },
         ],
       },
     ],
@@ -150,7 +150,7 @@ window.Hakimi.CLASSES = {
         passiveUpgrade: { critMultBonus: 0.28 },
         subBranches: [
           { key: 'chronos', name: '时光符文骑', tag: '无限施法', desc: '掌控时间沙漏，所有技能冷却缩减、连发不断。', bonuses: { hp: 75, atk: 20, def: 5, crit: 12, dodge: 10 }, visual: { aura: '#72efdd', crown: 'crest' }, skillUpgrade: { index: 0, name: '时隙双生斩', desc: '2 段 235% 无视 45% 防御伤害，使其他技能冷却 -1！', effect: { dmgMult: 2.35, hits: 2, armorPen: 0.45, reduceOtherCd: 1, sfx: 'magic' } }, passiveUpgrade: { cdReduce: 1 } },
-          { key: 'cosmos', name: '星穹奥术尊', tag: '纯粹真伤', desc: '星河剑光无视 65% 防御，专治高甲终极 Boss。', bonuses: { hp: 70, atk: 26, def: 4, crit: 16 }, visual: { aura: '#4cc9f0', crown: 'spikes' }, skillUpgrade: { index: 2, name: '星河寂灭阵', desc: '6 段星穹剑雨共 310% 无视 65% 防御伤害 + 破甲！', effect: { dmgMult: 3.1, hits: 6, aoe: true, armorPen: 0.65, debuff: { type: 'vuln', turns: 2 }, sfx: 'magic' } }, passiveUpgrade: { armorPen: 0.5 } },
+          { key: 'cosmos', name: '星穹奥术尊', tag: '极致穿甲', desc: '星河剑光无视 65% 防御，专治高甲终极 Boss。', bonuses: { hp: 70, atk: 26, def: 4, crit: 16 }, visual: { aura: '#4cc9f0', crown: 'spikes' }, skillUpgrade: { index: 2, name: '星河寂灭阵', desc: '6 段星穹剑雨共 310% 无视 65% 防御伤害 + 破甲！', effect: { dmgMult: 3.1, hits: 6, aoe: true, armorPen: 0.65, debuff: { type: 'vuln', turns: 2 }, sfx: 'magic' } }, passiveUpgrade: { armorPen: 0.5 } },
           { key: 'stormlord', name: '狂雷过载王', tag: '暴击超载', desc: '极高暴击与暴伤，雷电劈下瞬间清场。', bonuses: { hp: 72, atk: 25, def: 4, crit: 20 }, visual: { aura: '#f72585', crown: 'horns' }, skillUpgrade: { index: 1, name: '超载雷环', desc: '全体 210% 必定暴击雷暴 + 60% 麻痹眩晕！', effect: { dmgMult: 2.1, aoe: true, forceCrit: true, stunChance: 0.6, sfx: 'magic' } }, passiveUpgrade: { critMultBonus: 0.45 } },
         ],
       },
@@ -304,7 +304,7 @@ window.Hakimi.CLASSES = {
         passiveUpgrade: { allDmgBonus: 0.14 },
         subBranches: [
           { key: 'magmaquake', name: '熔岩震地王', tag: '地火焚世', desc: '震地同时喷发岩浆灼烧全场，爆发惊人。', bonuses: { hp: 105, atk: 20, def: 12, crit: 10 }, visual: { aura: '#ff5400', crown: 'horns' }, skillUpgrade: { index: 2, name: '火山喷发震', desc: '全体 210% + 340% 防御 + 强【灼烧】 + 70% 眩晕！', effect: { dmgMult: 2.1, defToDmg: 3.4, aoe: true, dot: { type: 'burn', turns: 3, mult: 0.55 }, stunChance: 0.7, sfx: 'heavyHit' } }, passiveUpgrade: { turnAoeBurn: true } },
-          { key: 'titanwall', name: '山岳泰坦卫', tag: '海血真伤', desc: '把巨额最大生命直接化为重击伤害。', bonuses: { hp: 165, atk: 16, def: 14, crit: 6 }, visual: { aura: '#ffd166', crown: 'royal' }, skillUpgrade: { index: 1, name: '泰坦压顶撞', desc: '210% + 140% 护盾 + 回复 20% 生命 + 必晕！', effect: { dmgMult: 2.1, shieldToDmg: 1.4, healPct: 0.2, stunChance: 1.0, sfx: 'heavyHit' } }, passiveUpgrade: { hpToDmgPct: 0.13 } },
+          { key: 'titanwall', name: '山岳泰坦卫', tag: '泰坦重压', desc: '把巨额最大生命直接化为重击伤害。', bonuses: { hp: 165, atk: 16, def: 14, crit: 6 }, visual: { aura: '#ffd166', crown: 'royal' }, skillUpgrade: { index: 1, name: '泰坦压顶撞', desc: '210% + 140% 护盾 + 回复 20% 生命 + 必晕！', effect: { dmgMult: 2.1, shieldToDmg: 1.4, healPct: 0.2, stunChance: 1.0, sfx: 'heavyHit' } }, passiveUpgrade: { hpToDmgPct: 0.13 } },
           { key: 'thunderwall', name: '雷震重盾骑', tag: '破甲连震', desc: '雷霆护盾轰击附带破甲与冷却缩减。', bonuses: { hp: 110, atk: 20, def: 12, crit: 12 }, visual: { aura: '#4cc9f0', crown: 'spikes' }, skillUpgrade: { index: 0, name: '雷盾爆冲', desc: '获 45% 护盾 + 全体 200% 防御雷震 + 破甲！', effect: { selfShieldPct: 0.45, aoeDefPulse: 2.0, debuff: { type: 'vuln', turns: 2 }, sfx: 'shield' } }, passiveUpgrade: { cdReduce: 1 } },
         ],
       },
@@ -360,14 +360,14 @@ window.Hakimi.CLASSES = {
         ],
       },
       {
-        key: 'saint', name: '破阵枪圣', tag: '纯粹真伤线',
+        key: 'saint', name: '破阵枪圣', tag: '极致穿甲线',
         desc: '一枪破万法，彻底无视敌方护甲与护盾，专斩铁桶 Boss。',
         bonuses: { hp: 46, atk: 17, def: 4, crit: 11, dodge: 5 },
         visual: { plume: '#ffd166', weaponGlow: '#fff3b0', helmTrim: '#ffb703', eyeColor: '#ffd166' },
-        skillUpgrade: { index: 2, name: '绝尘真伤枪', desc: '必爆！285% 完全无视防御与护盾的穿透重击！', effect: { dmgMult: 2.85, armorPen: 1.0, ignoreShield: true, forceCrit: true, sfx: 'pierce' } },
+        skillUpgrade: { index: 2, name: '绝尘穿甲重伤枪', desc: '必爆！285% 完全无视防御与护盾的穿透重击！', effect: { dmgMult: 2.85, armorPen: 1.0, ignoreShield: true, forceCrit: true, sfx: 'pierce' } },
         passiveUpgrade: { armorPen: 0.35 },
         subBranches: [
-          { key: 'longinus', name: '贯星圣枪皇', tag: '100%真伤', desc: '所有攻击 100% 无视防御和护盾！', bonuses: { hp: 82, atk: 26, def: 5, crit: 16, dodge: 6 }, visual: { aura: '#ffd700', crown: 'royal' }, skillUpgrade: { index: 2, name: '弑神贯星枪', desc: '必爆！340% 无视防盾重创 + 80% 眩晕！', effect: { dmgMult: 3.4, armorPen: 1.0, ignoreShield: true, forceCrit: true, stunChance: 0.8, sfx: 'heavyHit' } }, passiveUpgrade: { armorPen: 1.0, ignoreShield: true } },
+          { key: 'longinus', name: '贯星圣枪皇', tag: '100%穿甲重伤', desc: '所有攻击 100% 无视防御和护盾！', bonuses: { hp: 82, atk: 26, def: 5, crit: 16, dodge: 6 }, visual: { aura: '#ffd700', crown: 'royal' }, skillUpgrade: { index: 2, name: '弑神贯星枪', desc: '必爆！340% 无视防盾重创 + 80% 眩晕！', effect: { dmgMult: 3.4, armorPen: 1.0, ignoreShield: true, forceCrit: true, stunChance: 0.8, sfx: 'heavyHit' } }, passiveUpgrade: { armorPen: 1.0, ignoreShield: true } },
           { key: 'valkyrie', name: '女武神枪圣', tag: '半血斩杀', desc: '多段破甲斩杀，连刺越残血伤害越高。', bonuses: { hp: 85, atk: 24, def: 6, crit: 18, dodge: 8 }, visual: { aura: '#ff9e00', crown: 'crest' }, skillUpgrade: { index: 0, name: '神罚六连枪', desc: '6 枪总计 265% 无视 60% 防御，半血下再 +45% 斩杀伤！', effect: { dmgMult: 2.65, hits: 6, armorPen: 0.6, executePct: 0.5, executeBonus: 0.45, sfx: 'pierce' } }, passiveUpgrade: { allDmgBonus: 0.18 } },
           { key: 'dragonslayer', name: '屠龙骑枪王', tag: '一枪秒杀', desc: '暴伤极端堆高，一发龙牙贯穿打出天文数字。', bonuses: { hp: 90, atk: 28, def: 6, crit: 16, dodge: 5 }, visual: { aura: '#e63946', crown: 'horns' }, skillUpgrade: { index: 1, name: '屠龙破军冲', desc: '全体 220% 无视 70% 防御 + 破甲！', effect: { dmgMult: 2.2, aoe: true, armorPen: 0.7, debuff: { type: 'vuln', turns: 2 }, sfx: 'pierce' } }, passiveUpgrade: { critMultBonus: 0.55 } },
         ],
@@ -425,13 +425,13 @@ window.Hakimi.CLASSES = {
     branches: [
       {
         key: 'inquisitor', name: '圣光审判官', tag: '神圣核爆线',
-        desc: '舍弃温柔化作铁血裁决，光锤砸下兼具真伤破甲与强控。',
+        desc: '舍弃温柔化作铁血裁决，光锤砸下兼具破晓穿甲与强控。',
         bonuses: { hp: 46, atk: 16, def: 4, crit: 12 },
         visual: { plume: '#ffbe0b', weaponGlow: '#ff9e00', helmTrim: '#ffffff', eyeColor: '#ffbe0b' },
         skillUpgrade: { index: 1, name: '大审判重锤', desc: '255% 无视 40% 防御重击 + 破甲 + 75% 眩晕！', effect: { dmgMult: 2.55, armorPen: 0.4, debuff: { type: 'vuln', turns: 2 }, stunChance: 0.75, healPct: 0.16, sfx: 'heavyHit' } },
         passiveUpgrade: { allDmgBonus: 0.16 },
         subBranches: [
-          { key: 'zealot', name: '狂信裁决尊', tag: '圣光真伤', desc: '全攻击无视 55% 防御 + 超高暴伤，一锤定音！', bonuses: { hp: 82, atk: 26, def: 6, crit: 18 }, visual: { aura: '#ff9e00', crown: 'spikes' }, skillUpgrade: { index: 1, name: '终焉光锤裁决', desc: '310% 无视 60% 防御必爆重击 + 必晕！', effect: { dmgMult: 3.1, armorPen: 0.6, forceCrit: true, stunChance: 1.0, healPct: 0.18, sfx: 'heavyHit' } }, passiveUpgrade: { armorPen: 0.55, critMultBonus: 0.45 } },
+          { key: 'zealot', name: '狂信裁决尊', tag: '圣光爆发', desc: '全攻击无视 55% 防御 + 超高暴伤，一锤定音！', bonuses: { hp: 82, atk: 26, def: 6, crit: 18 }, visual: { aura: '#ff9e00', crown: 'spikes' }, skillUpgrade: { index: 1, name: '终焉光锤裁决', desc: '310% 无视 60% 防御必爆重击 + 必晕！', effect: { dmgMult: 3.1, armorPen: 0.6, forceCrit: true, stunChance: 1.0, healPct: 0.18, sfx: 'heavyHit' } }, passiveUpgrade: { armorPen: 0.55, critMultBonus: 0.45 } },
           { key: 'solaris', name: '烈阳天罚皇', tag: '烈日清场', desc: '天罚圣域威力狂飙，每回合圣焰灼烧全场。', bonuses: { hp: 90, atk: 24, def: 7, crit: 14 }, visual: { aura: '#ffd700', crown: 'royal' }, skillUpgrade: { index: 2, name: '烈阳灭世域', desc: '全体 255% 伤 + 强灼烧 + 破甲 + 回血 24%！', effect: { dmgMult: 2.55, aoe: true, dot: { type: 'burn', turns: 3, mult: 0.6 }, debuff: { type: 'vuln', turns: 2 }, healPct: 0.24, sfx: 'magic' } }, passiveUpgrade: { turnAoeBurn: true } },
           { key: 'archon', name: '黎明执政官', tag: '光速冷却', desc: '技能冷却 -1 回合，审判与天罚无缝衔接！', bonuses: { hp: 88, atk: 23, def: 7, crit: 14 }, visual: { aura: '#72efdd', crown: 'crest' }, skillUpgrade: { index: 0, name: '圣光新星', desc: '回血 42% + 净化异常 + 炸伤全体 175% 伤害！', effect: { healPct: 0.42, cleanse: true, dmgMult: 1.75, aoe: true, sfx: 'heal' } }, passiveUpgrade: { cdReduce: 1 } },
         ],
@@ -445,7 +445,7 @@ window.Hakimi.CLASSES = {
         passiveUpgrade: { turnRegenPct: 0.07 },
         subBranches: [
           { key: 'templar', name: '圣殿大骑士长', tag: '圣盾砸人', desc: '把溢出的巨额圣盾直接砸成爆炸伤害！', bonuses: { hp: 115, atk: 18, def: 12, crit: 8 }, visual: { aura: '#90e0ef', crown: 'crest' }, skillUpgrade: { index: 1, name: '圣盾裁决锤', desc: '220% + 当前护盾 150% 圣光重锤 + 必晕！', effect: { dmgMult: 2.2, shieldToDmg: 1.5, stunChance: 1.0, healPct: 0.18, sfx: 'heavyHit' } }, passiveUpgrade: { turnShieldPct: 0.14 } },
-          { key: 'archangel', name: '大天使圣君', tag: '神佑复活', desc: '自带免死神佑 + 每次攻击附带最大生命真伤！', bonuses: { hp: 145, atk: 18, def: 12, crit: 8 }, visual: { aura: '#ffffff', crown: 'royal' }, skillUpgrade: { index: 2, name: '大天使圣歌', desc: '全体 225% 伤 + 回血 35%（溢出转盾）！', effect: { dmgMult: 2.25, aoe: true, healPct: 0.35, sfx: 'heal' } }, passiveUpgrade: { cheatDeath: true, hpToDmgPct: 0.12 } },
+          { key: 'archangel', name: '大天使圣君', tag: '神佑复活', desc: '自带免死神佑 + 每次攻击附带最大生命重伤！', bonuses: { hp: 145, atk: 18, def: 12, crit: 8 }, visual: { aura: '#ffffff', crown: 'royal' }, skillUpgrade: { index: 2, name: '大天使圣歌', desc: '全体 225% 伤 + 回血 35%（溢出转盾）！', effect: { dmgMult: 2.25, aoe: true, healPct: 0.35, sfx: 'heal' } }, passiveUpgrade: { cheatDeath: true, hpToDmgPct: 0.12 } },
           { key: 'beacon', name: '永恒晨星卫', tag: '反伤奶盾', desc: '高额回血叠加反伤荆棘，打不死还能弹死敌手。', bonuses: { hp: 130, atk: 16, def: 13, crit: 6 }, visual: { aura: '#ffd166', crown: 'spikes' }, skillUpgrade: { index: 0, name: '晨星庇护壁', desc: '回血 55% + 35% 护盾 + 3 回合【荆棘】！', effect: { healPct: 0.55, selfShieldPct: 0.35, buff: { type: 'thorns', turns: 3 }, cleanse: true, sfx: 'heal' } }, passiveUpgrade: { permanentThorns: 0.45 } },
         ],
       },
@@ -523,7 +523,7 @@ window.Hakimi.CLASSES = {
         subBranches: [
           { key: 'panacea', name: '万灵炼药圣', tag: '不死圣药', desc: '随身携带复活秘药与海量护盾，打持久战无人能敌。', bonuses: { hp: 125, atk: 18, def: 11, crit: 8 }, visual: { aura: '#72efdd', crown: 'royal' }, skillUpgrade: { index: 1, name: '不死凤凰圣液', desc: '回血 52% + 40% 护盾 + 净化 + 冷却 -1！', effect: { healPct: 0.52, selfShieldPct: 0.4, cleanse: true, reduceOtherCd: 1, sfx: 'heal' } }, passiveUpgrade: { cheatDeath: true, turnShieldPct: 0.12 } },
           { key: 'catalyze', name: '急速催化师', tag: '极速连炸', desc: '大幅压缩冷却，高频引爆贤者之石轰炸全场。', bonuses: { hp: 90, atk: 21, def: 7, crit: 12 }, visual: { aura: '#48cae4', crown: 'crest' }, skillUpgrade: { index: 2, name: '双核贤石连爆', desc: '2 段炼金冲击共 245% 全体伤害 + 每类素材+16%！', effect: { dmgMult: 2.45, hits: 2, aoe: true, alchemyScale: 0.16, sfx: 'magic' } }, passiveUpgrade: { cdReduce: 1 } },
-          { key: 'homunc', name: '翠玉造物使', tag: '血量转伤', desc: '以贤者躯体承载巨额血量，并转化为额外炼金真伤。', bonuses: { hp: 145, atk: 18, def: 10, crit: 8 }, visual: { aura: '#52b788', crown: 'spikes' }, skillUpgrade: { index: 0, name: '翠玉晶体轰击', desc: '220% 伤 + 破甲 + 80% 概率【眩晕】！', effect: { dmgMult: 2.2, debuff: { type: 'vuln', turns: 2 }, stunChance: 0.8, sfx: 'heavyHit' } }, passiveUpgrade: { hpToDmgPct: 0.1 } },
+          { key: 'homunc', name: '翠玉造物使', tag: '血量转伤', desc: '以贤者躯体承载巨额血量，并转化为额外炼金穿甲重伤。', bonuses: { hp: 145, atk: 18, def: 10, crit: 8 }, visual: { aura: '#52b788', crown: 'spikes' }, skillUpgrade: { index: 0, name: '翠玉晶体轰击', desc: '220% 伤 + 破甲 + 80% 概率【眩晕】！', effect: { dmgMult: 2.2, debuff: { type: 'vuln', turns: 2 }, stunChance: 0.8, sfx: 'heavyHit' } }, passiveUpgrade: { hpToDmgPct: 0.1 } },
         ],
       },
       {
@@ -535,7 +535,7 @@ window.Hakimi.CLASSES = {
         passiveUpgrade: { goldBonus: 0.45, critMultBonus: 0.25 },
         subBranches: [
           { key: 'midas', name: '点金圣君', tag: '暴击核爆', desc: '金辉满溢，超高暴伤配合丰厚金币滚起无敌雪球。', bonuses: { hp: 90, atk: 24, def: 7, crit: 16 }, visual: { aura: '#ffd166', crown: 'royal' }, skillUpgrade: { index: 2, name: '太阳贤石天爆', desc: '全体 270% 必爆 + 破甲 + 22% 吸血！', effect: { dmgMult: 2.7, aoe: true, forceCrit: true, alchemyScale: 0.18, debuff: { type: 'vuln', turns: 2 }, lifesteal: 0.22, sfx: 'heavyHit' } }, passiveUpgrade: { critMultBonus: 0.42, goldBonus: 0.6 } },
-          { key: 'starforge', name: '星金炼成师', tag: '真伤穿透', desc: '提纯星辰金属化作无坚不摧的炼金穿甲光束。', bonuses: { hp: 88, atk: 25, def: 7, crit: 13 }, visual: { aura: '#ff9e00', crown: 'crest' }, skillUpgrade: { index: 0, name: '星金贯穿炮', desc: '250% 无视 60% 防御 + 破甲 + 灼烧！', effect: { dmgMult: 2.5, armorPen: 0.6, debuff: { type: 'vuln', turns: 3 }, dot: { type: 'burn', turns: 3, mult: 0.55 }, sfx: 'magic' } }, passiveUpgrade: { armorPen: 0.4, allDmgBonus: 0.14 } },
+          { key: 'starforge', name: '星金炼成师', tag: '穿甲重伤穿透', desc: '提纯星辰金属化作无坚不摧的炼金穿甲光束。', bonuses: { hp: 88, atk: 25, def: 7, crit: 13 }, visual: { aura: '#ff9e00', crown: 'crest' }, skillUpgrade: { index: 0, name: '星金贯穿炮', desc: '250% 无视 60% 防御 + 破甲 + 灼烧！', effect: { dmgMult: 2.5, armorPen: 0.6, debuff: { type: 'vuln', turns: 3 }, dot: { type: 'burn', turns: 3, mult: 0.55 }, sfx: 'magic' } }, passiveUpgrade: { armorPen: 0.4, allDmgBonus: 0.14 } },
           { key: 'aegisgold', name: '秘金壁垒师', tag: '护盾爆发', desc: '锻造秘金护盾并在爆轰时将护盾化为巨额伤害。', bonuses: { hp: 112, atk: 20, def: 11, crit: 9 }, visual: { aura: '#f4a261', crown: 'spikes' }, skillUpgrade: { index: 1, name: '黄金圣盾合剂', desc: '获 36% 护盾 + 回血 26% + 全体 140% 护盾震荡！', effect: { selfShieldPct: 0.36, healPct: 0.26, dmgMult: 1.4, aoe: true, shieldToDmg: 1.0, sfx: 'shield' } }, passiveUpgrade: { skillShieldPct: 0.14 } },
         ],
       },
@@ -611,7 +611,7 @@ window.Hakimi.CLASSES = {
         skillUpgrade: { index: 2, name: '暗星赎罪礼', desc: '全体 220% 无视护盾伤害 + 35% 吸血 + 自身获 28% 护盾！', effect: { dmgMult: 2.2, aoe: true, ignoreShield: true, lifesteal: 0.35, selfShieldPct: 0.28, sfx: 'magic' } },
         passiveUpgrade: { armorPen: 0.35, lifesteal: 0.15 },
         subBranches: [
-          { key: 'voidsaint', name: '虚光圣徒', tag: '真伤穿透', desc: '暗光交织穿透一切防御与护盾，输出媲美主力法师。', bonuses: { hp: 92, atk: 26, def: 7, crit: 15 }, visual: { aura: '#c77dff', crown: 'horns' }, skillUpgrade: { index: 1, name: '虚空赎罪咏', desc: '2 段全体共 235% 无视 75% 防御伤害 + 回血 24%！', effect: { dmgMult: 2.35, hits: 2, aoe: true, armorPen: 0.75, healPct: 0.24, sfx: 'magic' } }, passiveUpgrade: { armorPen: 0.5, allDmgBonus: 0.16 } },
+          { key: 'voidsaint', name: '虚光圣徒', tag: '穿甲重伤穿透', desc: '暗光交织穿透一切防御与护盾，输出媲美主力法师。', bonuses: { hp: 92, atk: 26, def: 7, crit: 15 }, visual: { aura: '#c77dff', crown: 'horns' }, skillUpgrade: { index: 1, name: '虚空赎罪咏', desc: '2 段全体共 235% 无视 75% 防御伤害 + 回血 24%！', effect: { dmgMult: 2.35, hits: 2, aoe: true, armorPen: 0.75, healPct: 0.24, sfx: 'magic' } }, passiveUpgrade: { armorPen: 0.5, allDmgBonus: 0.16 } },
           { key: 'eclipse', name: '日蚀祭司长', tag: '暴击刷新', desc: '高频暴击刷新冷却，实现圣愈与轰炸永动循环。', bonuses: { hp: 95, atk: 24, def: 8, crit: 16 }, visual: { aura: '#7209b7', crown: 'royal' }, skillUpgrade: { index: 2, name: '日蚀终末恩典', desc: '全体 260% 必爆 + 35% 吸血 + 净化自身异常！', effect: { dmgMult: 2.6, aoe: true, forceCrit: true, lifesteal: 0.35, cleanse: true, sfx: 'magic' } }, passiveUpgrade: { cdResetChance: 0.35 } },
           { key: 'bloodprayer', name: '血祷圣疗师', tag: '绝境锁血', desc: '兼具复活神佑与超高吸血，再凶的魔族也按不死。', bonuses: { hp: 120, atk: 22, def: 9, crit: 11 }, visual: { aura: '#ff006e', crown: 'spikes' }, skillUpgrade: { index: 0, name: '猩红救赎祷', desc: '回血 55% + 净化 + 2 回合【狂暴】！', effect: { healPct: 0.55, cleanse: true, buff: { type: 'fury', turns: 2 }, sfx: 'heal' } }, passiveUpgrade: { cheatDeath: true, lifesteal: 0.22 } },
         ],
@@ -633,23 +633,23 @@ window.Hakimi.CLASSES = {
     stats: { hp: 132, atk: 28, def: 8, crit: 16, dodge: 10 },
     passive: {
       name: '无妄真伤',
-      desc: '常驻将你造成的 35% 伤害直接转化为无视防御与护盾的【真实伤害】（白银/高防怪与厚盾 Boss 天敌）！',
+      desc: '【无妄骑士独占】常驻将 35% 伤害转化为真实伤害：无视防御、护盾、眷族代伤、Boss 锁血与形态转换，强制扣血！',
     },
-    basic: { name: '无妄切斩', icon: '🗡️', desc: '斩出 106% 伤害，其中 35% 化作无视防御与护盾的真实伤害。', mult: 1.06, trueDmgPct: 0.35, sfx: 'pierce' },
+    basic: { name: '无妄切斩', icon: '🗡️', desc: '斩出 106% 伤害，其中 35% 化作无视防御、护盾、锁血与形态转换的强制真实伤害。', mult: 1.06, trueDmgPct: 0.35, sfx: 'pierce' },
     skills: [
       {
         id: 'ww_s1', name: '断妄一闪', icon: '⚡', cd: 2, target: 'single',
-        desc: '疾影重斩造成 174% 伤害，其中 60% 转化为纯粹【真实伤害】直接穿盾扣血！',
+        desc: '疾影重斩造成 174% 伤害，其中 60% 转化为强制【真实伤害】，无视护盾、锁血与形态转换！',
         effect: { dmgMult: 1.74, trueDmgPct: 0.6, sfx: 'pierce' },
       },
       {
         id: 'ww_s2', name: '虚空裂斩', icon: '🌀', cd: 3, target: 'all',
-        desc: '裂空剑波横扫全体 148% 伤害，其中 55% 转化为【真实伤害】并附带 2 回合【破甲】。',
+        desc: '裂空剑波横扫全体 148% 伤害，其中 55% 转化为强制【真实伤害】并附带 2 回合【破甲】。',
         effect: { dmgMult: 1.48, aoe: true, trueDmgPct: 0.55, debuff: { type: 'vuln', turns: 2 }, sfx: 'slash' },
       },
       {
         id: 'ww_s3', name: '无妄寂灭斩', icon: '🌌', cd: 4, target: 'single',
-        desc: '无视一切虚妄！造成 238% 伤害，100% 全部转化为【真实伤害】穿透防御与护盾！',
+        desc: '无视一切虚妄！造成 238% 伤害，100% 转化为强制【真实伤害】，直接击穿 Boss 锁血与形态转换！',
         effect: { dmgMult: 2.38, trueDmgPct: 1.0, ignoreShield: true, sfx: 'heavyHit' },
       },
     ],
@@ -892,7 +892,7 @@ window.Hakimi.getEvolutionChoices = function (classId, pathIndices) {
     {
       prefix: '破界',
       suffix: '圣主',
-      tag: '真伤爆发脉',
+      tag: '穿甲重伤爆发脉',
       desc: `沿【${b2.name}】血统突破极限：无视 45% 防御，全技能伤害 +22%，专克深渊与血族！`,
       bonuses: { hp: 110, atk: 32, def: 9, crit: 14 },
       visual: { aura: '#ff9e00', weaponGlow: '#ffd166', cape: '#7f1d1d' },
@@ -937,15 +937,15 @@ window.Hakimi.getEvolutionChoices = function (classId, pathIndices) {
   const t4Choice = t4Templates[pathIndices[2]] || t4Templates[0];
   const coreWord = b2.name.slice(0, 2);
   const t5Matrix = [
-    // 若 4 阶走了 破界圣主（真伤爆发脉）
+    // 若 4 阶走了 破界圣主（穿甲重伤爆发脉）
     [
       { name: `灭世${coreWord}神皇`, tag: '终极一击', desc: '全伤害 +48%、无视 100% 防御与护盾，以绝对破坏力碾碎终局！', bonuses: { hp: 180, atk: 52, def: 14, crit: 22 }, visual: { halo: '#ffd700', aura: '#ff4800', crown: 'royal' }, passiveUpgrade: { allDmgBonus: 0.48, armorPen: 1.0, ignoreShield: true } },
       { name: `天罚${coreWord}战神`, tag: '暴击核爆', desc: '暴击率 +26%、暴伤 +75%，每次暴击有 60% 概率刷新全冷却！', bonuses: { hp: 170, atk: 48, def: 12, crit: 26 }, visual: { halo: '#ff006e', aura: '#ffd166', crown: 'royal' }, passiveUpgrade: { critMultBonus: 0.75, cdResetChance: 0.6 } },
-      { name: `弑魔${coreWord}剑帝`, tag: '嗜血斩杀', desc: '全伤 32% 吸血 + 攻击附带 15% 最大生命真伤，越战越猛！', bonuses: { hp: 220, atk: 44, def: 15, crit: 18 }, visual: { halo: '#ff5400', aura: '#d90429', crown: 'royal' }, passiveUpgrade: { lifesteal: 0.32, hpToDmgPct: 0.15 } },
+      { name: `弑魔${coreWord}剑帝`, tag: '嗜血斩杀', desc: '全伤 32% 吸血 + 攻击附带 15% 最大生命重伤，越战越猛！', bonuses: { hp: 220, atk: 44, def: 15, crit: 18 }, visual: { halo: '#ff5400', aura: '#d90429', crown: 'royal' }, passiveUpgrade: { lifesteal: 0.32, hpToDmgPct: 0.15 } },
     ],
     // 若 4 阶走了 不朽大君（圣体不灭脉）
     [
-      { name: `永恒${coreWord}神王`, tag: '万劫不灭', desc: '海量生命 + 每回合白嫖 30% 神盾与 15% 回血，攻击附加 18% 最大生命真伤！', bonuses: { hp: 300, atk: 38, def: 22, crit: 12 }, visual: { halo: '#00f5d4', aura: '#72efdd', crown: 'royal' }, passiveUpgrade: { turnShieldPct: 0.2, turnRegenPct: 0.15, hpToDmgPct: 0.18 } },
+      { name: `永恒${coreWord}神王`, tag: '万劫不灭', desc: '海量生命 + 每回合白嫖 30% 神盾与 15% 回血，攻击附加 18% 最大生命重伤！', bonuses: { hp: 300, atk: 38, def: 22, crit: 12 }, visual: { halo: '#00f5d4', aura: '#72efdd', crown: 'royal' }, passiveUpgrade: { turnShieldPct: 0.2, turnRegenPct: 0.15, hpToDmgPct: 0.18 } },
       { name: `万刺${coreWord}帝皇`, tag: '终极反甲', desc: '常驻反弹 95% 所受伤害 + 防御×3 反伤，终局魔王自取灭亡！', bonuses: { hp: 260, atk: 40, def: 26, crit: 12 }, visual: { halo: '#ffd700', aura: '#e63946', crown: 'royal' }, passiveUpgrade: { permanentThorns: 0.95, defReflectBonus: 3.0 } },
       { name: `圣辉${coreWord}炽君`, tag: '烈阳神域', desc: '全伤 +40%、每回合圣焰焚烧全场，且自带神佑复活！', bonuses: { hp: 240, atk: 44, def: 18, crit: 16 }, visual: { halo: '#fff3b0', aura: '#ffbe0b', crown: 'royal' }, passiveUpgrade: { allDmgBonus: 0.4, turnAoeBurn: true, cheatDeath: true } },
     ],
