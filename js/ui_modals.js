@@ -30,7 +30,7 @@ window.Hakimi.createUIModals = function (appCtx) {
     const shards = appCtx.getCodex().starShards || 0;
     const totalLv = nodes.reduce((s, n) => s + (appCtx.getCodex().astrolabe[n.id] || 0), 0);
     const maxTotal = nodes.reduce((s, n) => s + n.maxLv, 0);
-    $('astrolabe-shards').textContent = `✨ 星辰碎片 ${shards}`;
+    $('astrolabe-shards').textContent = `星辰碎片 ${shards}`;
     $('astrolabe-summary').textContent = `已点亮星核等级：${totalLv} / ${maxTotal}（星盘加成永久跨局生效，战败亦得碎片，支持免费洗点返还！）`;
 
     // 绘制连线星图 Canvas
@@ -108,24 +108,24 @@ window.Hakimi.createUIModals = function (appCtx) {
     const emberHtml = coreMaxed
       ? `
         <div class="ast-ember-box">
-          <div class="ast-ember-head"><span>✨ 终局无限节点 · 星穹余烬</span><span>当前 Lv.${emberLv}（攻/血 +${emberLv * 2}%）</span></div>
+          <div class="ast-ember-head"><span>◆ 终局无限节点 · 星穹余烬</span><span>当前 Lv.${emberLv}（攻/血 +${emberLv * 2}%）</span></div>
           <div class="ast-ember-desc">8 大星核已圆满！消耗多余碎片无限淬炼星穹余烬（每次 +2% 全攻与 +2% 最大生命，支持免费洗点全额返还）。</div>
           <button id="btn-ast-ember" class="btn btn-sm ${canBuyEmber ? 'btn-gold' : 'btn-muted'}" ${canBuyEmber ? '' : 'disabled'}>
-            ${canBuyEmber ? `🔥 淬炼星穹余烬 Lv.${emberLv + 1}（消耗 ${emberCost} 碎片）` : `✨ 需 ${emberCost} 碎片（当前 ${shards}）`}
+            ${canBuyEmber ? `淬炼星穹余烬 Lv.${emberLv + 1}（消耗 ${emberCost} 碎片）` : `需 ${emberCost} 碎片（当前 ${shards}）`}
           </button>
         </div>
       `
-      : `<div class="ast-ember-box"><div class="ast-ember-head"><span>🔒 终局无限节点 · 星穹余烬</span><span>${totalLv} / ${maxTotal}</span></div><div class="ast-ember-desc">点满全部 8 颗星核（40/40）后解锁无限叠层淬炼，多余星辰碎片永不浪费！</div></div>`;
+      : `<div class="ast-ember-box"><div class="ast-ember-head"><span>◇ 终局无限节点 · 星穹余烬</span><span>${totalLv} / ${maxTotal}</span></div><div class="ast-ember-desc">点满全部 8 颗星核（40/40）后解锁无限叠层淬炼，多余星辰碎片永不浪费！</div></div>`;
 
     $('astrolabe-inspector').innerHTML = `
       <div class="ast-ins-title">${cur.icon} ${cur.name}</div>
-      <div class="ast-ins-lv">当前等级：Lv.${curLv} / ${cur.maxLv} ${isMax ? '🌟 圆满' : ''}</div>
+      <div class="ast-ins-lv">当前等级：Lv.${curLv} / ${cur.maxLv} ${isMax ? '· 圆满' : ''}</div>
       <div class="ast-ins-desc">${cur.desc}</div>
       <button id="btn-ast-upgrade" class="btn ${canBuy ? 'btn-gold' : 'btn-muted'}" ${canBuy ? '' : 'disabled'}>
-        ${isMax ? '🌟 星位已满级' : canBuy ? `✨ 点亮至 Lv.${curLv + 1}（消耗 ${cost} 星辰碎片）` : `✨ 星辰碎片不足（需 ${cost}，当前 ${shards}）`}
+        ${isMax ? '◆ 星位已满级' : canBuy ? `点亮至 Lv.${curLv + 1}（消耗 ${cost} 星辰碎片）` : `星辰碎片不足（需 ${cost}，当前 ${shards}）`}
       </button>
       ${emberHtml}
-      <div class="ast-bonus-list"><b>当前已激活星盘总览：</b><br>${activeSummary}${emberLv > 0 ? ` ｜ ✨ <b>星穹余烬</b> Lv.${emberLv}` : ''}</div>
+      <div class="ast-bonus-list"><b>当前已激活星盘总览：</b><br>${activeSummary}${emberLv > 0 ? ` ｜ ◆ <b>星穹余烬</b> Lv.${emberLv}` : ''}</div>
     `;
 
     const upBtn = $('btn-ast-upgrade');
@@ -197,15 +197,15 @@ window.Hakimi.createUIModals = function (appCtx) {
     const sumEl = $('savecode-summary');
     if (expEl) expEl.value = code;
     if (impEl) impEl.value = '';
-    if (copyMsg) { copyMsg.textContent = '✅ 已同步保存当前战斗进度！'; copyMsg.classList.remove('is-err'); }
+    if (copyMsg) { copyMsg.textContent = '◆ 已同步保存当前战斗进度'; copyMsg.classList.remove('is-err'); }
     if (impMsg) { impMsg.textContent = ''; impMsg.classList.remove('is-err'); }
     const activeRun = appCtx.getRunState() || loadRun();
     if (sumEl) {
       if (activeRun && CLASSES[activeRun.classId]) {
         const stInfo = stageIndexToCoords(activeRun.currentStage || 0);
-        sumEl.textContent = `已封存：${CLASSES[activeRun.classId].name} Lv.${activeRun.level || 1}（第 ${stInfo.chapterIdx + 1}-${stInfo.groupIdx * 4 + stInfo.stageIdx + 1} 关入口，导入后从本关满血重战）｜ 通关 ${appCtx.getCodex().wins || 0} 次 ｜ ✨碎片 ${appCtx.getCodex().starShards || 0}`;
+        sumEl.textContent = `已封存：${CLASSES[activeRun.classId].name} Lv.${activeRun.level || 1}（第 ${stInfo.chapterIdx + 1}-${stInfo.groupIdx * 4 + stInfo.stageIdx + 1} 关入口，导入后从本关满血重战）｜ 通关 ${appCtx.getCodex().wins || 0} 次 ｜ 星辰碎片 ${appCtx.getCodex().starShards || 0}`;
       } else {
-        sumEl.textContent = `已封存局外进度：通关 ${appCtx.getCodex().wins || 0} 次 ｜ ✨星辰碎片 ${appCtx.getCodex().starShards || 0} ｜ 神器 ${appCtx.getCodex().artifactsFound.length} 件`;
+        sumEl.textContent = `已封存局外进度：通关 ${appCtx.getCodex().wins || 0} 次 ｜ 星辰碎片 ${appCtx.getCodex().starShards || 0} ｜ 神器 ${appCtx.getCodex().artifactsFound.length} 件`;
       }
     }
     $('modal-savecode').classList.remove('hidden');
@@ -399,8 +399,8 @@ window.Hakimi.createUIModals = function (appCtx) {
     if (appCtx.getRunState().accessories.length === 0) {
       accGrid.innerHTML = `
         <div class="muted-txt" style="grid-column:1/-1;text-align:center;padding:22px 10px;line-height:1.7">
-          击败敌人概率爆出独立饰品（佩戴无上限 ∞）<br>也可在 <b>⚒️ 暗黑神炉</b> 直接用金币锻造饰品！<br>
-          <button id="btn-acc-go-forge" class="btn btn-outline btn-sm" style="margin-top:10px">⚒️ 去神炉打造饰品</button>
+          击败敌人概率爆出独立饰品（佩戴无上限 ∞）<br>也可在 <b>暗黑神炉</b> 直接用金币锻造饰品！<br>
+          <button id="btn-acc-go-forge" class="btn btn-outline btn-sm" style="margin-top:10px">前往神炉打造饰品</button>
         </div>`;
       const goForge = $('btn-acc-go-forge');
       if (goForge) {
@@ -497,7 +497,7 @@ window.Hakimi.createUIModals = function (appCtx) {
     const tierNames = ['', '', '二阶转职', '三阶专属进阶', '四阶传奇圣化', '五阶神话冠位'];
     const targetTier = depth + 2;
 
-    $('ascend-subtitle').textContent = `当前血统：${appCtx.getRunState().evolutionNames.join(' ➔ ')} ｜ 请选择专属「${tierNames[targetTier]}」路线（每条分支后续完全独立）：`;
+    $('ascend-subtitle').textContent = `当前血统：${appCtx.getRunState().evolutionNames.join(' › ')} ｜ 请选择专属「${tierNames[targetTier]}」路线（每条分支后续完全独立）：`;
     const grid = $('ascend-grid');
     grid.innerHTML = '';
 
@@ -514,8 +514,8 @@ window.Hakimi.createUIModals = function (appCtx) {
         <div class="ascend-bonuses">${formatStatBrief(evo.bonuses)}</div>
         ${
           evo.skillUpgrade
-            ? `<div class="ascend-skill-up"><b>✨ 技能蜕变 → ${evo.skillUpgrade.name}</b><br>${evo.skillUpgrade.desc}</div>`
-            : `<div class="ascend-skill-up"><b>🌟 血统神威觉醒</b><br>${evo.desc}</div>`
+            ? `<div class="ascend-skill-up"><b>◆ 技能蜕变 · ${evo.skillUpgrade.name}</b><br>${evo.skillUpgrade.desc}</div>`
+            : `<div class="ascend-skill-up"><b>◆ 血统神威觉醒</b><br>${evo.desc}</div>`
         }
         <button class="btn btn-gold ascend-pick">升阶为 ${evo.name}</button>
       `;
@@ -557,9 +557,9 @@ window.Hakimi.createUIModals = function (appCtx) {
   }
 
   function renderShopContent() {
-    $('shop-gold').textContent = `💰 ${appCtx.getRunState().gold}`;
+    $('shop-gold').textContent = `金币 ${appCtx.getRunState().gold}`;
     const dustEl = $('shop-dust');
-    if (dustEl) dustEl.textContent = `✨ 粉尘 ${appCtx.getRunState().dust || 0}`;
+    if (dustEl) dustEl.textContent = `星尘 ${appCtx.getRunState().dust || 0}`;
 
     $('tab-shop-forge').className = 'btn btn-sm ' + (shopTab === 'forge' ? 'btn-gold' : 'btn-outline');
     $('tab-shop-enhance').className = 'btn btn-sm ' + (shopTab === 'enhance' ? 'btn-gold' : 'btn-outline');
@@ -600,19 +600,19 @@ window.Hakimi.createUIModals = function (appCtx) {
         <div class="forge-emblem">⚒️</div>
         <div class="forge-title">铁匠锻造</div>
         <div class="forge-sub">按第 ${chapterIdx + 1} 章阶梯爆率锻造套装/独立名器（本章已锻 ${nCnt} 次，逐次微涨）</div>
-        <button id="btn-forge-normal" class="btn ${appCtx.getRunState().gold >= gearCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${appCtx.getRunState().gold >= gearCost ? '' : 'disabled'}>💰 ${gearCost}</button>
+        <button id="btn-forge-normal" class="btn ${appCtx.getRunState().gold >= gearCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${appCtx.getRunState().gold >= gearCost ? '' : 'disabled'}>金币 ${gearCost}</button>
       </div>
       <div class="forge-altar-card" style="border-color:#ffd166">
         <div class="forge-emblem">🔥</div>
         <div class="forge-title">秘银高炉</div>
         <div class="forge-sub">BOSS 级高阶爆率！随本章锻造次数递涨（已锻 ${bCnt} 次）</div>
-        <button id="btn-forge-boss" class="btn ${appCtx.getRunState().gold >= bossGearCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${appCtx.getRunState().gold >= bossGearCost ? '' : 'disabled'}>💰 ${bossGearCost}</button>
+        <button id="btn-forge-boss" class="btn ${appCtx.getRunState().gold >= bossGearCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${appCtx.getRunState().gold >= bossGearCost ? '' : 'disabled'}>金币 ${bossGearCost}</button>
       </div>
       <div class="forge-altar-card" style="border-color:#72efdd">
         <div class="forge-emblem">💍</div>
         <div class="forge-title">珠宝工坊</div>
         <div class="forge-sub">锻造本职业契合饰品永久叠加！本章限购 <b>${accChCnt}/${ACC_CH_LIMIT}</b>（随累计购买递涨）</div>
-        <button id="btn-forge-acc" class="btn ${!accSoldOut && appCtx.getRunState().gold >= accCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${!accSoldOut && appCtx.getRunState().gold >= accCost ? '' : 'disabled'}>${accSoldOut ? '🔒 本章已售罄' : `💰 ${accCost}`}</button>
+        <button id="btn-forge-acc" class="btn ${!accSoldOut && appCtx.getRunState().gold >= accCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${!accSoldOut && appCtx.getRunState().gold >= accCost ? '' : 'disabled'}>${accSoldOut ? '🔒 本章已售罄' : `金币 ${accCost}`}</button>
       </div>
     `;
 
@@ -634,7 +634,7 @@ window.Hakimi.createUIModals = function (appCtx) {
         <div class="flask-orb-lg">${pot.icon}<span class="flask-cnt">${cnt}/${maxCarry}</span></div>
         <div class="shop-item-title">${pot.name}</div>
         <div class="forge-sub">${pot.desc}</div>
-        <button class="btn btn-sm ${afford ? 'btn-gold' : 'btn-muted'} buy-btn" style="width:100%" ${afford ? '' : 'disabled'}>${full ? '已满' : `💰 ${pot.cost}`}</button>
+        <button class="btn btn-sm ${afford ? 'btn-gold' : 'btn-muted'} buy-btn" style="width:100%" ${afford ? '' : 'disabled'}>${full ? '已满' : `金币 ${pot.cost}`}</button>
       `;
       card.querySelector('.buy-btn').addEventListener('click', () => {
         if (!afford) return;
@@ -735,7 +735,7 @@ window.Hakimi.createUIModals = function (appCtx) {
       const nxtSt = isMax ? curSt : Loot.getEffectiveStats(item, curLv + 1);
       const previewLines = Object.keys(curSt)
         .map((k) => {
-          const ico = k === 'hp' ? '❤️' : k === 'atk' ? '⚔️' : k === 'def' ? '🛡️' : k === 'crit' ? '💥' : '💨';
+          const ico = k === 'hp' ? '生命' : k === 'atk' ? '攻击' : k === 'def' ? '防御' : k === 'crit' ? '暴击' : '闪避';
           return isMax ? `${ico}${curSt[k]}` : `${ico}${curSt[k]} → <b>${nxtSt[k]}</b>`;
         })
         .join('<br>');
@@ -746,12 +746,12 @@ window.Hakimi.createUIModals = function (appCtx) {
         <div class="enh-slot-tag" style="color:${r.color}">[${r.name} · ${slotObj.name}]</div>
         ${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-lg', 64)}
         <div class="enh-name" style="color:${r.color}">${item.name}</div>
-        <div class="enh-cur-lv">${isMax ? '🌟 淬炼圆满 +10' : `当前 +${curLv} → +${curLv + 1}`}</div>
+        <div class="enh-cur-lv">${isMax ? '◆ 淬炼圆满 +10' : `当前 +${curLv} → +${curLv + 1}`}</div>
         <div class="enh-preview">${previewLines}</div>
         <div class="enh-foot">
-          ${isMax ? '<div class="enh-cost" style="color:#ffd166">✨ 已达满级</div>' : `<div class="enh-cost"><span class="${lackGold ? 'cost-lack' : ''}">💰${cost.gold}</span> · <span class="${lackDust ? 'cost-lack' : ''}">✨${cost.dust}粉尘</span></div>`}
+          ${isMax ? '<div class="enh-cost" style="color:#ffd166">◆ 已达满级</div>' : `<div class="enh-cost"><span class="${lackGold ? 'cost-lack' : ''}">💰${cost.gold}</span> · <span class="${lackDust ? 'cost-lack' : ''}">✨${cost.dust}粉尘</span></div>`}
           <button class="btn btn-sm ${canPay ? 'btn-gold' : 'btn-muted'} enh-do-btn" style="width:100%" ${canPay ? '' : 'disabled'}>
-            ${isMax ? '🌟 已达巅峰' : canPay ? `⚡ 淬炼至 +${curLv + 1}` : lackGold && lackDust ? '金币与粉尘不足' : lackGold ? '💰 金币不足' : '✨ 粉尘不足'}
+            ${isMax ? '◆ 已达巅峰' : canPay ? `淬炼至 +${curLv + 1}` : lackGold && lackDust ? '金币与粉尘不足' : lackGold ? '金币不足' : '星尘不足'}
           </button>
         </div>
       `;
@@ -765,9 +765,9 @@ window.Hakimi.createUIModals = function (appCtx) {
         if (appCtx.getBattle() && appCtx.getBattle().syncAppearance) appCtx.getBattle().syncAppearance(appCtx.getRunState());
         updateTopBar();
         renderEnhanceTab();
-        $('shop-gold').textContent = `💰 ${appCtx.getRunState().gold}`;
-        $('shop-dust').textContent = `✨ 粉尘 ${appCtx.getRunState().dust || 0}`;
-        const mile = item.enhance === 5 ? ' ✨【解锁 +5 炽金星辉外观！】' : item.enhance === 10 ? ' 🌟【解锁 +10 神话双星环！】' : '';
+        $('shop-gold').textContent = `金币 ${appCtx.getRunState().gold}`;
+        $('shop-dust').textContent = `星尘 ${appCtx.getRunState().dust || 0}`;
+        const mile = item.enhance === 5 ? ' ◆【解锁 +5 炽金星辉外观】' : item.enhance === 10 ? ' ◆【解锁 +10 神话双星环】' : '';
         $('enhance-result-box').innerHTML = `<div class="forge-toast" style="border-color:${r.color};color:${r.color}">${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-sm', 52)}<div>⚡ 淬炼成功！<b>${item.name} +${item.enhance}</b>（${formatStatBrief(Loot.getEffectiveStats(item))}）${mile}</div></div>`;
       });
       grid.appendChild(card);
@@ -783,7 +783,7 @@ window.Hakimi.createUIModals = function (appCtx) {
 
     if (setItems.length === 0) {
       listEl.innerHTML = `<div class="muted-txt" style="padding:20px;text-align:center">行囊中暂无可重铸的【套装装备】。<br>刷怪或锻造出多余套装件后即可在此定向重铸缺失部位！</div>`;
-      wbEl.innerHTML = `<div class="muted-txt" style="margin:auto;text-align:center">♻️ 定向重铸说明：<br>选中行囊里任意一件套装装备，可 100% 保留原系列与品质，重铸成该套装还缺失的部位！</div>`;
+      wbEl.innerHTML = `<div class="muted-txt" style="margin:auto;text-align:center">◆ 定向重铸说明：<br>选中行囊里任意一件套装装备，可 100% 保留原系列与品质，重铸成该套装还缺失的部位！</div>`;
       return;
     }
 
@@ -862,11 +862,11 @@ window.Hakimi.createUIModals = function (appCtx) {
         saveRun();
         updateTopBar();
         renderReforgeTab(chapterIdx);
-        $('shop-gold').textContent = `💰 ${appCtx.getRunState().gold}`;
-        $('shop-dust').textContent = `✨ 粉尘 ${appCtx.getRunState().dust || 0}`;
+        $('shop-gold').textContent = `金币 ${appCtx.getRunState().gold}`;
+        $('shop-dust').textContent = `星尘 ${appCtx.getRunState().dust || 0}`;
         const rb = $('reforge-result-box');
         if (rb) {
-          rb.innerHTML = `<div class="forge-toast" style="border-color:${r.color};color:${r.color}">${ItemIcons.renderImgHtml(fresh, 'item-art-icon item-art-sm', 52)}<div>♻️ 定向重铸成功！获得 <b>[${r.name}] ${fresh.name}</b>（${formatStatBrief(Loot.getEffectiveStats(fresh))}），已放入行囊！</div></div>`;
+          rb.innerHTML = `<div class="forge-toast" style="border-color:${r.color};color:${r.color}">${ItemIcons.renderImgHtml(fresh, 'item-art-icon item-art-sm', 52)}<div>◆ 定向重铸成功：获得 <b>[${r.name}] ${fresh.name}</b>（${formatStatBrief(Loot.getEffectiveStats(fresh))}），已放入行囊！</div></div>`;
         }
       };
       tGrid.appendChild(btn);
@@ -1002,7 +1002,7 @@ window.Hakimi.createUIModals = function (appCtx) {
         node.className = 'campaign-node' + (st.isBoss ? ' is-boss' : '') + (cleared ? ' is-cleared' : '') + (isNow ? ' is-now' : '');
         node.disabled = !unlocked;
         node.innerHTML = `
-          <div class="cn-orb">${st.isBoss ? (st.bossType === 'final' ? '☠️' : '👑') : cleared ? '✓' : unlocked ? '⚔️' : '🔒'}</div>
+          <div class="cn-orb">${st.isBoss ? (st.bossType === 'final' ? '终' : '王') : cleared ? '✓' : unlocked ? '战' : '封'}</div>
           <span class="cn-code">第 ${mapChapterTab + 1}-${gIdx * 4 + sIdx + 1} 关</span>
           <span class="cn-name">${st.name.replace(/【.*?】/, '')}</span>
         `;
@@ -1182,14 +1182,14 @@ window.Hakimi.createUIModals = function (appCtx) {
     const beats = isTrueEnding ? trueObj.beats : (story.FALSE_ENDING_BEATS || story.TRUE_ENDING_BEATS || []);
     const kicker = isTrueEnding ? trueObj.kicker : 'ACT V CLEAR · 表结局反转 · 隐藏第六章解封';
     const headingEl = $('final-modal-heading');
-    if (headingEl) headingEl.textContent = isTrueEnding ? '真 结 局 · 弑 神 破 晓 ！' : '终 焉 王 座 已 破 · 隐 藏 境 开 启 ！';
+    if (headingEl) headingEl.textContent = isTrueEnding ? '真 结 局 · 弑 神 破 晓' : '终 焉 王 座 已 破 · 隐 藏 境 开 启';
 
     const beatsHtml = beats.map((b) => `<p class="ending-beat">${b}</p>`).join('');
     $('final-summary').innerHTML = `
       <div class="ending-kicker">${kicker}</div>
       ${beatsHtml}
       <div class="ending-stats">
-        <div><b>神话血统传记：</b>${appCtx.getRunState().evolutionNames.join(' ➔ ')}</div>
+        <div><b>神话血统传记：</b>${appCtx.getRunState().evolutionNames.join(' › ')}</div>
         <div><b>通关耗时：</b>${m}分${s}秒 ｜ <b>无上限饰品：</b>${appCtx.getRunState().accessories.length} 件 ｜ <b>终战赏金：</b>+${goldEarned} 金</div>
       </div>
     `;

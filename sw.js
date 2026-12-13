@@ -1,12 +1,12 @@
-// 哈基米骑士 v27.5 - 极速缓存与「边玩边下载完整离线包」Service Worker
-const CACHE_NAME = 'hakimi-knight-v27.5';
+// 哈基米骑士 v27.6 - 极速缓存与「边玩边下载完整离线包」Service Worker
+const CACHE_NAME = 'hakimi-knight-v27.6';
 
 const CORE_ASSETS = [
   './',
   'index.html',
   'manifest.json',
-  'dist/style.min.css?v=27.5',
-  'dist/app.min.js?v=27.5',
+  'dist/style.min.css?v=27.6',
+  'dist/app.min.js?v=27.6',
   'assets/bg_title.webp',
   'assets/icon-192.png',
 ];

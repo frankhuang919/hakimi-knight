@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://frankhuang919.github.io/hakimi-knight/assets/bg_title.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" as="image" href="assets/bg_title.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="dist/style.min.css?v=27.5" />
+  <link rel="stylesheet" href="dist/style.min.css?v=27.6" />
 </head>
 <body>
   <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
@@ -28,7 +28,7 @@
     <div class="title-vignette"></div>
 
     <div class="title-corner-dock">
-      <button id="btn-savecode-title" class="title-ghost-icon" title="跨设备存档码导入 / 导出">💾</button>
+      <button id="btn-savecode-title" class="title-ghost-icon" title="跨设备存档码导入 / 导出"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4"/><path d="M8 20v-6h8v6"/></svg></button>
       <button id="btn-bgm-title" class="title-ghost-icon" title="背景音乐">♪</button>
       <button id="btn-mute-title" class="title-ghost-icon" title="总音效">◈</button>
     </div>
@@ -59,7 +59,7 @@
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 27.5<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">· 📦 离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 27.6<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">· 📦 离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -129,9 +129,9 @@
       <div class="hero-frame-info">
         <div class="hero-frame-top">
           <span id="hud-knight-title" class="hero-title-txt">重骑士</span>
-          <span id="hud-gold" class="gold-counter">💰 50</span>
+          <span id="hud-gold" class="gold-counter">金币 50</span>
         </div>
-        <div id="hud-stats" class="hero-stats-line">❤️145 ⚔️26 🛡️9 💥12% 💨4%</div>
+        <div id="hud-stats" class="hero-stats-line">血145 · 攻26 · 防9 · 暴12% · 闪4%</div>
         <div class="hero-xp-row">
           <span id="hud-lv-txt">Lv.1</span>
           <div class="hero-xp-track"><div id="hud-xp-fill" class="hero-xp-fill"></div></div>
@@ -147,9 +147,9 @@
         <div id="hud-chapter" class="crest-chapter">第一章 · 虫族入侵</div>
         <div id="hud-stage" class="crest-stage">第 1/40 关 · 虫卵异动</div>
         <div id="stage-dots" class="stage-dots"></div>
-        <div id="hud-mechanic-pill" class="stage-rule-pill" title="悬停查看本章机制与化学反制">🥚 拍卵引爆酸爆 · 每2回合产卵</div>
-        <div id="hud-mutation-pill" class="stage-mut-pill hidden" title="悬停查看本关随机日蚀异变">🌀 日蚀异变</div>
-        <div id="hud-bounty-pill" class="stage-rule-pill hidden" style="border-color:rgba(114,239,221,0.55);color:#95f2d8;background:rgba(16,42,48,0.65);" title="达成悬赏立即获得额外丰厚奖励！">🎯 本关悬赏</div>
+        <div id="hud-mechanic-pill" class="stage-rule-pill" title="悬停查看本章机制与化学反制">◆ 拍卵引爆酸爆 · 每2回合产卵</div>
+        <div id="hud-mutation-pill" class="stage-mut-pill hidden" title="悬停查看本关随机日蚀异变">◆ 日蚀异变</div>
+        <div id="hud-bounty-pill" class="stage-rule-pill hidden" style="border-color:rgba(212,172,88,0.52);color:#f0d79c;background:rgba(26,20,14,0.78);" title="达成悬赏立即获得额外丰厚奖励！">◆ 本关悬赏</div>
       </div>
 
       <div id="boss-epic-bar" class="boss-epic-bar hidden">
@@ -162,7 +162,7 @@
 
       <div id="abyss-meter" class="abyss-meter hidden">
         <div class="abyss-meta">
-          <span>👁️ 深渊侵蚀</span>
+          <span>◆ 深渊侵蚀</span>
           <span id="abyss-count">0 / 15 层</span>
         </div>
         <div class="abyss-track">
@@ -212,33 +212,33 @@
 
       <!-- 1-1 首回合 5 秒极简新手引导气泡（一生仅弹一次，点任意技能/气泡立刻消失） -->
       <div id="battle-ftue-tip" class="battle-ftue-tip hidden" role="button" title="点击关闭提示">
-        <span>💡 新手秘诀：先按 <b>1 / 2</b> 出招攒战魂；见敌方头顶亮红字大招时按 <b>G 铁壁弹反</b> 可打断破防，满 5 魂按 <b>V 超载</b> 爆发！</span>
+        <span>◆ 新手秘诀：先按 <b>1 / 2</b> 出招攒战魂；见敌方头顶亮红字大招时按 <b>G 铁壁弹反</b> 可打断破防，满 5 魂按 <b>V 超载</b> 爆发</span>
         <em class="ftue-close">知道了 ✕</em>
       </div>
 
       <!-- 5 格骑士战魂槽 + 战魂超载开关（居中悬浮在热键台正上方空隙，零遮挡！） -->
       <div class="soul-gauge-bar" id="soul-gauge-bar">
-        <span class="sg-label">🔥 骑士战魂</span>
+        <span class="sg-label">◆ 骑士战魂</span>
         <div id="soul-pips" class="soul-pips">
           <span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span><span class="soul-pip"></span>
         </div>
-        <button id="btn-overcharge" class="overcharge-btn" disabled title="攒满 5 格战魂可开启超载（伤害×1.28必爆 · +2破韧 · 12%吸血）">🔥 战魂超载 [V]</button>
-        <button id="btn-cycle-target" class="touch-inspect-btn" title="切换集火目标（快捷键 Tab，或直接点击敌方怪物/机关）">🎯 切目标</button>
-        <button id="btn-touch-inspect" class="touch-inspect-btn" title="触控查看模式：开启后点技能/药水仅看说明不误触释放">ⓘ 详情</button>
+        <button id="btn-overcharge" class="overcharge-btn" disabled title="攒满 5 格战魂可开启超载（伤害×1.28必爆 · +2破韧 · 12%吸血）">战魂超载 [V]</button>
+        <button id="btn-cycle-target" class="touch-inspect-btn" title="切换集火目标（快捷键 Tab，或直接点击敌方怪物/机关）">切目标</button>
+        <button id="btn-touch-inspect" class="touch-inspect-btn" title="触控查看模式：开启后点技能/药水仅看说明不误触释放">详情</button>
       </div>
 
       <div class="hotbar-shell" id="hotbar-shell">
         <div id="action-buttons" class="hotbar-skills"></div>
         <button id="btn-guard-stance" class="slot-btn guard-slot" title="骑士架势：减伤60%+精准弹反削2点韧性+全冷却-1+2战魂">
           <span class="slot-key">G</span>
-          <span class="slot-icon">🛡️</span>
+          <span class="slot-icon"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.2 8.2-7 9.5C8.2 20.2 5 17 5 12V6z"/></svg></span>
           <span class="slot-name">铁壁弹反</span>
         </button>
         <div id="gear-skill-bar" class="hotbar-gear-skills hidden"></div>
         <div class="hotbar-divider"></div>
         <div id="potion-buttons" class="hotbar-potions"></div>
       </div>
-      <div class="hotbar-hint">点怪物/按 Tab 切目标 ｜ 满5魂按 V 触发【🔥战魂超载】｜ 1~4 出招 · G 弹反 · Q/W/E/R/T 喝药</div>
+      <div class="hotbar-hint">点怪物/按 Tab 切目标 ｜ 满5魂按 V 触发【战魂超载】｜ 1~4 出招 · G 弹反 · Q/W/E/R/T 喝药</div>
     </div>
 
     <!-- v26.9 3A 电影级章节扉页（顶幅3A原画头图 + 华文中宋碑文 + 主角立绘徽章 + 圣剑刃细金按钮，零廉价Emoji！） -->
@@ -525,14 +525,16 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗：第5章终极通关盛典 ==================== -->
+  <!-- ==================== 弹窗：第5/6章终极通关圣殿 ==================== -->
   <div id="modal-final" class="modal hidden">
-    <div class="modal-card modal-md final-modal">
-      <div class="ascend-crown">◆</div>
+    <div class="modal-card modal-md aaa-panel final-modal">
+      <div class="final-crest"><span>◆</span></div>
       <h2 id="final-modal-heading">传 说 终 局 达 成</h2>
-      <canvas id="final-knight-canvas" width="160" height="160"></canvas>
+      <div class="final-portrait-frame">
+        <canvas id="final-knight-canvas" width="160" height="160"></canvas>
+      </div>
       <div id="final-summary" class="final-summary"></div>
-      <div class="modal-actions">
+      <div class="modal-actions final-actions-bar">
         <button id="btn-final-sanctum" class="btn btn-gold hidden">撕裂日蚀 · 踏入隐藏第六章《原初星庭》</button>
         <button id="btn-final-poster" class="btn btn-outline">保存终局通关海报</button>
         <button id="btn-final-keep" class="btn btn-outline">留在本局刷神器</button>
@@ -641,16 +643,22 @@
     </div>
   </div>
 
-  <!-- v27.1 30 分钟强制护眼大弹窗（大篇幅居中锁屏 + 5 分钟倒计时，归零后方可继续游戏） -->
+  <!-- v27.6 第 28 分钟温和护眼预告条（提前 2 分钟提醒，不锁屏不打断回合） -->
+  <div id="eyecare-prewarn" class="eyecare-prewarn hidden" role="status">
+    <span>◆ <b>护眼预告</b>：2 分钟后将进入 3 分钟强制护眼休整，建议先收尾当前回合。</span>
+    <button id="btn-eyecare-prewarn-ok" class="btn btn-outline btn-sm">知道了</button>
+  </div>
+
+  <!-- v27.6 30 分钟强制护眼大弹窗（大篇幅居中锁屏 + 3 分钟倒计时，归零后方可继续游戏） -->
   <div id="eyecare-modal" class="eyecare-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="eyecare-title">
     <div class="eyecare-card">
       <div class="eyecare-kicker">SANCTUM REST · 强 制 护 眼 休 整</div>
       <h2 id="eyecare-title" class="eyecare-title">已 连 续 征 战 30 分 钟</h2>
       <div class="eyecare-rule"><span>◆</span></div>
-      <p class="eyecare-lead">为了保护您的视力，圣殿已暂时封锁战场。请离开屏幕远眺窗外、放松双眼并活动肩颈，倒计时结束后即可继续征途。</p>
+      <p class="eyecare-lead">为了保护您的视力，圣殿已暂时封锁战场。请离开屏幕远眺窗外、放松双眼并活动肩颈，3 分钟倒计时结束后即可继续征途。</p>
       <div class="eyecare-clock-box">
         <div class="eyecare-clock-label">剩余强制休整时间</div>
-        <div id="eyecare-countdown" class="eyecare-countdown">05:00</div>
+        <div id="eyecare-countdown" class="eyecare-countdown">03:00</div>
         <div class="eyecare-bar-track"><div id="eyecare-bar-fill" class="eyecare-bar-fill"></div></div>
       </div>
       <div class="eyecare-tips">
@@ -658,12 +666,12 @@
         <span>◆ 有意识缓慢眨眼，缓解眼干</span>
         <span>◆ 起身舒展肩颈，补充一杯温水</span>
       </div>
-      <button id="btn-eyecare-ok" class="btn btn-gold eyecare-btn" disabled>护眼休整中 · 剩余 05:00 后可继续</button>
+      <button id="btn-eyecare-ok" class="btn btn-gold eyecare-btn" disabled>护眼休整中 · 剩余 03:00 后可继续</button>
     </div>
   </div>
 
   <!-- v26.4 单文件极速合包（由 build_bundle.py 自动合并全部 15 个 js/*.js，16 请求压至 2 请求，首屏提速 3~5 倍！） -->
-  <script src="dist/app.min.js?v=27.5"></script>
+  <script src="dist/app.min.js?v=27.6"></script>
   <script>
     // v26.10 边玩边缓存完整离线包（Service Worker）：仅公网启用；本地 127.0.0.1/localhost 自动注销旧 SW 并清缓存，确保本地预览永远秒见最新样式！
     (function () {
@@ -682,7 +690,7 @@
           return;
         }
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('sw.js?v=27.5').then(function (reg) {
+          navigator.serviceWorker.register('sw.js?v=27.6').then(function (reg) {
             var triggerTrickle = function () {
               var sw = reg.active || navigator.serviceWorker.controller;
               if (sw) sw.postMessage({ type: 'CACHE_ALL_OFFLINE' });

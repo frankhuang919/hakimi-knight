@@ -558,12 +558,12 @@ window.Hakimi.App = (function () {
     const mechPill = $('hud-mechanic-pill');
     if (mechPill) {
       const shortRules = {
-        swarm: '🥚 每2回合产卵 · 拍碎虫卵引爆【碎卵酸爆】',
-        ghost: '👻 亡灵可复活5次并召鬼兵 · 破防/超载斩杀直接【超度】',
-        abyss: '👁️ 15层触发深渊爆发 · G弹反可净蚀-2层 / ≥8层超载逆转-2层',
-        blood: '😈 魔族沉睡/重伤(G弹反可反弹) · 🩸 毒油破血族吸血',
-        finale: '🌌 终局高穿甲死斗 · 善用 G 弹反与破防超载！',
-        sanctum: '☀️🌑 隐藏第六章：圣光态吃真伤破防翻倍 · 日蚀态 G 弹反破神！',
+        swarm: '◆ 每2回合产卵 · 拍碎虫卵引爆【碎卵酸爆】',
+        ghost: '◆ 亡灵可复活5次并召鬼兵 · 破防/超载斩杀直接【超度】',
+        abyss: '◆ 15层穿透复活必死 · G弹反可净蚀-2层 / ≥8层超载逆转-2层',
+        blood: '◆ 魔族沉睡/重伤(G弹反可反弹) · 毒油破血族吸血',
+        finale: '◆ 终局高穿甲死斗 · 善用 G 弹反与破防超载',
+        sanctum: '◆ 隐藏第六章：圣光态吃无妄真伤/破防翻倍 · 日蚀态 G 弹反破神',
       };
       mechPill.textContent = shortRules[chapter.key] || chapter.subtitle;
       mechPill.onmouseenter = () => showTooltip(`📜 ${chapter.name} · 专属机制与反制`, chapter.subtitle, chapter.mechanicHint);
@@ -579,8 +579,8 @@ window.Hakimi.App = (function () {
         mutPill.classList.remove('hidden');
         mutPill.classList.toggle('is-double', !!stageMut.isDouble);
         mutPill.textContent = stageMut.isDouble
-          ? `🌀 ${stageMut.cycleName}双异变 · ${stageMut.short}`
-          : `🌀 ${stageMut.cycleName}异变 · ${stageMut.short}`;
+          ? `◆ ${stageMut.cycleName}双异变 · ${stageMut.short}`
+          : `◆ ${stageMut.cycleName}异变 · ${stageMut.short}`;
         mutPill.style.borderColor = stageMut.color;
         mutPill.onmouseenter = () =>
           showTooltip(
@@ -724,8 +724,8 @@ window.Hakimi.App = (function () {
     const cls = CLASSES[runState.classId];
     $('hud-knight-title').textContent = runState.currentTitle;
     $('hud-tier-orb').textContent = `${runState.tier}阶`;
-    $('hud-gold').textContent = `💰 ${runState.gold}`;
-    $('hud-stats').textContent = `❤️${comp.maxHp} ⚔️${comp.atk} 🛡️${comp.def} 💥${comp.crit}% 💨${comp.dodge}%`;
+    $('hud-gold').textContent = `金币 ${runState.gold}`;
+    $('hud-stats').textContent = `血${comp.maxHp} · 攻${comp.atk} · 防${comp.def} · 暴${comp.crit}% · 闪${comp.dodge}%`;
     $('speed-txt').textContent = runState.battleSpeed >= 2 ? '2x' : runState.battleSpeed >= 1.5 ? '1.5x' : '1x';
     $('equip-count-badge').textContent = runState.bag.length + runState.accessories.length;
     const lv = runState.level || 1;
@@ -770,10 +770,10 @@ window.Hakimi.App = (function () {
         const failed = (b.id === 'fast' && bState.turn > (b.turnLimit || 4)) || (b.id === 'nopot' && bState.usedPotionInBattle);
         const done = b.completed || (b.id === 'parry' && ((bState.stats.parries || 0) > 0 || (bState.stats.breaks || 0) > 0));
         bountyPill.textContent = done
-          ? `✅ 悬赏达成：${b.label}（${b.rewardText}）`
+          ? `◆ 悬赏达成：${b.label}（${b.rewardText}）`
           : failed
-            ? `❌ 悬赏未达：${b.label}`
-            : `🎯 悬赏：${b.icon} ${b.label} ➔ ${b.rewardText}`;
+            ? `◇ 悬赏未达：${b.label}`
+            : `◆ 悬赏：${b.label} › ${b.rewardText}`;
         bountyPill.style.opacity = failed ? '0.52' : '1';
       } else {
         bountyPill.classList.add('hidden');
@@ -809,7 +809,7 @@ window.Hakimi.App = (function () {
     abBar.classList.toggle('hidden', !hasAbyss);
     if (hasAbyss) {
       const st = bState.erosionStacks;
-      $('abyss-count').textContent = `${st}/15 层` + (st >= 12 ? ' ⚠️15层必死!' : st >= 8 ? ' (封1·2技)' : st >= 4 ? ' (封1技)' : ' (4/8/12封技·15必死)');
+      $('abyss-count').textContent = `${st}/15 层` + (st >= 12 ? ' · 15层必死' : st >= 8 ? ' (封1·2技)' : st >= 4 ? ' (封1技)' : ' (4/8/12封技·15必死)');
       $('abyss-fill').style.width = `${(st / 15) * 100}%`;
     }
 
@@ -836,7 +836,7 @@ window.Hakimi.App = (function () {
       pips.forEach((el, i) => el.classList.toggle('lit', i < soul));
       ocBtn.disabled = !isPlayerTurn || !isFull;
       ocBtn.className = 'overcharge-btn' + (isArmed ? ' armed' : isFull ? ' ready' : '');
-      ocBtn.textContent = isArmed ? '⚡ 超载武装·出招' : isFull ? '🔥 超载 [V]' : `战魂 ${soul}/${maxSoul}`;
+      ocBtn.textContent = isArmed ? '◆ 超载武装 · 出招' : isFull ? '◆ 超载 [V]' : `战魂 ${soul}/${maxSoul}`;
       ocBtn.onclick = () => {
         if (currentBattle) currentBattle.toggleOvercharge();
       };
@@ -915,7 +915,7 @@ window.Hakimi.App = (function () {
       guardBtn.disabled = !isPlayerTurn || gcd > 0;
       guardBtn.innerHTML = `
         <span class="slot-key">G</span>
-        <span class="slot-icon">🛡️</span>
+        <span class="slot-icon"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.2 8.2-7 9.5C8.2 20.2 5 17 5 12V6z"/></svg></span>
         <span class="slot-name">铁壁弹反</span>
         ${gcd > 0 ? `<div class="slot-cd-veil">${gcd}</div>` : ''}
       `;
@@ -1314,7 +1314,7 @@ window.Hakimi.App = (function () {
     const posterBtn = $('btn-result-poster');
     if (posterBtn) {
       posterBtn.classList.remove('hidden');
-      posterBtn.textContent = '📸 保存荣耀战绩海报';
+      posterBtn.textContent = '保存荣耀战绩海报';
       const { chapterIdx: cI, groupIdx: gI, stageIdx: sI } = stageIndexToCoords(stageNum);
       const stName = CHAPTERS[cI].groups[gI].stages[sI].name;
       posterBtn.onclick = async () => {
@@ -1322,7 +1322,7 @@ window.Hakimi.App = (function () {
         posterBtn.textContent = '⏳ 生成海报中…';
         if (window.Hakimi.Poster) {
           await window.Hakimi.Poster.downloadBattlePoster(runState, stName, report, false);
-          posterBtn.textContent = '✅ 海报已保存！';
+          posterBtn.textContent = '◆ 海报已保存';
         }
       };
     }
@@ -1618,22 +1618,33 @@ window.Hakimi.App = (function () {
     window.addEventListener('pointerdown', unlockOnce, { passive: true });
     window.addEventListener('keydown', unlockOnce, { passive: true });
 
-    // v27.1 30 分钟强制护眼休整系统（大篇幅居中锁屏 + 5 分钟倒计时，倒计时归零前屏蔽一切游戏操作，刷新不重置）
+    // v27.6 30 分钟强制护眼休整系统（28 分钟温和预告 + 30 分钟居中锁屏 3 分钟倒计时，刷新不重置）
     const eyeModal = $('eyecare-modal');
     const eyeOk = $('btn-eyecare-ok');
     const eyeCountdown = $('eyecare-countdown');
     const eyeBarFill = $('eyecare-bar-fill');
+    const eyePrewarn = $('eyecare-prewarn');
+    const eyePrewarnOk = $('btn-eyecare-prewarn-ok');
     if (eyeModal && eyeOk && eyeCountdown) {
       const PLAY_LIMIT_MS = 30 * 60 * 1000;
-      const REST_DURATION_MS = 5 * 60 * 1000;
+      const PREWARN_MS = 28 * 60 * 1000;
+      const REST_DURATION_MS = 3 * 60 * 1000;
       const KEY_PLAY = 'hakimi_eyecare_play_ms';
       const KEY_UNLOCK = 'hakimi_eyecare_unlock_at';
 
       let eyeLocked = false;
+      let prewarnShown = false;
       let restTickTimer = null;
       let playMs = 0;
       try { playMs = Math.max(0, Number(localStorage.getItem(KEY_PLAY)) || 0); } catch {}
       let lastTickTs = Date.now();
+
+      if (eyePrewarn && eyePrewarnOk) {
+        eyePrewarnOk.addEventListener('click', () => {
+          Audio.click();
+          eyePrewarn.classList.add('hidden');
+        });
+      }
 
       const fmtClock = (ms) => {
         const totalSec = Math.max(0, Math.ceil(ms / 1000));
@@ -1651,6 +1662,7 @@ window.Hakimi.App = (function () {
 
       const enterEyeCareLock = (unlockAtTs) => {
         eyeLocked = true;
+        if (eyePrewarn) eyePrewarn.classList.add('hidden');
         try { localStorage.setItem(KEY_UNLOCK, String(unlockAtTs)); } catch {}
         eyeModal.classList.remove('hidden');
 
@@ -1686,6 +1698,7 @@ window.Hakimi.App = (function () {
         if (eyeOk.disabled) return;
         Audio.click();
         eyeLocked = false;
+        prewarnShown = false;
         playMs = 0;
         lastTickTs = Date.now();
         try {
@@ -1695,7 +1708,7 @@ window.Hakimi.App = (function () {
         eyeModal.classList.add('hidden');
       });
 
-      // 若页面刷新前正处于 5 分钟强制休整期内，立刻恢复锁屏倒计时
+      // 若页面刷新前正处于 3 分钟强制休整期内，立刻恢复锁屏倒计时
       let savedUnlockAt = 0;
       try { savedUnlockAt = Number(localStorage.getItem(KEY_UNLOCK)) || 0; } catch {}
       if (savedUnlockAt > Date.now()) {
@@ -1704,13 +1717,17 @@ window.Hakimi.App = (function () {
         try { localStorage.removeItem(KEY_UNLOCK); } catch {}
       }
 
-      // 每 5 秒累计活跃游玩时长（仅页面可见且未锁屏时累加），满 30 分钟强制锁屏 5 分钟
+      // 每 5 秒累计活跃游玩时长（仅页面可见且未锁屏时累加），28 分钟预告、30 分钟强制锁屏 3 分钟
       setInterval(() => {
         const now = Date.now();
         if (!eyeLocked && !document.hidden) {
           const delta = Math.min(15000, Math.max(0, now - lastTickTs));
           playMs += delta;
           try { localStorage.setItem(KEY_PLAY, String(playMs)); } catch {}
+          if (playMs >= PREWARN_MS && playMs < PLAY_LIMIT_MS && !prewarnShown && eyePrewarn) {
+            prewarnShown = true;
+            eyePrewarn.classList.remove('hidden');
+          }
           if (playMs >= PLAY_LIMIT_MS) {
             enterEyeCareLock(now + REST_DURATION_MS);
           }
