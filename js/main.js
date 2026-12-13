@@ -777,7 +777,7 @@ window.Hakimi.App = (function () {
       const shortRules = {
         swarm: '🥚 每2回合产卵 · 拍碎虫卵引爆【碎卵酸爆】',
         ghost: '👻 亡灵可复活5次并召鬼兵 · 破防/超载斩杀直接【超度】',
-        abyss: '👁️ 15层侵蚀必死 · ≥8层超载可逆转净化-2层',
+        abyss: '👁️ 15层触发深渊爆发 · G弹反可净蚀-2层 / ≥8层超载逆转-2层',
         blood: '😈 魔族沉睡/重伤(G弹反可反弹) · 🩸 毒油破血族吸血',
         finale: '🌌 终局高穿甲死斗 · 善用 G 弹反与破防超载！',
         sanctum: '☀️🌑 隐藏第六章：圣光态吃真伤破防翻倍 · 日蚀态 G 弹反破神！',
@@ -848,17 +848,59 @@ window.Hakimi.App = (function () {
       }
     }
 
-    // 电影级过场字幕触发：新章节第 1 关播章节黑幕，BOSS 关播 BOSS 战前灵魂独白！
+    // 电影级过场字幕触发：新章节第 1 关弹出「章节开篇叙事帷幕」（自主翻页，赋予剧情目的），BOSS 关播 BOSS 战前灵魂独白！
     if (stage.isBoss) {
       const bossId = stage.enemies[0];
       const drama = window.Hakimi.Story && window.Hakimi.Story.BOSS_DRAMA[bossId];
       const bossQuote = (drama && drama.intro) || (BOSS_QUOTES && BOSS_QUOTES[bossId]) || '“跪伏于我的威压之下吧！”';
       const bossPort = window.Hakimi.BOSS_PORTRAITS && window.Hakimi.BOSS_PORTRAITS[bossId];
       playCinematicBanner(stage.bossType === 'final' ? 'FINAL ACT · 终焉王座真相' : (drama && drama.role) || 'BOSS ENCOUNTER · 强敌现身', stage.name.replace(/【.*?】/, ''), bossQuote, true, chapter.key, bossPort);
-    } else if (groupIdx === 0 && stageIdx === 0 && CHAPTER_LORE && CHAPTER_LORE[chapter.key]) {
-      const lore = CHAPTER_LORE[chapter.key];
-      playCinematicBanner(lore.roman, lore.title, lore.quote, false, chapter.key);
+    } else if (groupIdx === 0 && stageIdx === 0) {
+      runState.seenChapterIntros = runState.seenChapterIntros || [];
+      const chIntro = window.Hakimi.Story && window.Hakimi.Story.CHAPTER_OPENINGS && window.Hakimi.Story.CHAPTER_OPENINGS[chapter.key];
+      if (chIntro && !runState.seenChapterIntros.includes(chapter.key)) {
+        runState.seenChapterIntros.push(chapter.key);
+        saveRun();
+        openChapterIntroModal(chIntro, chapter.key);
+      } else if (CHAPTER_LORE && CHAPTER_LORE[chapter.key]) {
+        const lore = CHAPTER_LORE[chapter.key];
+        playCinematicBanner(lore.roman, lore.title, lore.quote, false, chapter.key);
+      }
     }
+  }
+
+  function openChapterIntroModal(chIntro, chapterKey) {
+    const modal = $('modal-chapter-intro');
+    if (!modal) return;
+    $('ch-intro-kicker').textContent = chIntro.kicker || '';
+    $('ch-intro-title').textContent = chIntro.title || '';
+    $('ch-intro-goal').textContent = chIntro.goal || '';
+    $('ch-intro-body').innerHTML = (chIntro.paragraphs || []).map((p) => `<p style="margin:0;">${p}</p>`).join('');
+    $('ch-intro-whisper').textContent = chIntro.whisper || '';
+    const banter = window.Hakimi.Story && window.Hakimi.Story.pickClassBanter
+      ? window.Hakimi.Story.pickClassBanter(runState.classId, chapterKey, 'open')
+      : '';
+    const clsName = (CLASSES[runState.classId] && CLASSES[runState.classId].name) || '骑士';
+    const bEl = $('ch-intro-banter');
+    if (bEl) {
+      bEl.textContent = banter ? `💬 【${clsName}】${banter}` : '';
+      bEl.style.display = banter ? 'block' : 'none';
+    }
+    modal.classList.remove('hidden');
+    if (Audio && Audio.cinemaTransition) Audio.cinemaTransition(0);
+    const closeIntro = () => {
+      Audio.click();
+      modal.classList.add('hidden');
+      window.removeEventListener('keydown', onKey);
+    };
+    const onKey = (ev) => {
+      if (ev.code === 'Space' || ev.key === 'Enter' || ev.key === 'Escape') {
+        ev.preventDefault();
+        closeIntro();
+      }
+    };
+    $('btn-ch-intro-enter').onclick = closeIntro;
+    window.addEventListener('keydown', onKey);
   }
 
   function updateProgressDots(chapterIdx, groupIdx, stageIdx) {
@@ -3062,7 +3104,7 @@ window.Hakimi.App = (function () {
 
   function closeAllModals() {
     hideTooltip();
-    ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final', 'modal-event', 'modal-astrolabe', 'modal-savecode'].forEach((id) => {
+    ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final', 'modal-event', 'modal-astrolabe', 'modal-savecode', 'modal-chapter-intro'].forEach((id) => {
       const el = $(id);
       if (el) el.classList.add('hidden');
     });
