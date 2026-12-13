@@ -1782,11 +1782,53 @@ html, body {
 .ic-dot.done { background: #a87b22; }
 .ic-dot.on { width: 32px; background: var(--gold); box-shadow: 0 0 10px rgba(255, 209, 102, 0.8); }
 
+/* v26.6 电影级银幕居中字卡（ACT I/II/V 正中悬浮，ACT III/IV 黄金中下线自动避开人物脸部！） */
+.intro-story-stage {
+  position: relative; z-index: 10; flex: 1 1 auto;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 20px 28px; text-align: center; pointer-events: none;
+  transition: justify-content 0.25s ease;
+}
+.intro-story-stage.is-center {
+  justify-content: center;
+}
+.intro-story-stage.is-lower {
+  justify-content: flex-end;
+  padding-bottom: 18px;
+}
+.intro-story-stage.is-center .intro-scene-title,
+.intro-story-stage.is-center .intro-lines,
+.intro-story-stage.is-center .intro-quote,
+.intro-story-stage.is-lower .intro-scene-title,
+.intro-story-stage.is-lower .intro-lines,
+.intro-story-stage.is-lower .intro-quote {
+  max-width: min(760px, 90vw);
+}
+.intro-story-stage.is-center::before {
+  content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(860px, 94vw); height: 260px; z-index: -1; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(4, 2, 10, 0.72) 0%, rgba(4, 2, 10, 0.42) 56%, rgba(4, 2, 10, 0) 100%);
+}
+.intro-story-stage.is-lower::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 220px; z-index: -1;
+  background: linear-gradient(0deg, rgba(4, 2, 10, 0.88) 0%, rgba(4, 2, 10, 0.56) 62%, rgba(4, 2, 10, 0) 100%);
+}
+.intro-story-stage.is-finale-card .intro-scene-title {
+  font-size: clamp(32px, 5.2vw, 58px); letter-spacing: 12px; margin-bottom: 14px;
+}
+.intro-story-stage.is-finale-card .intro-line {
+  font-size: clamp(15px, 1.9vw, 19px); color: #fff3d0; letter-spacing: 3px;
+}
+.intro-story-stage.is-finale-card .intro-quote {
+  font-style: normal; letter-spacing: 5px; font-size: 11px; color: rgba(230, 205, 140, 0.78);
+  background: transparent; margin-top: 6px;
+}
+
 .intro-letterbox-bottom {
   position: relative; z-index: 10;
-  padding: 18px 28px 18px; text-align: center;
-  background: linear-gradient(0deg, rgba(3, 1, 7, 0.98) 72%, rgba(3, 1, 7, 0.72) 90%, rgba(3, 1, 7, 0));
-  border-top: 1px solid rgba(212, 160, 23, 0.16);
+  padding: 10px 24px 14px; text-align: center;
+  background: linear-gradient(0deg, rgba(3, 1, 7, 0.96) 72%, rgba(3, 1, 7, 0));
+  border-top: 1px solid rgba(212, 160, 23, 0.14);
 }
 .intro-scene-title {
   font-size: clamp(20px, 2.8vw, 30px); font-weight: 900; letter-spacing: 6px; margin-bottom: 10px;

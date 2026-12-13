@@ -13,58 +13,59 @@ window.Hakimi.IntroCinema = (function () {
 
   const SCENES = [
     {
+      dur: 7.4,
+      layout: 'center',
+      kicker: 'ACT I · 日蚀与沦陷 · 三百年前',
+      title: '永 恒 日 蚀 与 四 境 沦 陷',
+      lines: [
+        '三百年前，陨星「原初星核」坠落帝国大圣堂，白昼凝固为永恒日蚀。',
+        '虫巢、亡魂、深渊、血月四股灾厄涌出，接连攻占了通往圣堂的四座外围古桥。',
+      ],
+      quote: '',
+    },
+    {
       dur: 7.8,
-      kicker: 'ACT I · 十核圣约 · 三百年前',
-      title: '日 蚀 圣 殿 与 十 具 铁 球',
+      layout: 'center',
+      kicker: 'ACT II · 十脉圣甲 · 远征败退',
+      title: '十 脉 星 核 圣 甲 与 封 印',
       lines: [
-        '三百年前，一颗名为「原初星核」的陨星坠落帝国大圣堂，将白昼永远钉死在日蚀那一刻。',
-        '帝国圣座将星核剖为十份，封入十具无血肉、凭双星浮手御兵的球体圣甲——史称「哈基米骑士」。',
-        '旧日六锋奉命踏入永夜深处、一去不返；另外四支被列为禁忌的血脉，则被四道密印永远锁入圣殿暗影。',
+        '为夺回被占领的四境，人类以陨星碎片铸出十脉无血肉的铁甲——「哈基米骑士」。',
+        '首批六支主力团踏桥远征、尽数战死；圣堂高层恐慌避世，借日蚀之力将剩余四脉禁忌圣甲锁入封印。',
       ],
-      quote: '“若血肉终将在长夜中腐朽，便把灵魂铸成永不生锈的星铁。”',
+      quote: '',
     },
     {
-      dur: 8.2,
-      kicker: 'ACT II · 四境灾厄 · 步步杀机',
-      title: '吞 没 人 间 的 漫 长 永 夜',
+      dur: 7.8,
+      layout: 'lower',
+      kicker: 'ACT III · 王座孤王 · 日蚀之源',
+      title: '第 五 桥 尽 头 的 暗 影 皇',
       lines: [
-        '通往终焉王座的五座古桥，早已被四股令人窒息的恐怖灾厄彻底淹没——',
-        '腐巢虫海层层产卵；先辈亡魂困于冷雨古墓，五死复生并唤出幽冥鬼兵；',
-        '深渊裂隙侵蚀神智、步步锁技；血月魔殿降下沉睡与重伤，以血族眷族替死吸血。',
+        '穿过四境，第五座黑曜石神桥尽头，盘踞着令日蚀永不散去的「哈基米暗影皇」。',
+        '无人知晓他黑盔眼缝中为何燃着与骑士同源的金火，只知不斩碎王座，永夜便永无尽头。',
       ],
-      quote: '“凡踏上古桥者，唯有斩破灾厄，或成为下一段永夜的一部分。”',
-    },
-    {
-      dur: 8.0,
-      kicker: 'ACT III · 黑冠传说 · 终焉王座',
-      title: '王 座 之 上 的 暗 影 皇',
-      lines: [
-        '大教堂废墟尽头的黑曜石王座上，盘踞着令整个帝国颤栗三百年的灾厄之主——「哈基米暗影皇」。',
-        '没人知道他来自何方，只知他被紫黑锁链钉死在日蚀正下方，眼缝中却燃着与骑士同源的炽金星火。',
-        '今夜绯红日蚀再度吞噬玫瑰花窗，沉睡三百年的黑冠终于抬首，向人间发出低沉的呼唤。',
-      ],
-      quote: '“三百年了……你们终于又派了一具新的铁壳，走上这座断桥了吗？”',
+      quote: '—— 暗影皇低语：“三百年了……又一具铁壳，敢走上这五座断桥吗？”',
     },
     {
       dur: 7.6,
-      kicker: 'ACT IV · 孤光降临 · 六锋苏醒',
-      title: '旧 日 六 锋 与 禁 忌 密 印',
+      layout: 'lower',
+      kicker: 'ACT IV · 星火重燃 · 备甲苏醒',
+      title: '六 脉 备 甲 与 禁 忌 密 印',
       lines: [
-        '今夜，一道不知源自何处的炽金孤光穿透破碎的玫瑰花窗，落在了沉寂三百年的圣殿祭坛上。',
-        '重骑、魔骑、指挥官、盾卫、长矛、圣骑——旧日六锋率先重燃星火，再度披甲起身。',
-        '而圣堂最深处被封存的四支禁忌血脉，唯有当你踏破四境、亲手斩碎终焉王座时，方能重见天日！',
+        '今夜日蚀暴走，先辈遗落的最后一缕星火，隔空点亮了祭坛中尘封的六具备用圣甲。',
+        '踏破四境、斩碎终焉王座，不仅能终结永夜，更能震碎日蚀封印，唤醒四支禁忌血脉！',
       ],
-      quote: '“去吧，无名的哈基米骑士……斩开五座古桥，亲眼看看王座尽头的真相。”',
+      quote: '',
     },
     {
-      dur: 6.8,
+      dur: 5.8,
+      layout: 'center',
+      isFinaleCard: true,
       kicker: 'ACT V · 破晓远征 · 踏入圣殿',
-      title: '哈 基 米 骑 士',
+      title: '哈  基  米  骑  士',
       lines: [
-        '暗黑神炉的余烬在风雪中重新燃起，流亡的盲眼铸剑师敲响了古老的铁砧。',
-        '圣殿祭坛的青铜巨门正缓缓向你敞开，五座古石桥外的吼声已震动长夜。',
+        '去祭坛择定你的星核，踏上第一座古桥。',
       ],
-      quote: '“别问你生前叫什么，铁壳子。前头躺着你的先辈，也坐着那位等你挥剑的王——去祭坛选定你的星核吧。”',
+      quote: 'DARK MEDIEVAL TURN-BASED EXPEDITION',
     },
   ];
 
@@ -249,7 +250,7 @@ window.Hakimi.IntroCinema = (function () {
   function renderScene2(ctx, w, h, lt, dur) {
     const keys = ['swarm', 'ghost', 'abyss', 'blood'];
     const tints = ['158,240,26', '114,239,221', '199,125,255', '255,77,109'];
-    const labels = ['腐巢前线 · 虫卵潮汐', '迷雾坟场 · 三死亡魂', '裂隙回廊 · 十五息深渊', '血月魔殿 · 猩红魔宴'];
+    const labels = ['腐巢前线 · 虫卵潮汐', '迷雾坟场 · 五死亡魂', '裂隙回廊 · 侵蚀深渊', '血月魔殿 · 猩红魔宴'];
     const seg = dur / keys.length;
     const raw = lt / seg;
     const idx = Math.min(keys.length - 1, Math.floor(raw));
@@ -404,33 +405,11 @@ window.Hakimi.IntroCinema = (function () {
     drawDriftingEmbers(ctx, w, h, lt, '255,225,130', 36, -1);
   }
 
-  // ---- ACT V：盲匠低语与片名落版 → 无缝过渡进入选人祭坛 ----
+  // ---- ACT V：圣殿祭坛缓推（片名由正中电影字卡呈现，彻底消除上下重影！） ----
   function renderScene5(ctx, w, h, lt, dur) {
     const p = clamp(lt / dur, 0, 1);
-    drawCoverKenBurns(ctx, imgs.altar, w, h, 1.08 + p * 0.08, 0, -p * 14, 0.9);
-    drawDriftingEmbers(ctx, w, h, lt, '255,210,115', 42, -1);
-
-    // 银幕中央鎏金片名缓浮落版
-    const titleAlpha = easeInOutSine(clamp((lt - 0.4) / 1.4, 0, 1));
-    ctx.save();
-    ctx.globalAlpha = titleAlpha;
-    const cx = w * 0.5;
-    const cy = h * 0.39;
-    ctx.textAlign = 'center';
-    ctx.font = `900 ${Math.round(clamp(w * 0.056, 30, 62))}px "Microsoft YaHei", serif`;
-    const g = ctx.createLinearGradient(cx, cy - 34, cx, cy + 20);
-    g.addColorStop(0, '#fffdf0');
-    g.addColorStop(0.5, '#ffd166');
-    g.addColorStop(1, '#9a640d');
-    ctx.fillStyle = g;
-    ctx.shadowColor = 'rgba(0,0,0,0.95)';
-    ctx.shadowBlur = 24;
-    ctx.fillText('哈  基  米  骑  士', cx, cy);
-
-    ctx.font = `700 ${Math.round(clamp(w * 0.013, 10, 13))}px "Segoe UI", sans-serif`;
-    ctx.fillStyle = 'rgba(230,205,140,0.88)';
-    ctx.fillText('DARK MEDIEVAL TURN-BASED EXPEDITION', cx, cy + 28);
-    ctx.restore();
+    drawCoverKenBurns(ctx, imgs.altar, w, h, 1.06 + p * 0.08, 0, -p * 12, 0.92);
+    drawDriftingEmbers(ctx, w, h, lt, '255,214,120', 46, -1);
   }
 
   function findSceneIndex(t) {
@@ -455,18 +434,30 @@ window.Hakimi.IntroCinema = (function () {
     const qEl = document.getElementById('intro-quote');
     const dotsEl = document.getElementById('intro-scene-dots');
 
+    const stageEl = document.getElementById('intro-story-stage');
+    if (stageEl) {
+      stageEl.classList.toggle('is-center', sc.layout !== 'lower');
+      stageEl.classList.toggle('is-lower', sc.layout === 'lower');
+      stageEl.classList.toggle('is-finale-card', !!sc.isFinaleCard);
+    }
     if (kEl) kEl.textContent = sc.kicker;
     if (tEl) tEl.textContent = sc.title;
     if (lEl) {
       lEl.innerHTML = sc.lines
-        .map((line, li) => `<p class="intro-line" style="animation-delay:${(0.15 + li * 0.42).toFixed(2)}s">${line}</p>`)
+        .map((line, li) => `<p class="intro-line" style="animation-delay:${(0.18 + li * 0.48).toFixed(2)}s">${line}</p>`)
         .join('');
     }
     if (qEl) {
-      qEl.textContent = sc.quote;
-      qEl.style.animation = 'none';
-      void qEl.offsetWidth;
-      qEl.style.animation = '';
+      if (sc.quote) {
+        qEl.style.display = '';
+        qEl.textContent = sc.quote;
+        qEl.style.animation = 'none';
+        void qEl.offsetWidth;
+        qEl.style.animation = '';
+      } else {
+        qEl.style.display = 'none';
+        qEl.textContent = '';
+      }
     }
     if (dotsEl) {
       dotsEl.innerHTML = SCENES.map((_, i) => `<span class="ic-dot ${i === idx ? 'on' : i < idx ? 'done' : ''}"></span>`).join('');
