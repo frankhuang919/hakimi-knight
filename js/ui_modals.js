@@ -883,7 +883,11 @@ window.Hakimi.createUIModals = function (appCtx) {
     appCtx.getRunState().seenEvents.push(ev.id);
     saveRun();
 
-    $('event-icon').textContent = ev.icon;
+    const hlNum = (txt) => String(txt || '').replace(/(\+?\d+(?:\.\d+)?%?(?:\s*回合|\s*层|\s*格|\s*级|\s*瓶)?|【[^】]+】)/g, '<span class="hl-num">$1</span>');
+    const eventSvg = ev.id === 'campfire'
+      ? '<svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 3c2 3 5 5.2 5 9a5 5 0 1 1-10 0c0-2.4 1.3-4.6 3-6.2 0 1.8.9 2.8 2 3.2-.4-2.2 0-4.2 0-6z"/><path d="M6 20h12"/></svg>'
+      : '<svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 3l8 9-8 9-8-9z"/><circle cx="12" cy="12" r="2.2"/></svg>';
+    $('event-icon').innerHTML = `<span>${eventSvg}</span>`;
     $('event-kicker').textContent = ev.kicker;
     $('event-title').textContent = ev.title;
     $('event-story').textContent = ev.story;
@@ -893,20 +897,21 @@ window.Hakimi.createUIModals = function (appCtx) {
     const choicesEl = $('event-choices');
     choicesEl.classList.remove('hidden');
     choicesEl.innerHTML = '';
+    const roman = ['I', 'II', 'III', 'IV'];
 
-    ev.choices.forEach((ch) => {
+    ev.choices.forEach((ch, idx) => {
       const ok = !ch.canPick || ch.canPick(appCtx.getRunState());
       const btn = document.createElement('button');
       btn.className = 'event-choice-btn';
       btn.disabled = !ok;
       btn.innerHTML = `
-        <span class="ec-ico">${ch.icon}</span>
+        <span class="ec-sigil">${roman[idx] || idx + 1}</span>
         <div class="ec-body">
           <div class="ec-top">
             <span class="ec-title">${ch.title}</span>
             <span class="ec-tag">${ch.tag}</span>
           </div>
-          <div class="ec-desc">${ok ? ch.desc : '⚠️ 条件不足（金币或行囊装备不够）'}</div>
+          <div class="ec-desc">${ok ? hlNum(ch.desc) : '条件不足（金币或行囊装备不够）'}</div>
         </div>
       `;
       btn.onclick = () => {

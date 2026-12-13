@@ -8,7 +8,7 @@ import os, re, subprocess, sys
 #   3. Node 语法校验（dist/app.min.js + sw.js）
 #   4. 零浏览器自动化冒烟测试（10 职业面板 + 44 关开战 + 装备掉落 + 存档码 XSS 清洗 + 技能点）
 # ==============================================================================
-VERSION = '27.4'
+VERSION = '27.5'
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, 'dist')

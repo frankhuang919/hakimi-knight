@@ -3706,3 +3706,109 @@ html, body {
   border-color: rgba(236, 196, 110, 0.9);
   box-shadow: 0 0 20px rgba(212, 172, 88, 0.24), inset 0 1px 0 rgba(255, 240, 196, 0.32);
 }
+
+
+/* ============================================================================
+   v27.5 暗黑奇遇 / 远征篝火营地弹窗 3A 暗黑哥特圣典精修
+   ============================================================================ */
+.event-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(200, 164, 92, 0.22);
+}
+.event-orb {
+  width: 44px !important;
+  height: 44px !important;
+  margin: 4px 6px !important;
+  border-radius: 3px !important;
+  transform: rotate(45deg);
+  border: 1.5px solid rgba(220, 180, 96, 0.78) !important;
+  background: radial-gradient(circle, rgba(200, 164, 92, 0.2) 0%, rgba(12, 9, 17, 0.98) 78%) !important;
+  box-shadow: 0 0 18px rgba(206, 168, 92, 0.2), inset 0 0 0 2px rgba(10, 8, 15, 0.88) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0;
+}
+.event-orb > span {
+  transform: rotate(-45deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f0d79c;
+}
+.event-orb .svg-ico {
+  width: 22px;
+  height: 22px;
+}
+.event-modal h2,
+#event-title {
+  font-family: var(--font-display);
+  font-size: 22px !important;
+  letter-spacing: 2.5px;
+  color: #f3e4c2 !important;
+  margin-top: 2px;
+}
+.event-story {
+  border-radius: 2px !important;
+  background: linear-gradient(90deg, rgba(200, 164, 92, 0.08) 0%, rgba(12, 10, 17, 0.72) 100%) !important;
+  border: 1px solid rgba(200, 164, 92, 0.16) !important;
+  border-left: 2.5px solid #c8a45c !important;
+  padding: 13px 16px !important;
+  font-size: 13.5px !important;
+}
+.event-choice-btn {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 13px 16px !important;
+  text-align: left;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease !important;
+}
+.event-choice-btn:hover:not(:disabled) {
+  background: linear-gradient(90deg, rgba(36, 27, 18, 0.94) 0%, rgba(18, 14, 24, 0.98) 100%) !important;
+  transform: translateY(-1px);
+}
+.ec-sigil {
+  width: 30px;
+  height: 30px;
+  border-radius: 2px;
+  border: 1px solid rgba(212, 172, 88, 0.52);
+  background: radial-gradient(circle, rgba(200, 164, 92, 0.16) 0%, rgba(11, 9, 16, 0.96) 100%);
+  color: #f0d79c;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ec-title {
+  font-family: var(--font-display) !important;
+  font-size: 15px !important;
+  letter-spacing: 1px;
+  color: #f2e3c2 !important;
+}
+.ec-tag {
+  border-radius: 2px !important;
+  font-family: var(--font-display) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.6px;
+  color: #efd290 !important;
+  background: rgba(200, 164, 92, 0.12) !important;
+  border: 1px solid rgba(212, 172, 88, 0.42) !important;
+  padding: 2px 9px !important;
+}
+.ec-desc {
+  color: #b4aa98 !important;
+  font-size: 12.5px !important;
+  margin-top: 3px;
+}
+.ec-desc .hl-num {
+  color: #ebc87c;
+  font-weight: 700;
+}
