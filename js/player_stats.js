@@ -1,0 +1,380 @@
+// 哈基米骑士 - 核心数值计算、存档读写、跨设备存档码与技能点规则（纯数据/逻辑层，零 DOM 依赖）
+window.Hakimi = window.Hakimi || {};
+
+window.Hakimi.computePlayerStats = function (runState) {
+  const { CLASSES, EQUIP_SETS, getEvolutionChoices, applySkillMastery } = window.Hakimi;
+  const cls = CLASSES[runState.classId];
+
+  const lv = runState.level || 1;
+  const pb = runState.permBonus || {};
+  const potLv = runState.potentialLv || 0;
+  const potMult = 1 + potLv * 0.04;
+  const stats = {
+    maxHp: Math.round((cls.stats.hp + (lv - 1) * 14 + (pb.hp || 0)) * potMult),
+    atk: Math.round((cls.stats.atk + (lv - 1) * 3 + (pb.atk || 0)) * potMult),
+    def: Math.round((cls.stats.def + (lv - 1) * 1 + (pb.def || 0)) * potMult),
+    crit: cls.stats.crit,
+    dodge: cls.stats.dodge,
+    startShield: 0,
+    skillDmgBonus: 0,
+    gearLifesteal: 0,
+  };
+
+  const skills = cls.skills.map((s) => ({
+    id: s.id, name: s.name, icon: s.icon, cd: s.cd, target: s.target, desc: s.desc,
+    effect: Object.assign({}, s.effect),
+  }));
+
+  const passive = {};
+  const gearActiveSkills = [];
+  const gearPassiveList = [];
+
+  function mergePassive(src) {
+    if (!src) return;
+    Object.entries(src).forEach(([k, v]) => {
+      if (k === 'critBonus') stats.crit += v;
+      else if (typeof v === 'boolean') passive[k] = v;
+      else if (k === 'maxMinions' || k === 'startMinions') passive[k] = Math.max(passive[k] || 0, v);
+      else if (k === 'armorPen' || k === 'abyssResist') passive[k] = Math.min(1, (passive[k] || 0) + v);
+      else passive[k] = (passive[k] || 0) + v;
+    });
+  }
+
+  // 1. 叠加独立分叉进化树血统加成
+  const path = runState.pathIndices || [];
+  for (let depth = 0; depth < path.length; depth++) {
+    const choices = getEvolutionChoices(runState.classId, path.slice(0, depth));
+    const picked = choices[path[depth]];
+    if (!picked) continue;
+    if (picked.bonuses) {
+      stats.maxHp += picked.bonuses.hp || 0;
+      stats.atk += picked.bonuses.atk || 0;
+      stats.def += picked.bonuses.def || 0;
+      stats.crit += picked.bonuses.crit || 0;
+      stats.dodge += picked.bonuses.dodge || 0;
+    }
+    if (picked.skillUpgrade) {
+      const up = picked.skillUpgrade;
+      const tgt = skills[up.index];
+      if (tgt) {
+        tgt.name = up.name;
+        tgt.desc = up.desc;
+        tgt.effect = Object.assign({}, up.effect);
+        tgt.upgraded = true;
+      }
+    }
+    mergePassive(picked.passiveUpgrade);
+  }
+
+  // 1.5 应用技能研习等级（开局即解锁全 3 技能 Lv.1，可升级强化至 Lv.5 圆满质变！）
+  const rawSk = runState.skillLevels || [1, 1, 1];
+  const skLevels = [Math.max(1, rawSk[0] || 1), Math.max(1, rawSk[1] || 1), Math.max(1, rawSk[2] || 1)];
+  const masteredSkills = skills.map((sk, idx) => applySkillMastery(sk, skLevels[idx], runState.classId, idx));
+
+  // 2. 叠加 5 大基础装备槽属性 + 黄金及以上/神器附带技能 + 统计同系列同品质套装件数
+  const equipped = runState.equipped || {};
+  const setCounts = {};
+  let wildcardCount = 0;
+
+  Object.values(equipped).forEach((item) => {
+    if (!item) return;
+    const effSt = window.Hakimi.Loot ? window.Hakimi.Loot.getEffectiveStats(item) : item.stats;
+    if (effSt) {
+      stats.maxHp += effSt.hp || 0;
+      stats.atk += effSt.atk || 0;
+      stats.def += effSt.def || 0;
+      stats.crit += effSt.crit || 0;
+      stats.dodge += effSt.dodge || 0;
+    }
+    if (item.setId === '__wildcard__') {
+      wildcardCount++;
+    } else if (item.setId) {
+      setCounts[item.setId] = (setCounts[item.setId] || 0) + 1;
+    }
+    (item.skills || []).forEach((sk) => {
+      if (sk.type === 'active') {
+        gearActiveSkills.push(Object.assign({}, sk, { fromName: item.name, isArtifact: !!item.isArtifact }));
+      } else if (sk.type === 'passive') {
+        gearPassiveList.push({ name: sk.name, desc: sk.desc, isArtifact: !!item.isArtifact });
+        mergePassive(sk.passive);
+      }
+    });
+  });
+
+  // 3. 结算同系列同品质套装共鸣（2件 / 4件 / 5件！神器万能百搭给当前穿最多件的套装！）
+  const activeSets = [];
+  let activeSetAura = null;
+  let bestSetId = null;
+  let bestCnt = 0;
+  Object.entries(setCounts).forEach(([sid, cnt]) => {
+    if (cnt > bestCnt) {
+      bestCnt = cnt;
+      bestSetId = sid;
+    }
+  });
+  if (bestSetId && wildcardCount > 0) {
+    setCounts[bestSetId] = Math.min(5, setCounts[bestSetId] + wildcardCount);
+  }
+
+  Object.entries(setCounts).forEach(([sid, cnt]) => {
+    const setDef = EQUIP_SETS.find((s) => s.id === sid);
+    if (!setDef || cnt < 2) return;
+    const unlockedTiers = [];
+    [2, 4, 5].forEach((req) => {
+      if (cnt >= req && setDef.bonuses[req]) {
+        const b = setDef.bonuses[req];
+        unlockedTiers.push({ req, desc: b.desc });
+        if (b.stats) {
+          stats.maxHp += b.stats.hp || 0;
+          stats.atk += b.stats.atk || 0;
+          stats.def += b.stats.def || 0;
+          stats.crit += b.stats.crit || 0;
+          stats.dodge += b.stats.dodge || 0;
+          stats.startShield += b.stats.startShield || 0;
+        }
+        mergePassive(b.passive);
+      }
+    });
+    if (cnt >= 5) activeSetAura = setDef.aura;
+    activeSets.push({ setDef, count: cnt, unlockedTiers });
+  });
+
+  // 4. 叠加全部「无上限独立饰品」属性！
+  (runState.accessories || []).forEach((acc) => {
+    if (!acc || !acc.stats) return;
+    stats.maxHp += acc.stats.hp || 0;
+    stats.atk += acc.stats.atk || 0;
+    stats.def += acc.stats.def || 0;
+    stats.crit += acc.stats.crit || 0;
+    stats.dodge += acc.stats.dodge || 0;
+    stats.startShield += acc.stats.startShield || 0;
+    stats.gearLifesteal += acc.stats.lifesteal || 0;
+    stats.skillDmgBonus += acc.stats.skillDmg || 0;
+  });
+
+  // 5. 🌌 叠加「永夜星盘」跨局永久传承星位加成！
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const rawCodex = JSON.parse(localStorage.getItem('hakimi_knight_v2_codex') || '{}');
+      const astLevels = (rawCodex && rawCodex.astrolabe) || {};
+      (window.Hakimi.ASTROLABE_NODES || []).forEach((node) => {
+        const lv = Math.max(0, Math.min(node.maxLv, astLevels[node.id] || 0));
+        if (lv > 0 && node.apply) node.apply(stats, passive, lv);
+      });
+      if (window.Hakimi.applyAstrolabeEmber && (astLevels.ast_ember || 0) > 0) {
+        window.Hakimi.applyAstrolabeEmber(stats, astLevels.ast_ember);
+      }
+    }
+  } catch {}
+
+  return {
+    maxHp: Math.round(stats.maxHp),
+    atk: Math.round(stats.atk),
+    def: Math.round(stats.def),
+    crit: Math.round(stats.crit),
+    dodge: Math.round(stats.dodge),
+    startShield: Math.round(stats.startShield),
+    skillDmgBonus: stats.skillDmgBonus,
+    gearLifesteal: stats.gearLifesteal,
+    skills: masteredSkills,
+    passive,
+    gearActiveSkills,
+    gearPassiveList,
+    activeSets,
+    activeSetAura,
+  };
+};
+
+window.Hakimi.PlayerStats = (function () {
+  const SAVE_KEY = 'hakimi_knight_v2_save';
+  const CODEX_KEY = 'hakimi_knight_v2_codex';
+  const SKILL_UPGRADE_COSTS = [1, 2, 3, 4]; // 升至 Lv.2/3/4/5 分别消耗 1/2/3/4 点 SP
+
+  function loadCodex() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CODEX_KEY)) || { unlockedClasses: [], unlockedEvos: [], artifactsFound: [], wins: 0 };
+      if (!c.astrolabe) c.astrolabe = {};
+      if (c.starShards === undefined) {
+        c.starShards = Math.max(15, (c.maxStageReached || 0) * 5 + (c.wins || 0) * 40);
+      }
+      return c;
+    } catch {
+      return { unlockedClasses: [], unlockedEvos: [], artifactsFound: [], wins: 0, starShards: 15, astrolabe: {} };
+    }
+  }
+
+  function saveCodex(codex) {
+    try { localStorage.setItem(CODEX_KEY, JSON.stringify(codex)); } catch {}
+  }
+
+  function saveRun(runState) {
+    if (!runState) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(runState)); } catch {}
+  }
+
+  function loadRun() {
+    try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; }
+  }
+
+  function clearRun() {
+    try { localStorage.removeItem(SAVE_KEY); } catch {}
+  }
+
+  function stageIndexToCoords(idx) {
+    const c = Math.max(0, Math.min(43, idx));
+    if (c >= 40) return { chapterIdx: 5, groupIdx: 0, stageIdx: c - 40 };
+    return { chapterIdx: Math.floor(c / 8), groupIdx: Math.floor((c % 8) / 4), stageIdx: c % 4 };
+  }
+
+  function formatStatBrief(s) {
+    if (!s) return '';
+    const arr = [];
+    if (s.hp) arr.push(`❤️+${s.hp}`);
+    if (s.atk) arr.push(`⚔️+${s.atk}`);
+    if (s.def) arr.push(`🛡️+${s.def}`);
+    if (s.crit) arr.push(`💥+${s.crit}%`);
+    if (s.dodge) arr.push(`💨+${s.dodge}%`);
+    if (s.startShield) arr.push(`🔰开战盾+${s.startShield}`);
+    if (s.lifesteal) arr.push(`🩸吸血+${Math.round(s.lifesteal * 100)}%`);
+    if (s.skillDmg) arr.push(`✨技伤+${Math.round(s.skillDmg * 100)}%`);
+    return arr.join(' ');
+  }
+
+  function formatStatDeltaHtml(newItem, curEq) {
+    const Loot = window.Hakimi.Loot;
+    if (!newItem || newItem.kind === 'accessory') return '';
+    if (!curEq) {
+      return `<div class="stat-delta-row"><span class="delta-up">✨ 空槽位 · 穿戴即刻生效上述全部属性</span></div>`;
+    }
+    const ns = Loot.getEffectiveStats(newItem);
+    const os = Loot.getEffectiveStats(curEq);
+    const keys = [
+      ['hp', '❤️', ''],
+      ['atk', '⚔️', ''],
+      ['def', '🛡️', ''],
+      ['crit', '💥', '%'],
+      ['dodge', '💨', '%'],
+    ];
+    const parts = [];
+    keys.forEach(([k, ico, suf]) => {
+      const nv = ns[k] || 0;
+      const ov = os[k] || 0;
+      const diff = nv - ov;
+      if (diff > 0) parts.push(`<span class="delta-up">${ico}+${diff}${suf}</span>`);
+      else if (diff < 0) parts.push(`<span class="delta-dn">${ico}${diff}${suf}</span>`);
+    });
+    if (!parts.length) return `<div class="stat-delta-row"><span class="delta-eq">＝ 基础属性与当前装备持平</span></div>`;
+    return `<div class="stat-delta-row"><span style="color:#948aa8;font-size:10.5px;">对比当前：</span>${parts.join(' ')}</div>`;
+  }
+
+  function getSkillUpgradeCost(curLv) {
+    if (curLv < 1 || curLv >= 5) return 0;
+    return SKILL_UPGRADE_COSTS[curLv - 1] || 1;
+  }
+
+  function canSpendAnySkillPoint(rs) {
+    if (!rs) return false;
+    const sp = rs.skillPoints || 0;
+    if (sp <= 0) return false;
+    const lvs = rs.skillLevels || [1, 1, 1];
+    if (lvs.every((lv) => lv >= 5)) return sp >= 1;
+    return lvs.some((lv) => lv >= 1 && lv < 5 && sp >= getSkillUpgradeCost(lv));
+  }
+
+  function calcTotalSpentSp(rs) {
+    let spent = rs.potentialLv || 0;
+    const lvs = rs.skillLevels || [1, 1, 1];
+    lvs.forEach((lv) => {
+      for (let i = 1; i < lv; i++) spent += getSkillUpgradeCost(i);
+    });
+    return spent;
+  }
+
+  // 🛡️ 递归安全清洗外部导入存档（剥离全部 HTML 标签字符 + 防原型链污染 + 数值合法边界，彻底免疫 DOM-XSS！）
+  function sanitizeSaveValue(val, depth) {
+    if ((depth || 0) > 8) return null;
+    if (val === null || val === undefined) return val;
+    const t = typeof val;
+    if (t === 'string') {
+      return val.replace(/[<>'"`]/g, '').slice(0, 120);
+    }
+    if (t === 'number') {
+      return Number.isFinite(val) ? val : 0;
+    }
+    if (t === 'boolean') return val;
+    if (Array.isArray(val)) {
+      return val.slice(0, 260).map((item) => sanitizeSaveValue(item, (depth || 0) + 1));
+    }
+    if (t === 'object') {
+      const clean = {};
+      Object.keys(val).forEach((k) => {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+        const safeKey = String(k).replace(/[<>'"`]/g, '').slice(0, 48);
+        clean[safeKey] = sanitizeSaveValue(val[k], (depth || 0) + 1);
+      });
+      return clean;
+    }
+    return null;
+  }
+
+  function encodeSaveCode(codex, runState) {
+    if (runState) saveRun(runState);
+    saveCodex(codex);
+    const activeRun = runState || loadRun();
+    const payload = { v: 21, ts: Date.now(), codex, run: activeRun || null };
+    const json = JSON.stringify(payload);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return 'HKM1:' + btoa(bin);
+  }
+
+  function decodeSaveCode(raw) {
+    const CLASSES = window.Hakimi.CLASSES || {};
+    const str = String(raw || '').trim();
+    if (!str.startsWith('HKM1:')) throw new Error('存档码必须以 HKM1: 开头');
+    const b64 = str.slice(5).replace(/\s+/g, '');
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const json = new TextDecoder().decode(bytes);
+    const rawData = JSON.parse(json);
+    const data = sanitizeSaveValue(rawData, 0);
+    if (!data || typeof data !== 'object' || !data.codex || typeof data.codex !== 'object') {
+      throw new Error('存档内容结构不完整');
+    }
+    if (data.run && (!data.run.classId || !CLASSES[data.run.classId])) {
+      throw new Error('存档职业信息无效');
+    }
+    data.codex.wins = Math.max(0, Math.min(999, Math.floor(Number(data.codex.wins) || 0)));
+    data.codex.trueWins = Math.max(0, Math.min(999, Math.floor(Number(data.codex.trueWins) || 0)));
+    data.codex.starShards = Math.max(0, Math.min(999999, Math.floor(Number(data.codex.starShards) || 0)));
+    if (data.run) {
+      data.run.level = Math.max(1, Math.min(99, Math.floor(Number(data.run.level) || 1)));
+      data.run.gold = Math.max(0, Math.min(9999999, Math.floor(Number(data.run.gold) || 0)));
+      data.run.currentStage = Math.max(0, Math.min(43, Math.floor(Number(data.run.currentStage) || 0)));
+      data.run.maxUnlockedStage = Math.max(0, Math.min(43, Math.floor(Number(data.run.maxUnlockedStage) || 0)));
+    }
+    return data;
+  }
+
+  return {
+    SAVE_KEY,
+    CODEX_KEY,
+    SKILL_UPGRADE_COSTS,
+    loadCodex,
+    saveCodex,
+    saveRun,
+    loadRun,
+    clearRun,
+    stageIndexToCoords,
+    formatStatBrief,
+    formatStatDeltaHtml,
+    getSkillUpgradeCost,
+    canSpendAnySkillPoint,
+    calcTotalSpentSp,
+    sanitizeSaveValue,
+    encodeSaveCode,
+    decodeSaveCode,
+  };
+})();
