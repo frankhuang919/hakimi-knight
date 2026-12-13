@@ -11,52 +11,60 @@ window.Hakimi.IntroCinema = (function () {
   let currentSceneIdx = -1;
   let grainCanvas = null;
 
-  // v26.7 好莱坞导演团重构：极简诗意字幕（无 PPT 章节大标题）+ 5 大动态电影名场面 + 音画卡点！
+  // v26.8 院线级精修：14~21字黄金断句 + 音画字精准卡点（陨星落地/闪电现身/天光劈落同步浮字）！
   const SCENES = [
     {
-      dur: 6.6,
+      dur: 6.8,
       layout: 'center',
       kicker: 'I',
       title: '',
       lines: [
-        '三百年前，原初星核坠落圣堂——',
+        '三百年前，原初星核坠落圣堂',
         '白昼死去，永恒日蚀降临。',
       ],
+      lineDelays: [0.22, 1.68], // 第2句精准卡在 1.45s 陨星砸落白光闪切后！
       quote: '',
     },
     {
-      dur: 7.4,
+      dur: 7.8,
       layout: 'center',
       kicker: 'II',
       title: '',
       lines: [
-        '虫、鬼、深渊、血月吞没通往圣堂的四座古桥。',
-        '人类以星核铸甲反攻——六支主力团有去无回，圣堂高层借日蚀之力锁死余甲、封门避世。',
+        '虫、鬼、深渊、血月，吞没通往圣堂的四座古桥。',
+        '人类以星核铸甲反攻，六支主力团有去无回；',
+        '圣堂高层恐慌避世，借日蚀锁死余甲、封门沉寂。',
       ],
+      lineDelays: [0.25, 1.55, 2.95],
       quote: '',
     },
     {
-      dur: 7.2,
+      dur: 7.6,
       layout: 'lower',
       kicker: 'III',
       title: '',
       lines: [
-        '第五座桥尽头，暗影皇盘踞在日蚀之下——黑盔眼缝中，却燃着与骑士相同的金火。',
+        '第五座桥尽头，暗影皇盘踞在日蚀之下。',
+        '他黑盔眼缝中，却燃着与骑士同源的金火。',
       ],
+      lineDelays: [1.18, 2.05], // 前 0.95s 零文字纯黑幕亮金眼，闪电照出王座瞬间同步浮字！
       quote: '—— “三百年了……又一具铁壳，敢走上断桥吗？”',
+      quoteDelay: 3.15,
     },
     {
-      dur: 6.6,
+      dur: 6.8,
       layout: 'lower',
       kicker: 'IV',
       title: '',
       lines: [
-        '今夜日蚀暴走，先辈遗落的最后一缕星火，隔空点亮了祭坛尘封的六具备用圣甲。',
+        '今夜日蚀暴走，先辈遗落的最后一缕星火，',
+        '隔空点亮了祭坛中尘封的六具备用圣甲。',
       ],
+      lineDelays: [0.85, 1.75], // 随天光劈落与光波点亮六甲同步浮现！
       quote: '',
     },
     {
-      dur: 5.4,
+      dur: 5.6,
       layout: 'center',
       isFinaleCard: true,
       kicker: 'V',
@@ -64,7 +72,9 @@ window.Hakimi.IntroCinema = (function () {
       lines: [
         '斩碎王座，终结永夜。',
       ],
+      lineDelays: [0.95],
       quote: 'ECLIPSE OF THE STAR CORE',
+      quoteDelay: 1.55,
     },
   ];
 
@@ -565,14 +575,21 @@ window.Hakimi.IntroCinema = (function () {
       if (sc.title) {
         tEl.style.display = '';
         tEl.textContent = sc.title;
+        tEl.style.animation = 'none';
+        void tEl.offsetWidth;
+        tEl.style.animation = '';
       } else {
         tEl.style.display = 'none';
         tEl.textContent = '';
       }
     }
     if (lEl) {
+      const delays = sc.lineDelays || [];
       lEl.innerHTML = sc.lines
-        .map((line, li) => `<p class="intro-line" style="animation-delay:${(0.18 + li * 0.48).toFixed(2)}s">${line}</p>`)
+        .map((line, li) => {
+          const d = delays[li] !== undefined ? delays[li] : (0.2 + li * 0.65);
+          return `<p class="intro-line" style="animation-delay:${d.toFixed(2)}s">${line}</p>`;
+        })
         .join('');
     }
     if (qEl) {
@@ -582,6 +599,9 @@ window.Hakimi.IntroCinema = (function () {
         qEl.style.animation = 'none';
         void qEl.offsetWidth;
         qEl.style.animation = '';
+        if (sc.quoteDelay !== undefined) {
+          qEl.style.animationDelay = `${sc.quoteDelay.toFixed(2)}s`;
+        }
       } else {
         qEl.style.display = 'none';
         qEl.textContent = '';

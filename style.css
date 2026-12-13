@@ -11,7 +11,7 @@
   --emerald: #52b788;
   --cyan: #72efdd;
   --crimson: #e63946;
-  --font-display: 'Cinzel', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+  --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'Source Han Serif CN', 'STZhongsong', 'Songti SC', 'SimSun', Georgia, serif;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1819,11 +1819,17 @@ html, body {
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 220px; z-index: -1;
   background: linear-gradient(0deg, rgba(4, 2, 10, 0.88) 0%, rgba(4, 2, 10, 0.56) 62%, rgba(4, 2, 10, 0) 100%);
 }
+@keyframes introTitleReveal {
+  0% { opacity: 0; letter-spacing: 22px; transform: scale(1.06); }
+  100% { opacity: 1; letter-spacing: 12px; transform: scale(1); }
+}
 .intro-story-stage.is-finale-card .intro-scene-title {
+  font-family: var(--font-display);
   font-size: clamp(32px, 5.2vw, 58px); letter-spacing: 12px; margin-bottom: 14px;
+  animation: introTitleReveal 1.45s cubic-bezier(0.16, 0.9, 0.25, 1) forwards;
 }
 .intro-story-stage.is-finale-card .intro-line {
-  font-size: clamp(15px, 1.9vw, 19px); color: #fff3d0; letter-spacing: 3px;
+  font-size: clamp(16px, 2.0vw, 20px); color: #f6e7c1; letter-spacing: 4px;
 }
 .intro-story-stage.is-finale-card .intro-quote {
   font-style: normal; letter-spacing: 5px; font-size: 11px; color: rgba(230, 205, 140, 0.78);
@@ -1847,9 +1853,10 @@ html, body {
 }
 .intro-story-stage .intro-line {
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: clamp(16px, 2.05vw, 22px);
-  letter-spacing: 2.5px; line-height: 1.85;
-  color: #f6efe0; text-shadow: 0 3px 16px rgba(0, 0, 0, 0.98), 0 0 28px rgba(0, 0, 0, 0.85);
+  letter-spacing: 3.2px; line-height: 1.92;
+  color: #f4ebd6; text-shadow: 0 3px 16px rgba(0, 0, 0, 0.98), 0 0 28px rgba(0, 0, 0, 0.85);
 }
 .intro-scene-title {
   font-size: clamp(20px, 2.8vw, 30px); font-weight: 900; letter-spacing: 6px; margin-bottom: 10px;
