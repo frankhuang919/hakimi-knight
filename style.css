@@ -3938,3 +3938,61 @@ html, body {
 .eyecare-prewarn.hidden {
   display: none !important;
 }
+
+
+/* ============================================================================
+   v28.0 6 槽纸娃娃背包槽位 + 背包超载强制整理弹窗（#modal-bag-overflow）
+   ============================================================================ */
+.pd-backpack {
+  margin-top: 8px;
+}
+.pd-slot .item-art-icon {
+  width: 48px !important;
+  height: 48px !important;
+  margin-bottom: 2px;
+}
+.overflow-modal {
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+.overflow-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+  max-height: 62vh;
+}
+@media (max-width: 760px) {
+  .overflow-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.overflow-item-card {
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(22, 18, 29, 0.96) 0%, rgba(11, 9, 16, 0.99) 100%);
+  border: 1px solid rgba(200, 164, 92, 0.32);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ov-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ov-meta {
+  flex: 1;
+  min-width: 0;
+}
+.ov-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ov-actions .btn {
+  font-size: 11.5px;
+  padding: 4px 10px;
+}

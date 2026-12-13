@@ -12,14 +12,27 @@ window.Hakimi.RARITIES = {
   artifact: { id: 'artifact', name: '神器', rank: 7, color: '#ff9e00', bg: '#2d1118', glow: 'rgba(255,158,0,0.95)', mult: 9.8, sell: 500, dust: 420 },
 };
 
-// 5 个基础装备槽
+// 6 个基础装备槽（v28.0 新增第 6 槽位：背包，品质与强化等级决定道具槽位上限！）
 window.Hakimi.EQUIP_SLOTS = [
   { id: 'helmet', name: '头盔', icon: '⚜️' },
   { id: 'armor', name: '护甲', icon: '🛡️' },
   { id: 'pants', name: '裤子', icon: '🥋' },
   { id: 'boots', name: '靴子', icon: '🥾' },
   { id: 'weapon', name: '武器', icon: '⚔️' },
+  { id: 'backpack', name: '背包', icon: '🎒' },
 ];
+
+window.Hakimi.BACKPACK_CAPACITY = {
+  none: 4,
+  iron: 6,
+  bronze: 8,
+  silver: 10,
+  gold: 12,
+  diamond: 15,
+  star: 18,
+  artifact: 24,
+};
+window.Hakimi.MAX_ACCESSORIES = 6;
 
 // 黄金、钻石、星辰品质装备附带的 1 项装备技能池（含主动大招与强力被动）
 window.Hakimi.EQUIP_SKILLS = {
@@ -451,6 +464,26 @@ window.Hakimi.ARTIFACTS = [
       { id: 'as_pp_3', type: 'passive', name: '不朽教冠', desc: '【专属被动】每回合回 15% 血与 22% 护盾 + 致命伤圣座重生！', passive: { turnRegenPct: 0.15, turnShieldPct: 0.22, cheatDeath: true } },
     ],
   },
+  // 👑 v28.0 传说神器背包（基础 24 格超大容量 + 百搭套装 +1 + 3 特技！）
+  {
+    id: 'art_voidpack', slot: 'backpack', name: '虚空纳戒囊',
+    stats: { hp: 380, def: 32, dodge: 10 },
+    skills: [
+      { id: 'as_vp_1', type: 'passive', name: '次元空间壁', desc: '【神器被动】背包容量扩展至 24 格，每回合自动获 16% 护盾。', passive: { turnShieldPct: 0.16 } },
+      { id: 'as_vp_2', type: 'active', name: '虚空补给展开', icon: '✨', cd: 3, desc: '【神器神技】立即回复 32% 生命 + 获 30% 护盾 + 全技能冷却 -1！', effect: { healPct: 0.32, selfShieldPct: 0.3, reduceCd: 1, sfx: 'heal' } },
+      { id: 'as_vp_3', type: 'passive', name: '星穹行商契约', desc: '【神器被动】战斗金币收益 +40%，全伤害 +22%。', passive: { goldBonus: 0.4, allDmgBonus: 0.22 } },
+    ],
+  },
+];
+
+// 🌟 v28.0 6 大神话神器饰品（占用 6 格饰品位，不可重复，高阶 Boss / 珠宝工坊概率产出！）
+window.Hakimi.ARTIFACT_ACCESSORIES = [
+  { id: 'aacc_starcore', name: '原初星核吊坠', icon: '💠', stats: { hp: 165, atk: 34, crit: 12, skillDmg: 0.22 } },
+  { id: 'aacc_eclipse', name: '日蚀王权印戒', icon: '💍', stats: { atk: 42, crit: 16, def: 12, lifesteal: 0.1 } },
+  { id: 'aacc_hourglass', name: '虚空吞噬沙漏', icon: '⏳', stats: { hp: 140, atk: 28, dodge: 14, skillDmg: 0.24 } },
+  { id: 'aacc_aegis', name: '不灭圣辉徽章', icon: '🛡️', stats: { hp: 220, def: 24, startShield: 160 } },
+  { id: 'aacc_chalice', name: '血月猩红圣杯', icon: '🏆', stats: { hp: 150, atk: 32, lifesteal: 0.14, crit: 10 } },
+  { id: 'aacc_scales', name: '神圣仲裁天平', icon: '⚖️', stats: { hp: 170, atk: 30, def: 16, crit: 12, dodge: 8 } },
 ];
 
 // =====================================================================
@@ -843,14 +876,72 @@ window.Hakimi.Loot = (function () {
     return rememberDrop(piece);
   }
 
+  function getBackpackSlots(bpItem) {
+    const capMap = window.Hakimi.BACKPACK_CAPACITY || { none: 4, iron: 6, bronze: 8, silver: 10, gold: 12, diamond: 15, star: 18, artifact: 24 };
+    if (!bpItem) return capMap.none || 4;
+    const base = capMap[bpItem.rarity] || 6;
+    const enhBonus = Math.floor((bpItem.enhance || 0) / 2);
+    return base + enhBonus;
+  }
+
+  function getBagCapacity(runState) {
+    const bp = runState && runState.equipped && runState.equipped.backpack;
+    return getBackpackSlots(bp);
+  }
+
+  function createStarterBackpack() {
+    return {
+      uid: nextUid(),
+      kind: 'gear',
+      rarity: 'iron',
+      isArtifact: false,
+      slot: 'backpack',
+      subtype: '行囊',
+      setId: null,
+      setName: '骑士制式行军袋（6格）',
+      name: '制式行军袋',
+      stats: { hp: 18, def: 2 },
+      skills: [],
+      sell: 12,
+      enhance: 0,
+    };
+  }
+
+  function rollArtifactAccessory(runState) {
+    const pool = window.Hakimi.ARTIFACT_ACCESSORIES || [];
+    const owned = new Set();
+    if (runState) {
+      (runState.accessories || []).forEach((a) => { if (a && a.isArtifact) owned.add(a.name); });
+      (runState.bag || []).forEach((b) => { if (b && b.kind === 'accessory' && b.isArtifact) owned.add(b.name); });
+    }
+    const fresh = pool.filter((a) => !owned.has(a.name));
+    if (fresh.length === 0) return null;
+    const tpl = fresh[Math.floor(Math.random() * fresh.length)];
+    return {
+      uid: nextUid(),
+      kind: 'accessory',
+      rarity: 'artifact',
+      isArtifact: true,
+      icon: tpl.icon,
+      name: tpl.name,
+      smartMatch: true,
+      stats: Object.assign({}, tpl.stats),
+      sell: 420,
+    };
+  }
+
   function rollAccessory(chapterIdx, isBoss, runState) {
     const rarityId = rollRarity(chapterIdx, isBoss);
+    const extraArtChance = chapterIdx >= 2 ? (isBoss ? 0.14 : 0.04) : (chapterIdx === 1 && isBoss ? 0.05 : 0);
+    if (rarityId === 'artifact' || Math.random() < extraArtChance) {
+      const artAcc = rollArtifactAccessory(runState);
+      if (artAcc) return artAcc;
+    }
     const actualR = rarityId === 'artifact' ? 'star' : rarityId;
     const rObj = RARITIES[actualR];
     const prof = getClassLootProfile(runState);
     let tpl = null;
     let smartHit = false;
-    // 🎯 智能饰品倾斜：65% 概率优先出契合本职业核心属性的饰品
     if (prof && prof.preferredStats && Math.random() < 0.65) {
       const prefAccs = ACCESSORY_TEMPLATES.filter((a) => Object.keys(a.stat || {}).some((k) => prof.preferredStats.includes(k)));
       if (prefAccs.length > 0) {
@@ -874,10 +965,12 @@ window.Hakimi.Loot = (function () {
       uid: nextUid(),
       kind: 'accessory',
       rarity: actualR,
+      isArtifact: false,
       icon: tpl.icon,
       name: tpl.name.slice(0, 6),
       smartMatch: smartHit,
       stats,
+      sell: Math.round((rObj.sell || 20) * (1 + chapterIdx * 0.18)),
     };
   }
 
@@ -951,6 +1044,7 @@ window.Hakimi.Loot = (function () {
       armor: ['重板甲', '锁子袍', '龙鳞铠', '战袍', '胸甲', '圣纹铠'],
       pants: ['腿铠', '马裤', '胫甲', '战裙', '护膝', '战裤'],
       boots: ['马靴', '羽靴', '长靴', '重靴', '舞靴', '战靴'],
+      backpack: ['行囊', '皮囊', '背匣', '魔袋', '战囊', '纳袋'],
     };
     const MODS = {
       iron: ['旧', '铁', '锈', '残'],
@@ -982,6 +1076,10 @@ window.Hakimi.Loot = (function () {
       stats.hp = Math.round((32 + Math.random() * 8) * m);
       stats.atk = Math.round((3.4 + Math.random() * 1.6) * m);
       stats.def = Math.round((2.2 + Math.random() * 0.8) * m);
+    } else if (slotObj.id === 'backpack') {
+      stats.hp = Math.round((28 + Math.random() * 8) * m);
+      stats.def = Math.round((2.4 + Math.random() * 0.9) * m);
+      stats.dodge = Math.round(1 + rObj.rank * 0.8);
     } else {
       stats.hp = Math.round((24 + Math.random() * 6) * m);
       stats.dodge = Math.round(1.5 + rObj.rank * 1.3);
@@ -1082,9 +1180,10 @@ window.Hakimi.Loot = (function () {
   }
 
   return {
-    rollDropsForEnemy, rollBaseItem, rollAccessory, rollGuaranteedHighItem,
+    rollDropsForEnemy, rollBaseItem, rollAccessory, rollArtifactAccessory, rollGuaranteedHighItem,
     buildArtifactItem, collectOwnedArtifactNames, dedupeArtifact, getClassLootProfile,
     buildClassSignatureArtifactIfMissing,
+    getBackpackSlots, getBagCapacity, createStarterBackpack,
     getDustYield, getEffectiveStats, getEnhanceCost, enhanceItem,
     getReforgeCost, reforgeSetItem, calcGearScore,
   };

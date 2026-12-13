@@ -85,6 +85,8 @@ window.Hakimi.ItemIcons = (function () {
     } else if (slot === 'boots') {
       if (/羽|风|星|影|舞/.test(name)) sub = 'winged';
       else sub = 'heavy';
+    } else if (slot === 'backpack') {
+      sub = 'pack';
     }
 
     return { kind: 'gear', slot, subtype: sub, rarity, palette, isArtifact: !!item.isArtifact };
@@ -549,6 +551,43 @@ window.Hakimi.ItemIcons = (function () {
     ctx.restore();
   }
 
+  function drawBackpackIcon(ctx, sub, pal) {
+    ctx.save();
+    // 顶部金属挂环与双肩背带
+    ctx.strokeStyle = pal.trim;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(32, 14, 5, Math.PI, 0);
+    ctx.stroke();
+    // 囊身主体（中世纪铆钉皮革/圣金行军囊）
+    ctx.fillStyle = pal.mid;
+    ctx.strokeStyle = pal.trim;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(14, 17, 36, 36, 8);
+    ctx.fill();
+    ctx.stroke();
+    // 顶部翻盖
+    ctx.fillStyle = pal.hi;
+    ctx.beginPath();
+    ctx.moveTo(14, 24);
+    ctx.quadraticCurveTo(32, 34, 50, 24);
+    ctx.lineTo(50, 19);
+    ctx.quadraticCurveTo(32, 14, 14, 19);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 中央鎏金卡扣与魔纹宝石
+    ctx.fillStyle = pal.trim;
+    ctx.fillRect(28, 28, 8, 9);
+    drawGem(ctx, 32, 32.5, 2.8, pal.gem || '#ffd166');
+    // 左右侧袋铆钉
+    ctx.fillStyle = pal.dark;
+    ctx.fillRect(18, 40, 8, 8);
+    ctx.fillRect(38, 40, 8, 8);
+    ctx.restore();
+  }
+
   function drawAccessoryIcon(ctx, sub, pal) {
     ctx.save();
     ctx.translate(32, 32);
@@ -712,6 +751,8 @@ window.Hakimi.ItemIcons = (function () {
       drawPantsIcon(ctx, style.subtype, pal);
     } else if (style.slot === 'boots') {
       drawBootsIcon(ctx, style.subtype, pal);
+    } else if (style.slot === 'backpack') {
+      drawBackpackIcon(ctx, style.subtype, pal);
     }
 
     // 3. 雕花金属品质外框 + 四角钉饰

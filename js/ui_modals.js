@@ -211,16 +211,10 @@ window.Hakimi.createUIModals = function (appCtx) {
     $('modal-savecode').classList.remove('hidden');
   }
 
-  // ---- 穿戴 / 卸下 / 一键穿最强 / 装备与无上限饰品面板 ----
-  function unequipSlot(slot) {
-    const rs = appCtx.getRunState();
-    if (!rs || !rs.equipped || !rs.equipped[slot]) return;
-    const old = rs.equipped[slot];
-    rs.equipped[slot] = null;
-    rs.bag.unshift(old);
-    selectedBagUid = old.uid;
-    Audio.click();
-    saveRun();
+  // ---- 穿戴 / 卸下 / 丢弃 / 一键穿最强 / 6槽装备与6格饰品圣柜 ----
+  const MAX_ACC = window.Hakimi.MAX_ACCESSORIES || 6;
+
+  function syncBattleEquipment(rs) {
     if (appCtx.getBattle()) {
       const fresh = window.Hakimi.computePlayerStats(rs);
       appCtx.getBattle().state.player.gearActiveSkills = fresh.gearActiveSkills;
@@ -230,26 +224,201 @@ window.Hakimi.createUIModals = function (appCtx) {
     }
   }
 
-  function equipItemFromBag(uid) {
-    const idx = appCtx.getRunState().bag.findIndex((i) => i.uid === uid);
+  function unequipSlot(slot) {
+    const rs = appCtx.getRunState();
+    if (!rs || !rs.equipped || !rs.equipped[slot]) return;
+    const old = rs.equipped[slot];
+    rs.equipped[slot] = null;
+    rs.bag.unshift(old);
+    selectedBagUid = old.uid;
+    Audio.click();
+    saveRun();
+    syncBattleEquipment(rs);
+    if (rs.bag.length > Loot.getBagCapacity(rs)) {
+      openBagOverflowModal(() => { renderEquipModal(); updateTopBar(); });
+    }
+  }
+
+  function unequipAccessory(uid) {
+    const rs = appCtx.getRunState();
+    if (!rs || !rs.accessories) return;
+    const idx = rs.accessories.findIndex((a) => a.uid === uid);
     if (idx < 0) return;
-    const item = appCtx.getRunState().bag.splice(idx, 1)[0];
-    const old = appCtx.getRunState().equipped[item.slot];
-    if (old) appCtx.getRunState().bag.unshift(old);
-    appCtx.getRunState().equipped[item.slot] = item;
+    const old = rs.accessories.splice(idx, 1)[0];
+    rs.bag.unshift(old);
+    selectedBagUid = old.uid;
+    Audio.click();
+    saveRun();
+    syncBattleEquipment(rs);
+    if (rs.bag.length > Loot.getBagCapacity(rs)) {
+      openBagOverflowModal(() => { renderEquipModal(); updateTopBar(); });
+    }
+  }
+
+  function sellAccessoryEquipped(uid) {
+    const rs = appCtx.getRunState();
+    if (!rs || !rs.accessories) return;
+    const idx = rs.accessories.findIndex((a) => a.uid === uid);
+    if (idx < 0) return;
+    const item = rs.accessories.splice(idx, 1)[0];
+    rs.gold += item.sell || 25;
+    rs.dust = (rs.dust || 0) + Loot.getDustYield(item);
+    Audio.coin();
+    saveRun();
+    syncBattleEquipment(rs);
+  }
+
+  function equipAccessoryFromBag(uid) {
+    const rs = appCtx.getRunState();
+    if (!rs) return;
+    const idx = rs.bag.findIndex((i) => i.uid === uid);
+    if (idx < 0) return;
+    const item = rs.bag.splice(idx, 1)[0];
+    if (!rs.accessories) rs.accessories = [];
+    if (rs.accessories.length >= MAX_ACC) {
+      // 满 6 格时自动替换当前评分最低的一件饰品，并将被替换件退回背包
+      let minIdx = 0;
+      let minScore = Loot.calcGearScore(rs.accessories[0]);
+      for (let k = 1; k < rs.accessories.length; k++) {
+        const sc = Loot.calcGearScore(rs.accessories[k]);
+        if (sc < minScore) { minScore = sc; minIdx = k; }
+      }
+      const replaced = rs.accessories.splice(minIdx, 1)[0];
+      if (replaced) rs.bag.unshift(replaced);
+    }
+    rs.accessories.push(item);
     Audio.shield();
     saveRun();
-    if (appCtx.getBattle() && appCtx.getBattle().syncAppearance) appCtx.getBattle().syncAppearance(appCtx.getRunState());
+    syncBattleEquipment(rs);
+  }
+
+  function equipItemFromBag(uid) {
+    const rs = appCtx.getRunState();
+    const idx = rs.bag.findIndex((i) => i.uid === uid);
+    if (idx < 0) return;
+    if (rs.bag[idx].kind === 'accessory') {
+      equipAccessoryFromBag(uid);
+      return;
+    }
+    const item = rs.bag.splice(idx, 1)[0];
+    const old = rs.equipped[item.slot];
+    if (old) rs.bag.unshift(old);
+    rs.equipped[item.slot] = item;
+    Audio.shield();
+    saveRun();
+    syncBattleEquipment(rs);
+    if (rs.bag.length > Loot.getBagCapacity(rs)) {
+      openBagOverflowModal(() => { renderEquipModal(); updateTopBar(); });
+    }
   }
 
   function sellItemFromBag(uid) {
-    const idx = appCtx.getRunState().bag.findIndex((i) => i.uid === uid);
+    const rs = appCtx.getRunState();
+    const idx = rs.bag.findIndex((i) => i.uid === uid);
     if (idx < 0) return;
-    const item = appCtx.getRunState().bag.splice(idx, 1)[0];
-    appCtx.getRunState().gold += item.sell || 15;
-    appCtx.getRunState().dust = (appCtx.getRunState().dust || 0) + Loot.getDustYield(item);
+    const item = rs.bag.splice(idx, 1)[0];
+    rs.gold += item.sell || 15;
+    rs.dust = (rs.dust || 0) + Loot.getDustYield(item);
     Audio.coin();
     saveRun();
+  }
+
+  function discardItemFromBag(uid) {
+    const rs = appCtx.getRunState();
+    const idx = rs.bag.findIndex((i) => i.uid === uid);
+    if (idx < 0) return;
+    rs.bag.splice(idx, 1);
+    Audio.click();
+    saveRun();
+  }
+
+  // ---- 背包超载强制整理弹窗（容量不足时必须出售/丢弃/穿戴至 <= 上限方可继续） ----
+  let overflowOnDone = null;
+  function checkBagOverflow(onResolved) {
+    const rs = appCtx.getRunState();
+    if (!rs) { if (onResolved) onResolved(); return false; }
+    const cap = Loot.getBagCapacity(rs);
+    if ((rs.bag || []).length > cap) {
+      openBagOverflowModal(onResolved);
+      return true;
+    }
+    if (onResolved) onResolved();
+    return false;
+  }
+
+  function openBagOverflowModal(onResolved) {
+    overflowOnDone = onResolved || null;
+    renderBagOverflowModal();
+    $('modal-bag-overflow').classList.remove('hidden');
+  }
+
+  function renderBagOverflowModal() {
+    const rs = appCtx.getRunState();
+    if (!rs) return;
+    const cap = Loot.getBagCapacity(rs);
+    const cur = rs.bag.length;
+    const over = Math.max(0, cur - cap);
+    const bp = rs.equipped && rs.equipped.backpack;
+    const bpName = bp ? `[${RARITIES[bp.rarity].name}] ${bp.name}` : '未装备背包（基础 4 格）';
+    $('overflow-summary-bar').innerHTML = over > 0
+      ? `当前背包：<b>${bpName}</b> ｜ 容量 <b>${cur} / ${cap}</b> 格 ｜ <span style="color:#ff6b7a"><b>超载 ${over} 件</b>（请穿戴、出售或丢弃多余道具）</span>`
+      : `当前背包：<b>${bpName}</b> ｜ 容量 <b>${cur} / ${cap}</b> 格 ｜ <span style="color:#e6c67c"><b>已整理完毕，可继续征途</b></span>`;
+
+    const doneBtn = $('btn-overflow-done');
+    doneBtn.disabled = over > 0;
+    doneBtn.textContent = over > 0 ? `还需清理 ${over} 件` : '整理完毕 · 继续征途';
+    doneBtn.onclick = () => {
+      if (rs.bag.length > Loot.getBagCapacity(rs)) return;
+      Audio.click();
+      $('modal-bag-overflow').classList.add('hidden');
+      const cb = overflowOnDone;
+      overflowOnDone = null;
+      if (cb) cb();
+    };
+
+    const grid = $('overflow-grid');
+    grid.innerHTML = '';
+    rs.bag.forEach((item) => {
+      const r = RARITIES[item.rarity] || RARITIES.iron;
+      const isAcc = item.kind === 'accessory';
+      const slotInfo = isAcc ? { name: '饰品' } : (EQUIP_SLOTS.find((s) => s.id === item.slot) || { name: item.slot });
+      const dustGain = Loot.getDustYield(item);
+      const sellGold = item.sell || 15;
+      const card = document.createElement('div');
+      card.className = 'overflow-item-card' + (item.isArtifact ? ' is-artifact' : '');
+      card.style.borderColor = r.color;
+      const bpHint = item.slot === 'backpack' ? ` · 容量 ${Loot.getBackpackSlots(item)} 格` : '';
+      card.innerHTML = `
+        <div class="ov-top">
+          ${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-sm', 48)}
+          <div class="ov-meta">
+            <div class="lc-head"><span style="color:${r.color}">[${r.name}] ${item.name}</span><span class="lc-set">${slotInfo.name}${bpHint}</span></div>
+            <div class="lc-stats">${formatStatBrief(Loot.getEffectiveStats(item))}</div>
+          </div>
+        </div>
+        <div class="ov-actions">
+          <button class="btn btn-gold btn-sm ov-eq-btn">${isAcc ? '佩戴' : '穿戴'}</button>
+          <button class="btn btn-outline btn-sm ov-sell-btn">售出 +${sellGold}金 +${dustGain}星尘</button>
+          <button class="btn btn-outline btn-sm ov-drop-btn">丢弃</button>
+        </div>
+      `;
+      card.querySelector('.ov-eq-btn').onclick = () => {
+        equipItemFromBag(item.uid);
+        renderBagOverflowModal();
+        updateTopBar();
+      };
+      card.querySelector('.ov-sell-btn').onclick = () => {
+        sellItemFromBag(item.uid);
+        renderBagOverflowModal();
+        updateTopBar();
+      };
+      card.querySelector('.ov-drop-btn').onclick = () => {
+        discardItemFromBag(item.uid);
+        renderBagOverflowModal();
+        updateTopBar();
+      };
+      grid.appendChild(card);
+    });
   }
 
   function autoEquipBest() {
@@ -307,43 +476,58 @@ window.Hakimi.createUIModals = function (appCtx) {
   let codexClassId = 'heavy';
 
   function renderEquipModal() {
-    const comp = window.Hakimi.computePlayerStats(appCtx.getRunState());
-    const cls = CLASSES[appCtx.getRunState().classId];
-    $('equip-summary-bar').textContent = `总战力：❤️${comp.maxHp}  ⚔️${comp.atk}  🛡️${comp.def}  💥${comp.crit}%  💨${comp.dodge}% ｜ ✨星魂粉尘：${appCtx.getRunState().dust || 0} ｜ 独立饰品：${appCtx.getRunState().accessories.length}件`;
-    $('pd-hero-name').textContent = `${appCtx.getRunState().currentTitle}（Lv.${appCtx.getRunState().level || 1}）`;
+    const rs = appCtx.getRunState();
+    const comp = window.Hakimi.computePlayerStats(rs);
+    const cls = CLASSES[rs.classId];
+    const bagCap = Loot.getBagCapacity(rs);
+    const bagUsed = (rs.bag || []).length;
+    const accCnt = (rs.accessories || []).length;
+    $('equip-summary-bar').textContent = `总战力：生命 ${comp.maxHp} · 攻击 ${comp.atk} · 防御 ${comp.def} · 暴击 ${comp.crit}% · 闪避 ${comp.dodge}% ｜ 星尘 ${rs.dust || 0} ｜ 背包 ${bagUsed}/${bagCap} 格 ｜ 饰品 ${accCnt}/${MAX_ACC}`;
+    $('pd-hero-name').textContent = `${rs.currentTitle}（Lv.${rs.level || 1}）`;
+    const bagLbl = $('equip-bag-label');
+    if (bagLbl) {
+      bagLbl.innerHTML = bagUsed > bagCap
+        ? `◆ 背包空间（<span style="color:#ff6b7a">已超载 ${bagUsed} / ${bagCap} 格</span> · 请清理多余道具）`
+        : `◆ 背包空间（已用 ${bagUsed} / ${bagCap} 格 · 升级或淬炼背包可扩容）`;
+    }
+    const accLbl = $('equip-acc-label');
+    if (accLbl) {
+      accLbl.textContent = `◆ 饰品圣柜（已佩戴 ${accCnt} / ${MAX_ACC} · 点击可卸下或出售）`;
+    }
 
-    // 中央骑士纸娃娃实时绘像（同步穿戴的5槽装备与饰品实时变装！）
+    // 中央骑士纸娃娃实时绘像（同步穿戴的6槽装备与饰品实时变装！）
     Renderer.renderPreview($('equip-hero-canvas'), {
       color: cls.color, accent: cls.accent,
-      eyeColor: (appCtx.getRunState().visual && appCtx.getRunState().visual.eyeColor) || cls.eyeColor,
+      eyeColor: (rs.visual && rs.visual.eyeColor) || cls.eyeColor,
       helmet: cls.helmet, weapon: cls.weapon,
-      visual: appCtx.getRunState().visual || {}, gearVisual: Renderer.buildGearVisual(appCtx.getRunState()),
-      tier: appCtx.getRunState().tier || 1, setAura: comp.activeSetAura || null, t: 0.6,
+      visual: rs.visual || {}, gearVisual: Renderer.buildGearVisual(rs),
+      tier: rs.tier || 1, setAura: comp.activeSetAura || null, t: 0.6,
     });
 
-    // 环绕 5 基础装备槽（2D 暗黑装备绘像图标）
+    // 环绕 6 基础装备槽（含背包槽位！）
     document.querySelectorAll('.pd-slot').forEach((slotEl) => {
       const slotId = slotEl.dataset.slot;
       const slotObj = EQUIP_SLOTS.find((s) => s.id === slotId);
-      const item = appCtx.getRunState().equipped[slotId];
+      const item = rs.equipped[slotId];
       slotEl.classList.toggle('is-artifact', !!(item && item.isArtifact));
       if (item) {
         const r = RARITIES[item.rarity];
+        const bpTag = slotId === 'backpack' ? ` · ${Loot.getBackpackSlots(item)}格` : '';
         slotEl.style.borderColor = r.color;
         slotEl.innerHTML = `
-          ${ItemIcons.renderImgHtml(item, 'item-art-icon', 60)}
+          ${ItemIcons.renderImgHtml(item, 'item-art-icon', 58)}
           <span class="pds-name" style="color:${r.color}">${item.name}</span>
-          <span class="pds-lbl">[${r.name}] ${slotObj.name}</span>
+          <span class="pds-lbl">[${r.name}] ${slotObj.name}${bpTag}</span>
         `;
         slotEl.onclick = () => showEquipInspector(item, true);
       } else {
         slotEl.style.borderColor = '#4e4066';
         slotEl.innerHTML = `
-          <span class="pds-ico" style="opacity:0.35">${slotObj.icon}</span>
-          <span class="pds-lbl">${slotObj.name} · 空</span>
+          <span class="pds-ico" style="opacity:0.35">◇</span>
+          <span class="pds-lbl">${slotObj.name} · 空${slotId === 'backpack' ? '(4格)' : ''}</span>
         `;
         slotEl.onclick = () => {
-          $('equip-inspector').innerHTML = `<div class="muted-txt">【${slotObj.name}】槽位空缺：打怪或铁匠神炉锻造获取神装！</div>`;
+          $('equip-inspector').innerHTML = `<div class="muted-txt">【${slotObj.name}】槽位空缺：打怪或暗黑神炉锻造获取神装${slotId === 'backpack' ? '（未装备背包默认容量 4 格）' : ''}。</div>`;
         };
       }
     });
@@ -393,13 +577,13 @@ window.Hakimi.createUIModals = function (appCtx) {
       showEquipInspector(inspectedItem, false);
     }
 
-    // 右区：3列独立饰品陈列柜（佩戴无上限 ∞，2D 珠宝绘像）
+    // 右区：6 格独立饰品圣柜（含神话神器饰品，点击可检视、卸下或出售）
     const accGrid = $('equip-acc-grid');
     accGrid.innerHTML = '';
     if (appCtx.getRunState().accessories.length === 0) {
       accGrid.innerHTML = `
         <div class="muted-txt" style="grid-column:1/-1;text-align:center;padding:22px 10px;line-height:1.7">
-          击败敌人概率爆出独立饰品（佩戴无上限 ∞）<br>也可在 <b>暗黑神炉</b> 直接用金币锻造饰品！<br>
+          击败敌人概率爆出独立饰品（上限 ${MAX_ACC} 格 · 含神话神器饰品）<br>也可在 <b>暗黑神炉 · 珠宝工坊</b> 锻造高阶饰品。<br>
           <button id="btn-acc-go-forge" class="btn btn-outline btn-sm" style="margin-top:10px">前往神炉打造饰品</button>
         </div>`;
       const goForge = $('btn-acc-go-forge');
@@ -411,28 +595,34 @@ window.Hakimi.createUIModals = function (appCtx) {
       }
     } else {
       appCtx.getRunState().accessories.forEach((acc) => {
-        const r = RARITIES[acc.rarity];
+        const r = RARITIES[acc.rarity] || RARITIES.iron;
         const gem = document.createElement('div');
-        gem.className = 'trophy-gem';
+        gem.className = 'trophy-gem' + (acc.isArtifact ? ' is-artifact' : '');
         gem.style.borderColor = r.color;
-        gem.title = `${acc.name}：${formatStatBrief(acc.stats)}`;
+        gem.style.cursor = 'pointer';
+        gem.title = `${acc.name}：${formatStatBrief(acc.stats)}（点击查看/卸下）`;
         gem.innerHTML = `
           ${ItemIcons.renderImgHtml(acc, 'item-art-icon', 54)}
           <span class="tg-name" style="color:${r.color}">${acc.name.replace(/^.*?·/, '')}</span>
           <span class="tg-stat">${formatStatBrief(acc.stats)}</span>
         `;
+        gem.onclick = () => showEquipInspector(acc, true);
         accGrid.appendChild(gem);
       });
     }
   }
 
   function showEquipInspector(item, isEquipped) {
-    const r = RARITIES[item.rarity];
-    const slotInfo = EQUIP_SLOTS.find((s) => s.id === item.slot);
-    const curEq = appCtx.getRunState().equipped[item.slot];
+    const r = RARITIES[item.rarity] || RARITIES.iron;
+    const isAcc = item.kind === 'accessory';
+    const slotInfo = isAcc ? { name: item.isArtifact ? '神话神器饰品' : '独立饰品' } : (EQUIP_SLOTS.find((s) => s.id === item.slot) || { name: item.slot });
+    const curEq = isAcc ? null : appCtx.getRunState().equipped[item.slot];
     const effStats = Loot.getEffectiveStats(item);
     const dustGain = Loot.getDustYield(item);
+    const sellGold = item.sell || 18;
     const enhTag = item.enhance > 0 ? ` +${item.enhance}` : '';
+    const bpCapTag = (!isAcc && item.slot === 'backpack') ? ` · 背包容量 ${Loot.getBackpackSlots(item)} 格` : '';
+    const accFull = (appCtx.getRunState().accessories || []).length >= MAX_ACC;
     const box = $('equip-inspector');
     box.style.borderColor = r.color;
     box.innerHTML = `
@@ -441,40 +631,53 @@ window.Hakimi.createUIModals = function (appCtx) {
         <div class="insp-top-meta">
           <div class="lc-head">
             <span style="color:${r.color}">[${r.name}] ${item.name}${enhTag}</span>
-            <span class="lc-set">${slotInfo.name} · ${item.setName}</span>
+            <span class="lc-set">${slotInfo.name}${isAcc ? `（上限 ${MAX_ACC} 格）` : ` · ${item.setName || '独立名器'}`}${bpCapTag}</span>
           </div>
           <div class="lc-stats">${formatStatBrief(effStats)}</div>
-          ${!isEquipped ? formatStatDeltaHtml(item, curEq) : ''}
+          ${!isEquipped && !isAcc ? formatStatDeltaHtml(item, curEq) : ''}
         </div>
       </div>
       ${(item.skills || []).map((s) => `<div class="lc-skill">${s.type === 'active' ? '◆' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
       ${
         isEquipped
-          ? `<div class="bag-btns">
-              <button id="insp-uneq-btn" class="btn btn-outline btn-sm">卸下放回行囊</button>
-              <button id="insp-forge-btn" class="btn btn-gold btn-sm">前往神炉淬炼</button>
-            </div>`
+          ? (isAcc
+            ? `<div class="bag-btns">
+                <button id="insp-uneq-acc-btn" class="btn btn-outline btn-sm">卸下放回背包</button>
+                <button id="insp-sell-acc-btn" class="btn btn-outline btn-sm">出售 +${sellGold}金 +${dustGain}星尘</button>
+              </div>`
+            : `<div class="bag-btns">
+                <button id="insp-uneq-btn" class="btn btn-outline btn-sm">卸下放回背包</button>
+                <button id="insp-forge-btn" class="btn btn-gold btn-sm">前往神炉淬炼</button>
+              </div>`)
           : `<div class="bag-btns">
-              <button id="insp-eq-btn" class="btn btn-gold btn-sm">${curEq ? '穿戴并替换当前装备' : '立即穿戴'}</button>
-              <button id="insp-sell-btn" class="btn btn-outline btn-sm">分解 +${item.sell}金 +${dustGain}星尘</button>
+              <button id="insp-eq-btn" class="btn btn-gold btn-sm">${isAcc ? (accFull ? '佩戴并替换最弱饰品' : '佩戴饰品') : (curEq ? '穿戴并替换当前装备' : '立即穿戴')}</button>
+              <button id="insp-sell-btn" class="btn btn-outline btn-sm">分解 +${sellGold}金 +${dustGain}星尘</button>
+              <button id="insp-drop-btn" class="btn btn-outline btn-sm">丢弃</button>
             </div>`
       }
     `;
     if (isEquipped) {
-      const uneqBtn = $('insp-uneq-btn');
-      if (uneqBtn) {
-        uneqBtn.onclick = () => {
-          unequipSlot(item.slot);
-          renderEquipModal();
-          updateTopBar();
-        };
-      }
-      const forgeBtn = $('insp-forge-btn');
-      if (forgeBtn) {
-        forgeBtn.onclick = () => {
-          $('modal-equip').classList.add('hidden');
-          openShopModal('enhance');
-        };
+      if (isAcc) {
+        const ua = $('insp-uneq-acc-btn');
+        if (ua) ua.onclick = () => { unequipAccessory(item.uid); renderEquipModal(); updateTopBar(); };
+        const sa = $('insp-sell-acc-btn');
+        if (sa) sa.onclick = () => { sellAccessoryEquipped(item.uid); renderEquipModal(); updateTopBar(); };
+      } else {
+        const uneqBtn = $('insp-uneq-btn');
+        if (uneqBtn) {
+          uneqBtn.onclick = () => {
+            unequipSlot(item.slot);
+            renderEquipModal();
+            updateTopBar();
+          };
+        }
+        const forgeBtn = $('insp-forge-btn');
+        if (forgeBtn) {
+          forgeBtn.onclick = () => {
+            $('modal-equip').classList.add('hidden');
+            openShopModal('enhance');
+          };
+        }
       }
     } else {
       $('insp-eq-btn').onclick = () => {
@@ -487,6 +690,14 @@ window.Hakimi.createUIModals = function (appCtx) {
         renderEquipModal();
         updateTopBar();
       };
+      const dropBtn = $('insp-drop-btn');
+      if (dropBtn) {
+        dropBtn.onclick = () => {
+          discardItemFromBag(item.uid);
+          renderEquipModal();
+          updateTopBar();
+        };
+      }
     }
   }
 
@@ -594,25 +805,26 @@ window.Hakimi.createUIModals = function (appCtx) {
 
     const gearCost = Math.round((70 + chapterIdx * 55) * Math.pow(1.22, nCnt));
     const bossGearCost = Math.round((180 + chapterIdx * 120) * Math.pow(1.28, bCnt));
-    const accCost = Math.round((110 + chapterIdx * 65) * Math.pow(1.38, accTotal));
+    // v28.0 珠宝工坊价格阶梯大幅抬升（支持概率出神话神器饰品，6格精选构筑！）
+    const accCost = Math.round((180 + chapterIdx * 90) * Math.pow(1.62, accTotal));
     forgeEl.innerHTML = `
       <div class="forge-altar-card">
-        <div class="forge-emblem">⚒️</div>
+        <div class="forge-emblem">I</div>
         <div class="forge-title">铁匠锻造</div>
-        <div class="forge-sub">按第 ${chapterIdx + 1} 章阶梯爆率锻造套装/独立名器（本章已锻 ${nCnt} 次，逐次微涨）</div>
+        <div class="forge-sub">按第 ${chapterIdx + 1} 章阶梯爆率锻造 6 槽套装/独立名器（含品质背包，本章已锻 ${nCnt} 次）</div>
         <button id="btn-forge-normal" class="btn ${appCtx.getRunState().gold >= gearCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${appCtx.getRunState().gold >= gearCost ? '' : 'disabled'}>金币 ${gearCost}</button>
       </div>
-      <div class="forge-altar-card" style="border-color:#ffd166">
-        <div class="forge-emblem">🔥</div>
+      <div class="forge-altar-card" style="border-color:rgba(226,186,102,0.55)">
+        <div class="forge-emblem">II</div>
         <div class="forge-title">秘银高炉</div>
-        <div class="forge-sub">BOSS 级高阶爆率！随本章锻造次数递涨（已锻 ${bCnt} 次）</div>
+        <div class="forge-sub">BOSS 级高阶爆率（含神话神器与虚空纳戒囊，本章已锻 ${bCnt} 次）</div>
         <button id="btn-forge-boss" class="btn ${appCtx.getRunState().gold >= bossGearCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${appCtx.getRunState().gold >= bossGearCost ? '' : 'disabled'}>金币 ${bossGearCost}</button>
       </div>
-      <div class="forge-altar-card" style="border-color:#72efdd">
-        <div class="forge-emblem">💍</div>
+      <div class="forge-altar-card" style="border-color:rgba(212,172,88,0.48)">
+        <div class="forge-emblem">III</div>
         <div class="forge-title">珠宝工坊</div>
-        <div class="forge-sub">锻造本职业契合饰品永久叠加！本章限购 <b>${accChCnt}/${ACC_CH_LIMIT}</b>（随累计购买递涨）</div>
-        <button id="btn-forge-acc" class="btn ${!accSoldOut && appCtx.getRunState().gold >= accCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${!accSoldOut && appCtx.getRunState().gold >= accCost ? '' : 'disabled'}>${accSoldOut ? '🔒 本章已售罄' : `金币 ${accCost}`}</button>
+        <div class="forge-sub">锻造高阶饰品（概率出神话神器饰品 · 上限 ${MAX_ACC} 格），本章限购 <b>${accChCnt}/${ACC_CH_LIMIT}</b></div>
+        <button id="btn-forge-acc" class="btn ${!accSoldOut && appCtx.getRunState().gold >= accCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${!accSoldOut && appCtx.getRunState().gold >= accCost ? '' : 'disabled'}>${accSoldOut ? '本章已售罄' : `金币 ${accCost}`}</button>
       </div>
     `;
 
@@ -666,13 +878,22 @@ window.Hakimi.createUIModals = function (appCtx) {
       sc.normalByCh = sc.normalByCh || {};
       sc.normalByCh[chKey] = (sc.normalByCh[chKey] || 0) + 1;
     }
-    appCtx.getRunState().gold -= cost;
-    const item = isAcc ? Loot.rollAccessory(chapterIdx, true, appCtx.getRunState()) : Loot.rollBaseItem(chapterIdx, isBossPool, appCtx.getRunState());
+    const rs = appCtx.getRunState();
+    rs.gold -= cost;
+    const item = isAcc ? Loot.rollAccessory(chapterIdx, true, rs) : Loot.rollBaseItem(chapterIdx, isBossPool, rs);
+    let placeNote = ' — 已收入背包';
     if (isAcc) {
-      appCtx.getRunState().accessories.push(item);
-      Audio.loot();
+      if ((rs.accessories || []).length < MAX_ACC) {
+        rs.accessories.push(item);
+        placeNote = ` — 已佩戴（${rs.accessories.length}/${MAX_ACC}）`;
+      } else {
+        rs.bag.unshift(item);
+        placeNote = ` — 饰品位已满 ${MAX_ACC}/${MAX_ACC}，已收入背包`;
+      }
+      if (item.isArtifact) Audio.artifact();
+      else Audio.loot();
     } else {
-      appCtx.getRunState().bag.unshift(item);
+      rs.bag.unshift(item);
       if (item.isArtifact) {
         Audio.artifact();
         if (!appCtx.getCodex().artifactsFound.includes(item.name)) {
@@ -684,11 +905,14 @@ window.Hakimi.createUIModals = function (appCtx) {
       }
     }
     saveRun();
-    if (isAcc && appCtx.getBattle() && appCtx.getBattle().syncAppearance) appCtx.getBattle().syncAppearance(appCtx.getRunState());
+    if (isAcc && appCtx.getBattle() && appCtx.getBattle().syncAppearance) appCtx.getBattle().syncAppearance(rs);
     renderShopContent();
     updateTopBar();
     const r = RARITIES[item.rarity];
-    $('forge-result-box').innerHTML = `<div class="forge-toast" style="border-color:${r.color};color:${r.color}">${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-sm', 52)}<div>✨ 锻造成功：【${r.name}】${item.name}（${formatStatBrief(item.stats)}）${isAcc ? ' — 已永久生效！' : ' — 已放入装备背包！'}</div></div>`;
+    $('forge-result-box').innerHTML = `<div class="forge-toast" style="border-color:${r.color};color:${r.color}">${ItemIcons.renderImgHtml(item, 'item-art-icon item-art-sm', 52)}<div>◆ 锻造成功：【${r.name}】${item.name}（${formatStatBrief(item.stats)}）${placeNote}</div></div>`;
+    if (rs.bag.length > Loot.getBagCapacity(rs)) {
+      openBagOverflowModal(() => { renderShopContent(); updateTopBar(); });
+    }
   }
 
   // ---- 页签2：装备 +1 ~ +10 零碎装淬炼强化 ----
@@ -1379,5 +1603,7 @@ window.Hakimi.createUIModals = function (appCtx) {
     openFinalVictoryModal,
     openSkillsModal,
     renderSkillsModal,
+    checkBagOverflow,
+    openBagOverflowModal,
   };
 };

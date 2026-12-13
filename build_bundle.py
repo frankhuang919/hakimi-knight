@@ -8,7 +8,7 @@ import os, re, subprocess, sys
 #   3. Node 语法校验（dist/app.min.js + sw.js）
 #   4. 零浏览器自动化冒烟测试（10 职业面板 + 44 关开战 + 装备掉落 + 存档码 XSS 清洗 + 技能点）
 # ==============================================================================
-VERSION = '27.6'
+VERSION = '28.0'
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, 'dist')
@@ -161,7 +161,14 @@ for (let s = 0; s < 44; s++) {
   if (b.destroy) b.destroy();
 }
 
-// 3. 验证装备掉落与饰品生成
+// 3. 验证装备掉落、饰品生成、6槽背包容量与神话神器饰品
+assert(H.EQUIP_SLOTS.length === 6 && H.EQUIP_SLOTS.some((s) => s.id === 'backpack'), 'Expected 6 equip slots including backpack');
+assert(H.MAX_ACCESSORIES === 6 && (H.ARTIFACT_ACCESSORIES || []).length >= 6, 'Expected 6 max accessories & 6+ artifact accessories');
+const starterBp = H.Loot.createStarterBackpack();
+assert(starterBp && H.Loot.getBackpackSlots(starterBp) === 6, 'Starter backpack should grant 6 slots');
+assert(H.Loot.getBackpackSlots({ rarity: 'artifact', enhance: 4 }) === 26, 'Artifact +4 backpack should grant 26 slots');
+const artAcc = H.Loot.rollArtifactAccessory(sampleRun);
+assert(artAcc && artAcc.isArtifact && artAcc.rarity === 'artifact', 'Artifact accessory roll failed');
 const drop = H.Loot.rollBaseItem(2, false, sampleRun);
 const acc = H.Loot.rollAccessory(2, false, sampleRun);
 assert(drop && drop.stats && drop.name && acc && acc.stats && acc.name, 'Loot generation failed');

@@ -367,7 +367,7 @@ window.Hakimi.App = (function () {
       nextBattleBuff: {},
       triggeredEvents: [],
       seenEvents: [],
-      equipped: { helmet: null, armor: null, pants: null, boots: null, weapon: null },
+      equipped: { helmet: null, armor: null, pants: null, boots: null, weapon: null, backpack: Loot.createStarterBackpack ? Loot.createStarterBackpack() : null },
       bag: [],
       accessories: [], // 无上限独立饰品！
       potions: classId === 'priest'
@@ -414,6 +414,17 @@ window.Hakimi.App = (function () {
     if (!saved.seenEvents) saved.seenEvents = [];
     if (saved.potions && saved.potions.venom === undefined) saved.potions.venom = 1;
     if (!saved.alchemyMats) saved.alchemyMats = {};
+    // v28.0 兼容老存档：自动补发黑铁制式行军袋（6格），并将超出 6 格上限的饰品移入背包
+    if (!saved.equipped) saved.equipped = {};
+    if (saved.equipped.backpack === undefined && Loot.createStarterBackpack) {
+      saved.equipped.backpack = Loot.createStarterBackpack();
+    }
+    const maxAcc = window.Hakimi.MAX_ACCESSORIES || 6;
+    if (saved.accessories && saved.accessories.length > maxAcc) {
+      saved.accessories.sort((a, b) => Loot.calcGearScore(b) - Loot.calcGearScore(a));
+      const overflowAccs = saved.accessories.splice(maxAcc);
+      saved.bag = (saved.bag || []).concat(overflowAccs);
+    }
     // 自动精炼旧存档里超过 6 字的装备/饰品名称，保证新旧存档全员 ≤ 6 字！
     const clampName = (it) => {
       if (!it || !it.name || it.name.length <= 6) return;
@@ -1034,10 +1045,17 @@ window.Hakimi.App = (function () {
       }
     }
 
-    // 独立饰品无上限：爆出直接永久佩戴进饰品陈列柜！基础装备放入背包待穿/一键穿戴！
+    // v28.0 饰品上限 6 格：未满 6 格直接佩戴进饰品圣柜，已满 6 格自动收入背包待替换/出售！
+    const maxAcc = window.Hakimi.MAX_ACCESSORIES || 6;
     finalDrops.forEach((item) => {
       if (item.kind === 'accessory') {
-        runState.accessories.push(item);
+        if ((runState.accessories || []).length < maxAcc) {
+          runState.accessories.push(item);
+          item._storedInBag = false;
+        } else {
+          runState.bag.unshift(item);
+          item._storedInBag = true;
+        }
       } else {
         runState.bag.unshift(item);
         if (item.isArtifact && !codex.artifactsFound.includes(item.name)) {
@@ -1331,20 +1349,24 @@ window.Hakimi.App = (function () {
     const nextSt = getNextStageNum(stageNum);
     const shouldEvent = !willAscend && (stageNum % 2 === 1) && !(runState.triggeredEvents || []).includes(stageNum) && stageNum < 39;
     if (willAscend) {
-      primary.textContent = '👑 开启章节升阶仪式（3选1）';
+      primary.textContent = '开启章节升阶仪式（3选1）';
       primary.onclick = () => {
-        $('modal-result').classList.add('hidden');
-        openAscensionModal(runState.pendingAscensionDepth);
+        checkBagOverflow(() => {
+          $('modal-result').classList.add('hidden');
+          openAscensionModal(runState.pendingAscensionDepth);
+        });
       };
     } else if (shouldEvent) {
-      primary.textContent = stageNum % 4 === 3 ? '🔥 前往远征篝火营地 (Space)' : '🕯️ 探索暗黑奇遇事件 (Space)';
+      primary.textContent = stageNum % 4 === 3 ? '前往远征篝火营地 (Space)' : '探索暗黑奇遇事件 (Space)';
       primary.onclick = () => {
-        $('modal-result').classList.add('hidden');
-        openEventModal(stageNum, nextSt);
+        checkBagOverflow(() => {
+          $('modal-result').classList.add('hidden');
+          openEventModal(stageNum, nextSt);
+        });
       };
     } else {
       primary.textContent = '继续下一关 (Space)';
-      primary.onclick = () => startStage(nextSt);
+      primary.onclick = () => checkBagOverflow(() => startStage(nextSt));
     }
     $('modal-result').classList.remove('hidden');
   }
@@ -1598,6 +1620,7 @@ window.Hakimi.App = (function () {
     renderCodexContent,
     openFinalVictoryModal,
     openSkillsModal,
+    checkBagOverflow,
   } = Modals;
 
   function closeAllModals() {
