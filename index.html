@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://frankhuang919.github.io/hakimi-knight/assets/bg_title.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" as="image" href="assets/bg_title.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="dist/style.min.css?v=26.13" />
+  <link rel="stylesheet" href="dist/style.min.css?v=27.0" />
 </head>
 <body>
   <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
@@ -59,7 +59,7 @@
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 26.13<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">· 📦 离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 27.0<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">· 📦 离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -80,11 +80,11 @@
       </div>
       <div class="hud-icon-dock">
         <button id="btn-resume" class="game-pill-btn gold hidden">继续征途</button>
-        <button id="btn-back-title" class="game-icon-btn" title="返回标题封面">🏛️<span>封面</span></button>
-        <button id="btn-astrolabe-home" class="game-icon-btn gold-edge" title="永夜星盘 · 跨局永久天赋">🌌<span>星盘</span></button>
-        <button id="btn-codex-home" class="game-icon-btn" title="圣殿典籍">📖<span>典籍</span></button>
-        <button id="btn-bgm-home" class="game-icon-btn" title="背景音乐">🎵<span>音乐</span></button>
-        <button id="btn-mute-home" class="game-icon-btn" title="总音效">🔊<span>音效</span></button>
+        <button id="btn-back-title" class="game-icon-btn" title="返回标题封面"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg><span>封面</span></button>
+        <button id="btn-astrolabe-home" class="game-icon-btn gold-edge" title="永夜星盘 · 跨局永久天赋"><svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>星盘</span></button>
+        <button id="btn-codex-home" class="game-icon-btn" title="圣殿典籍"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M8 7h8M8 11h6"/></svg><span>典籍</span></button>
+        <button id="btn-bgm-home" class="game-icon-btn" title="背景音乐"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>音乐</span></button>
+        <button id="btn-mute-home" class="game-icon-btn" title="总音效"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>音效</span></button>
       </div>
     </div>
 
@@ -177,24 +177,24 @@
     <!-- 右上角：紧凑游戏功能图标坞 -->
     <div class="hud-top-right hud-icon-dock">
       <button id="btn-skills" class="game-icon-btn gold-edge" title="消耗技能点升级并进阶骑士技能体系">
-        ⚡<span>技能</span>
+        <svg class="svg-ico" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-12h-7z"/></svg><span>技能</span>
         <em id="sp-badge" class="icon-badge hidden">0</em>
       </button>
       <button id="btn-equip" class="game-icon-btn gold-edge" title="打开 5 槽装备、18 套装与无上限饰品">
-        🛡️<span>军械库</span>
+        <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.2 8.2-7 9.5C8.2 20.2 5 17 5 12V6z"/></svg><span>军械库</span>
         <em id="equip-count-badge" class="icon-badge">0</em>
       </button>
-      <button id="btn-shop" class="game-icon-btn" title="暗黑神炉锻造与炼金药水">⚒️<span>神炉</span></button>
-      <button id="btn-astrolabe" class="game-icon-btn gold-edge" title="永夜星盘 · 消耗星辰碎片永久强化全职业">🌌<span>星盘</span></button>
+      <button id="btn-shop" class="game-icon-btn" title="暗黑神炉锻造与炼金药水"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M14.5 4.5l5 5-9.5 9.5-5-5z"/><path d="M4 20l4-4"/><path d="M12 7l5 5"/></svg><span>神炉</span></button>
+      <button id="btn-astrolabe" class="game-icon-btn gold-edge" title="永夜星盘 · 消耗星辰碎片永久强化全职业"><svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>星盘</span></button>
       <button id="btn-mobile-menu" class="game-icon-btn gold-edge mobile-menu-toggle" type="button" title="更多功能（存档/地图/图鉴/倍速/音频）">☰<span>更多</span></button>
       <div id="hud-secondary-dock" class="hud-secondary-dock">
-        <button id="btn-savecode" class="game-icon-btn" title="战斗中随时保存并导出/导入跨设备存档码">💾<span>存档</span></button>
-        <button id="btn-map" class="game-icon-btn" title="远征地图">🗺️<span>地图</span></button>
-        <button id="btn-codex-battle" class="game-icon-btn" title="进化树与神器图鉴">📖<span>图鉴</span></button>
-        <button id="btn-speed" class="game-icon-btn" title="切换战斗动画速度">⏩<span id="speed-txt">1x</span></button>
-        <button id="btn-bgm" class="game-icon-btn" title="切换中世纪背景音乐">🎵<span id="bgm-txt">音乐</span></button>
-        <button id="btn-mute" class="game-icon-btn" title="总音量开关">🔊<span id="mute-txt">音效</span></button>
-        <button id="btn-new-run" class="game-icon-btn" title="返回选人祭坛">🚪<span>祭坛</span></button>
+        <button id="btn-savecode" class="game-icon-btn" title="战斗中随时保存并导出/导入跨设备存档码"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4"/><path d="M8 20v-6h8v6"/></svg><span>存档</span></button>
+        <button id="btn-map" class="game-icon-btn" title="远征地图"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>地图</span></button>
+        <button id="btn-codex-battle" class="game-icon-btn" title="进化树与神器图鉴"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M8 7h8M8 11h6"/></svg><span>图鉴</span></button>
+        <button id="btn-speed" class="game-icon-btn" title="切换战斗动画速度"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/></svg><span id="speed-txt">1x</span></button>
+        <button id="btn-bgm" class="game-icon-btn" title="切换中世纪背景音乐"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span id="bgm-txt">音乐</span></button>
+        <button id="btn-mute" class="game-icon-btn" title="总音量开关"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span id="mute-txt">音效</span></button>
+        <button id="btn-new-run" class="game-icon-btn" title="返回选人祭坛"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M9 4H5v16h4"/><path d="M15 8l4 4-4 4"/><path d="M9 12h10"/></svg><span>祭坛</span></button>
       </div>
     </div>
 
@@ -337,10 +337,10 @@
 
       <div class="modal-actions">
         <button id="btn-result-title" class="btn btn-outline">🏛️ 返回初始页面</button>
-        <button id="btn-result-astrolabe" class="btn btn-outline">🌌 永夜星盘</button>
-        <button id="btn-result-equip" class="btn btn-outline">🛡️ 军械库/套装</button>
-        <button id="btn-result-shop" class="btn btn-outline">⚒️ 神炉/买药</button>
-        <button id="btn-result-poster" class="btn btn-outline">📸 荣耀海报</button>
+        <button id="btn-result-astrolabe" class="btn btn-outline">永夜星盘</button>
+        <button id="btn-result-equip" class="btn btn-outline">军械库 / 套装</button>
+        <button id="btn-result-shop" class="btn btn-outline">暗黑神炉</button>
+        <button id="btn-result-poster" class="btn btn-outline">荣耀海报</button>
         <button id="btn-result-primary" class="btn btn-gold">继续下一关 (Space)</button>
       </div>
     </div>
@@ -351,12 +351,12 @@
     <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
         <div>
-          <h2>🛡️ 骑士军械库 · 纸娃娃神装与无上限饰品柜</h2>
+          <h2><svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.2 8.2-7 9.5C8.2 20.2 5 17 5 12V6z"/></svg>骑士军械库 · 纸娃娃神装与饰品柜</h2>
           <div id="equip-summary-bar" class="equip-summary-bar"></div>
         </div>
         <div class="modal-head-right">
-          <button id="btn-auto-equip" class="btn btn-gold btn-sm">⚡ 一键穿最强</button>
-          <button id="btn-sell-low" class="btn btn-outline btn-sm">💰 分解黑铁/青铜</button>
+          <button id="btn-auto-equip" class="btn btn-gold btn-sm">一键穿最强</button>
+          <button id="btn-sell-low" class="btn btn-outline btn-sm">分解黑铁 / 青铜</button>
           <button class="btn btn-outline btn-sm" data-close-modal="modal-equip">返回 ✕</button>
         </div>
       </div>
@@ -385,7 +385,7 @@
 
         <!-- 中：暗黑4 风格网格图标背包 + 选中装备详卡 -->
         <div class="bag-pane">
-          <div class="pane-label">🎒 战利品行囊（点击图标查看详情并穿戴）</div>
+          <div class="pane-label">◆ 战利品行囊（点击图标查看详情并穿戴）</div>
           <div id="equip-bag-grid" class="bag-icon-grid"></div>
           <div id="equip-inspector" class="equip-inspector">
             <div class="muted-txt">点击左侧已穿装备或上方行囊图标，查看完整属性与特技</div>
@@ -394,7 +394,7 @@
 
         <!-- 右：无上限独立饰品珠宝陈列柜 -->
         <div class="trophy-pane">
-          <div class="pane-label">💎 独立饰品陈列柜（佩戴无上限 ∞）</div>
+          <div class="pane-label">◆ 独立饰品陈列柜（佩戴无上限 ∞）</div>
           <div id="equip-acc-grid" class="trophy-grid"></div>
         </div>
       </div>
@@ -406,7 +406,7 @@
     <div class="modal-card modal-lg aaa-panel">
       <div class="modal-head">
         <div>
-          <h2>⚡ 骑士技能圣殿 · 体系研习（Lv.1 → Lv.5 圆满）</h2>
+          <h2><svg class="svg-ico" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-12h-7z"/></svg>骑士技能圣殿 · 体系研习（Lv.1 → Lv.5）</h2>
           <div id="skills-sp-bar" class="equip-summary-bar"></div>
         </div>
         <button class="btn btn-outline btn-sm" data-close-modal="modal-skills">返回 ✕</button>
@@ -419,7 +419,7 @@
   <div id="modal-ascend" class="modal hidden">
     <div class="modal-card modal-xl ascend-modal aaa-panel">
       <div class="ascend-header">
-        <span class="ascend-crown">👑</span>
+        <span class="ascend-crown">◆</span>
         <h2>独立血统 · 骑士升阶仪式</h2>
         <p id="ascend-subtitle" class="modal-desc"></p>
       </div>
@@ -431,42 +431,42 @@
   <div id="modal-shop" class="modal hidden">
     <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
-        <h2>⚒️ 暗黑神炉 2.0 · 圣物锻造 / +10 淬炼 / 套装重铸</h2>
+        <h2><svg class="svg-ico" viewBox="0 0 24 24"><path d="M14.5 4.5l5 5-9.5 9.5-5-5z"/><path d="M4 20l4-4"/><path d="M12 7l5 5"/></svg>暗黑神炉 · 圣物锻造 / 淬炼 / 重铸</h2>
         <div class="modal-head-right">
-          <span id="shop-gold" class="gold-counter">💰 0</span>
-          <span id="shop-dust" class="dust-counter">✨ 粉尘 0</span>
+          <span id="shop-gold" class="gold-counter">金币 0</span>
+          <span id="shop-dust" class="dust-counter">星尘 0</span>
           <button class="btn btn-outline btn-sm" data-close-modal="modal-shop">返回 ✕</button>
         </div>
       </div>
       <div class="shop-tabs">
-        <button id="tab-shop-forge" class="btn btn-gold btn-sm">🔥 圣物锻造 & 药柜</button>
-        <button id="tab-shop-enhance" class="btn btn-outline btn-sm">⚡ 装备淬炼 (+1~+10)</button>
-        <button id="tab-shop-reforge" class="btn btn-outline btn-sm">♻️ 套装定向重铸（终结4缺1）</button>
+        <button id="tab-shop-forge" class="btn btn-gold btn-sm">圣物锻造 & 药柜</button>
+        <button id="tab-shop-enhance" class="btn btn-outline btn-sm">装备淬炼 (+1~+10)</button>
+        <button id="tab-shop-reforge" class="btn btn-outline btn-sm">套装定向重铸</button>
       </div>
 
       <!-- 页签1：圣物锻造与炼金药柜 -->
       <div id="shop-pane-forge" class="shop-aaa-layout">
         <div>
-          <div class="pane-label">🔥 铁匠神炉祭坛（金币锻造套装 / 独立名器 / 突变神器）</div>
+          <div class="pane-label">◆ 铁匠神炉祭坛（金币锻造套装 / 独立名器 / 突变神器）</div>
           <div id="shop-forge-list" class="forge-altar-grid"></div>
           <div id="forge-result-box" class="forge-result-box"></div>
         </div>
         <div>
-          <div class="pane-label">🧪 炼金药水陈列柜（战斗即时饮用，不占回合）</div>
+          <div class="pane-label">◆ 炼金药水陈列柜（战斗即时饮用，不占回合）</div>
           <div id="shop-potion-list" class="apothecary-grid"></div>
         </div>
       </div>
 
       <!-- 页签2：装备 +1 ~ +10 零碎装淬炼强化 -->
       <div id="shop-pane-enhance" class="hidden">
-        <div class="pane-label">⚡ 消耗金币 + 星魂粉尘强化当前穿戴装备（100% 成功绝不碎装 · 每级全属性 +12% · +5/+10 解锁战场辉光！）</div>
+        <div class="pane-label">◆ 消耗金币与星魂粉尘强化当前装备（100% 成功不碎装 · 每级全属性 +12% · +5/+10 解锁战场辉光）</div>
         <div id="shop-enhance-grid" class="enhance-grid"></div>
         <div id="enhance-result-box" class="forge-result-box"></div>
       </div>
 
       <!-- 页签3：套装同品质定向部位重铸 -->
       <div id="shop-pane-reforge" class="hidden">
-        <div class="pane-label">♻️ 选中行囊里多余的【套装装备】，100% 保留原系列与品质，直接定向重铸成缺失部位（完整保留强化等级！）</div>
+        <div class="pane-label">◆ 选中行囊多余【套装装备】，保留原系列与品质，定向重铸为缺失部位（完整继承强化等级）</div>
         <div class="reforge-layout">
           <div id="reforge-bag-list" class="reforge-bag-list"></div>
           <div id="reforge-workbench" class="reforge-workbench"></div>
@@ -479,7 +479,7 @@
   <div id="modal-event" class="modal hidden">
     <div class="modal-card modal-lg aaa-panel event-modal">
       <div class="event-header">
-        <div id="event-icon" class="event-orb">🔥</div>
+        <div id="event-icon" class="event-orb">◆</div>
         <div>
           <div id="event-kicker" class="event-kicker">DARK ENCOUNTER</div>
           <h2 id="event-title">暗黑奇遇</h2>
@@ -489,7 +489,7 @@
       <div id="event-choices" class="event-choices"></div>
       <div id="event-outcome" class="event-outcome hidden"></div>
       <div id="event-footer" class="modal-actions hidden">
-        <button id="btn-event-continue" class="btn btn-gold">⚔️ 继续远征下一关</button>
+        <button id="btn-event-continue" class="btn btn-gold">继续远征下一关</button>
       </div>
     </div>
   </div>
@@ -498,7 +498,7 @@
   <div id="modal-map" class="modal hidden">
     <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
-        <h2>🗺️ 灾难远征沙盘（切换章节 · 点击节点出征或刷神装）</h2>
+        <h2><svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>灾难远征沙盘 · 切换章节与关卡节点</h2>
         <button class="btn btn-outline btn-sm" data-close-modal="modal-map">返回 ✕</button>
       </div>
       <div id="map-chapter-tabs" class="map-realm-tabs"></div>
@@ -510,17 +510,17 @@
   <div id="modal-codex" class="modal hidden">
     <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
-        <h2>📖 哈基米骑士典籍 · 圣殿编年史 / 进化树 / 25 神器</h2>
+        <h2><svg class="svg-ico" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M8 7h8M8 11h6"/></svg>圣殿典籍 · 编年史 / 血统进化树 / 25 神器</h2>
         <div class="modal-head-right">
-          <button id="tab-codex-story" class="btn btn-outline btn-sm">📜 圣殿编年史</button>
-          <button id="tab-codex-tree" class="btn btn-gold btn-sm">👑 独立进化树</button>
-          <button id="tab-codex-art" class="btn btn-outline btn-sm">🌟 25 大传说神器</button>
+          <button id="tab-codex-story" class="btn btn-outline btn-sm">圣殿编年史</button>
+          <button id="tab-codex-tree" class="btn btn-gold btn-sm">独立进化树</button>
+          <button id="tab-codex-art" class="btn btn-outline btn-sm">25 大传说神器</button>
           <button class="btn btn-outline btn-sm" data-close-modal="modal-codex">关闭 ✕</button>
         </div>
       </div>
       <div id="codex-content" class="codex-content"></div>
       <div class="codex-music-credits" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,215,128,0.14);font-size:11px;color:#8e869c;text-align:center;line-height:1.5;">
-        🎵 原声管弦配乐：<em>Oppressive Gloom / Clash Defiant / Dark Fog / Danse Macabre / Final Battle of the Dark Wizards / Crossing the Chasm</em> — Kevin MacLeod (incompetech.com) · CC BY 4.0
+        原声管弦配乐：<em>Oppressive Gloom / Clash Defiant / Dark Fog / Danse Macabre / Final Battle of the Dark Wizards / Crossing the Chasm</em> — Kevin MacLeod (incompetech.com) · CC BY 4.0
       </div>
     </div>
   </div>
@@ -528,15 +528,15 @@
   <!-- ==================== 弹窗：第5章终极通关盛典 ==================== -->
   <div id="modal-final" class="modal hidden">
     <div class="modal-card modal-md final-modal">
-      <div class="ascend-crown">🏆</div>
-      <h2 id="final-modal-heading">传 说 终 局 达 成 ！</h2>
+      <div class="ascend-crown">◆</div>
+      <h2 id="final-modal-heading">传 说 终 局 达 成</h2>
       <canvas id="final-knight-canvas" width="160" height="160"></canvas>
       <div id="final-summary" class="final-summary"></div>
       <div class="modal-actions">
-        <button id="btn-final-sanctum" class="btn btn-gold hidden">🌌 撕裂日蚀 · 踏入隐藏第六章《原初星庭》</button>
-        <button id="btn-final-poster" class="btn btn-outline">📸 保存终局通关海报</button>
-        <button id="btn-final-keep" class="btn btn-outline">🗺️ 留在本局刷神器</button>
-        <button id="btn-final-new" class="btn btn-gold">⚔️ 开启新职业进化树</button>
+        <button id="btn-final-sanctum" class="btn btn-gold hidden">撕裂日蚀 · 踏入隐藏第六章《原初星庭》</button>
+        <button id="btn-final-poster" class="btn btn-outline">保存终局通关海报</button>
+        <button id="btn-final-keep" class="btn btn-outline">留在本局刷神器</button>
+        <button id="btn-final-new" class="btn btn-gold">开启新职业进化树</button>
       </div>
     </div>
   </div>
@@ -586,17 +586,17 @@
     <div class="cinema-bar bottom-bar"></div>
   </div>
 
-  <!-- ==================== 弹窗：🌌 永夜星盘（跨局永久传承天赋） ==================== -->
+  <!-- ==================== 弹窗：永夜星盘（跨局永久传承天赋） ==================== -->
   <div id="modal-astrolabe" class="modal hidden">
     <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
         <div>
-          <h2>🌌 永夜星盘 · 星核永久传承（跨局生效 · 永不丢失）</h2>
+          <h2><svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>永夜星盘 · 星核永久传承</h2>
           <div id="astrolabe-summary" class="equip-summary-bar"></div>
         </div>
         <div class="modal-head-right">
-          <span id="astrolabe-shards" class="dust-counter">✨ 星辰碎片 0</span>
-          <button id="btn-astrolabe-reset" class="btn btn-outline btn-sm">♻️ 免费洗点返还</button>
+          <span id="astrolabe-shards" class="dust-counter">星辰碎片 0</span>
+          <button id="btn-astrolabe-reset" class="btn btn-outline btn-sm">免费洗点返还</button>
           <button class="btn btn-outline btn-sm" data-close-modal="modal-astrolabe">返回 ✕</button>
         </div>
       </div>
@@ -610,30 +610,30 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗：💾 战斗实时存档与跨设备存档码导入 / 导出 ==================== -->
+  <!-- ==================== 弹窗：战斗实时存档与跨设备存档码导入 / 导出 ==================== -->
   <div id="modal-savecode" class="modal hidden">
     <div class="modal-card modal-lg aaa-panel">
       <div class="modal-head">
         <div>
-          <h2>💾 圣殿封存 · 战斗存档与跨设备迁移</h2>
+          <h2><svg class="svg-ico" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4"/><path d="M8 20v-6h8v6"/></svg>圣殿封存 · 战斗存档与跨设备迁移</h2>
           <div id="savecode-summary" class="equip-summary-bar">封存当前关卡入口、全部神装、永夜星盘、25 神器图鉴与多周目进度（导入后从本关开局满血重战）</div>
         </div>
         <button class="btn btn-outline btn-sm" data-close-modal="modal-savecode">返回 ✕</button>
       </div>
       <div class="savecode-body">
         <div class="savecode-section">
-          <div class="pane-label">📤 当前存档码（打开即自动封存当前关卡入口、神装、星盘与周目；导入后从本关开局重战）</div>
+          <div class="pane-label">◆ 当前存档码（打开即自动封存当前关卡入口、神装、星盘与周目；导入后从本关开局重战）</div>
           <textarea id="savecode-export-area" class="savecode-textarea" readonly rows="4"></textarea>
           <div class="savecode-row">
-            <button id="btn-savecode-copy" class="btn btn-gold btn-sm">📋 一键复制存档码</button>
+            <button id="btn-savecode-copy" class="btn btn-gold btn-sm">一键复制存档码</button>
             <span id="savecode-copy-msg" class="savecode-status"></span>
           </div>
         </div>
         <div class="savecode-section">
-          <div class="pane-label">📥 导入其他设备的存档码（粘贴以 HKM1: 开头的存档串并导入）</div>
+          <div class="pane-label">◆ 导入其他设备的存档码（粘贴以 HKM1: 开头的存档串并导入）</div>
           <textarea id="savecode-import-area" class="savecode-textarea" rows="4" placeholder="在此粘贴 HKM1:... 存档码"></textarea>
           <div class="savecode-row">
-            <button id="btn-savecode-import" class="btn btn-outline btn-sm">⚡ 校验并导入存档</button>
+            <button id="btn-savecode-import" class="btn btn-outline btn-sm">校验并导入存档</button>
             <span id="savecode-import-msg" class="savecode-status"></span>
           </div>
         </div>
@@ -648,7 +648,7 @@
   </div>
 
   <!-- v26.4 单文件极速合包（由 build_bundle.py 自动合并全部 15 个 js/*.js，16 请求压至 2 请求，首屏提速 3~5 倍！） -->
-  <script src="dist/app.min.js?v=26.13"></script>
+  <script src="dist/app.min.js?v=27.0"></script>
   <script>
     // v26.10 边玩边缓存完整离线包（Service Worker）：仅公网启用；本地 127.0.0.1/localhost 自动注销旧 SW 并清缓存，确保本地预览永远秒见最新样式！
     (function () {
@@ -667,7 +667,7 @@
           return;
         }
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('sw.js?v=26.13').then(function (reg) {
+          navigator.serviceWorker.register('sw.js?v=27.0').then(function (reg) {
             var triggerTrickle = function () {
               var sw = reg.active || navigator.serviceWorker.controller;
               if (sw) sw.postMessage({ type: 'CACHE_ALL_OFFLINE' });

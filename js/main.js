@@ -70,6 +70,11 @@ window.Hakimi.App = (function () {
     if (tt) tt.classList.add('hidden');
   }
 
+  const SVG_SND_ON = '<svg class="svg-ico" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  const SVG_SND_OFF = '<svg class="svg-ico" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>';
+  const SVG_BGM_ON = '<svg class="svg-ico" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
+  const SVG_BGM_OFF = '<svg class="svg-ico" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><path d="M4 4l16 16"/></svg>';
+
   function syncAudioButtons() {
     const m = Audio.isMuted();
     const bgm = Audio.isBgmOn();
@@ -80,7 +85,7 @@ window.Hakimi.App = (function () {
           el.textContent = m ? '✕' : '◈';
           el.title = m ? '已静音（点击开启音效）' : '音效已开启';
         } else {
-          el.innerHTML = `${m ? '🔇' : '🔊'}<span>${m ? '静音' : '音效'}</span>`;
+          el.innerHTML = `${m ? SVG_SND_OFF : SVG_SND_ON}<span>${m ? '静音' : '音效'}</span>`;
         }
         el.classList.toggle('off', m);
       }
@@ -92,7 +97,7 @@ window.Hakimi.App = (function () {
           el.textContent = bgm ? '♪' : '♪';
           el.title = bgm ? '音乐已开启' : '音乐已关闭';
         } else {
-          el.innerHTML = `${bgm ? '🎵' : '🔕'}<span>${bgm ? '音乐' : '关乐'}</span>`;
+          el.innerHTML = `${bgm ? SVG_BGM_ON : SVG_BGM_OFF}<span>${bgm ? '音乐' : '关乐'}</span>`;
         }
         el.classList.toggle('off', !bgm);
       }
@@ -278,42 +283,63 @@ window.Hakimi.App = (function () {
     anim();
   }
 
+  function highlightSkillNumbers(text) {
+    return String(text || '').replace(/(\+?\d+(?:\.\d+)?%?(?:\s*回合|\s*层)?|【[^】]+】)/g, '<span class="hl-num">$1</span>');
+  }
+
   function updateSelectDossier(cid) {
     const cls = CLASSES[cid];
     const unlocked = isClassUnlocked(cid);
     const lockMeta = window.Hakimi.Story && window.Hakimi.Story.LOCKED_CLASS_LORE && window.Hakimi.Story.LOCKED_CLASS_LORE[cid];
-    $('showcase-caption').textContent = unlocked ? `${cls.name} · ${cls.role}` : `🔒 禁忌血脉 · ${cls.name}`;
+    $('showcase-caption').textContent = unlocked ? `${cls.name} · ${cls.role}` : `禁忌血脉 · ${cls.name}`;
     $('dossier-name').textContent = cls.name;
     $('dossier-role').textContent = unlocked ? cls.role : (lockMeta ? lockMeta.faction : '封印血脉');
     $('dossier-desc').textContent = cls.desc;
     $('dossier-stats').innerHTML = `
-      <span>❤️ 生命 ${cls.stats.hp}</span>
-      <span>⚔️ 攻击 ${cls.stats.atk}</span>
-      <span>🛡️ 防御 ${cls.stats.def}</span>
-      <span>💥 暴击 ${cls.stats.crit}%</span>
-      <span>💨 闪避 ${cls.stats.dodge}%</span>
+      <div class="dossier-stat-cell"><span class="ds-lbl">生命</span><span class="ds-val">${cls.stats.hp}</span></div>
+      <div class="dossier-stat-cell is-accent"><span class="ds-lbl">攻击</span><span class="ds-val">${cls.stats.atk}</span></div>
+      <div class="dossier-stat-cell"><span class="ds-lbl">防御</span><span class="ds-val">${cls.stats.def}</span></div>
+      <div class="dossier-stat-cell is-accent"><span class="ds-lbl">暴击</span><span class="ds-val">${cls.stats.crit}%</span></div>
+      <div class="dossier-stat-cell"><span class="ds-lbl">闪避</span><span class="ds-val">${cls.stats.dodge}%</span></div>
     `;
     if (!unlocked && lockMeta) {
       $('dossier-passive').innerHTML = `
         <div class="dossier-lock-scroll">
-          <div>🔒 <b>教廷封印密卷：</b>${lockMeta.whisper}</div>
+          <div><b>◆ 教廷封印密卷：</b>${lockMeta.whisper}</div>
           <div style="margin-top:4px">✦ 解封条件：<b>${lockMeta.milestone}</b></div>
         </div>
       `;
     } else {
-      $('dossier-passive').innerHTML = `<b>✦ 被动 · ${cls.passive.name}：</b>${cls.passive.desc}`;
+      $('dossier-passive').innerHTML = `<b>◆ 被动 · ${cls.passive.name}</b> — ${highlightSkillNumbers(cls.passive.desc)}`;
     }
-    const basicRow = `<div class="d-skill-row d-basic-row"><b>${cls.basic.icon} 普攻 · ${cls.basic.name}</b>（无CD·+1战魂）：${cls.basic.desc}</div>`;
+    const roman = ['I', 'II', 'III'];
+    const basicRow = `
+      <div class="d-skill-row d-basic-row">
+        <div class="d-sk-sigil">普</div>
+        <div class="d-sk-main">
+          <div class="d-sk-name">${cls.basic.name}</div>
+          <div class="d-sk-desc">${highlightSkillNumbers(cls.basic.desc)}</div>
+        </div>
+        <div class="d-sk-cd">无CD · +1魂</div>
+      </div>`;
     $('dossier-skills').innerHTML =
       basicRow +
       cls.skills
-        .map((s) => `<div class="d-skill-row"><b>${s.icon} ${s.name}</b>（CD ${s.cd}）：${s.desc}</div>`)
+        .map((s, idx) => `
+          <div class="d-skill-row">
+            <div class="d-sk-sigil">${roman[idx] || idx + 1}</div>
+            <div class="d-sk-main">
+              <div class="d-sk-name">${s.name}</div>
+              <div class="d-sk-desc">${highlightSkillNumbers(s.desc)}</div>
+            </div>
+            <div class="d-sk-cd">CD ${s.cd}</div>
+          </div>`)
         .join('');
     const startBtn = $('btn-start-expedition');
     if (!unlocked && lockMeta) {
       startBtn.disabled = true;
       startBtn.classList.add('is-locked-btn');
-      startBtn.textContent = `🔒 ${lockMeta.milestone}`;
+      startBtn.textContent = `封印未解 · ${lockMeta.milestone}`;
     } else {
       startBtn.disabled = false;
       startBtn.classList.remove('is-locked-btn');

@@ -992,8 +992,8 @@ window.Hakimi.createUIModals = function (appCtx) {
       const unlockedCnt = chrons.filter((c) => reached >= c.unlockStage).length;
       let html = `
         <div class="codex-story-head">
-          <div class="codex-summary" style="margin:0">圣殿编年史已解锁：<b>${unlockedCnt} / ${chrons.length} 幕</b>（随远征通关章节自动解锁完整三百年日蚀真相！）</div>
-          <button id="btn-codex-replay-pro" class="btn btn-gold btn-sm">🎬 重温开场序幕</button>
+          <div class="codex-summary" style="margin:0">圣殿编年史已解锁：<b>${unlockedCnt} / ${chrons.length} 幕</b>（随远征通关章节自动解锁完整三百年日蚀真相）</div>
+          <button id="btn-codex-replay-pro" class="btn btn-gold btn-sm">重温开场序幕</button>
         </div>
         <div class="chronicle-list">
       `;
@@ -1002,7 +1002,7 @@ window.Hakimi.createUIModals = function (appCtx) {
         html += `
           <div class="chronicle-card ${isOpen ? 'open' : 'locked'}">
             <div class="chron-top">
-              <span class="chron-act">${isOpen ? '📜' : '🔒'} ${c.act}</span>
+              <span class="chron-act">${isOpen ? '◆' : '◇'} ${c.act}</span>
               <span class="chron-title">${isOpen ? c.title : '未解锁篇章'}</span>
             </div>
             <p class="chron-body">${isOpen ? c.body : `推进至第 ${c.unlockStage + 1} 关后自动解锁本幕圣殿密卷……`}</p>
@@ -1158,8 +1158,8 @@ window.Hakimi.createUIModals = function (appCtx) {
     const spentSp = calcTotalSpentSp(appCtx.getRunState());
     const spBar = $('skills-sp-bar');
     spBar.innerHTML = `
-      <span>当前骑士等级：Lv.${appCtx.getRunState().level || 1} ｜ 可用技能点（SP）：<b>${sp}</b> 点（升级消耗：Lv.2需1点 · Lv.3需2点 · Lv.4需3点 · Lv.5需4点）</span>
-      ${spentSp > 0 ? `<button id="btn-skills-respec" class="btn btn-outline btn-sm" style="margin-left:10px;padding:3px 9px;font-size:11px;">♻️ 免费洗点返还 ${spentSp} SP</button>` : ''}
+      <span>当前骑士等级：Lv.${appCtx.getRunState().level || 1} ｜ 可用技能点（SP）：<b>${sp}</b> 点（升级消耗：Lv.2需1 · Lv.3需2 · Lv.4需3 · Lv.5需4）</span>
+      ${spentSp > 0 ? `<button id="btn-skills-respec" class="btn btn-outline btn-sm" style="margin-left:10px;padding:3px 10px;font-size:11px;">免费洗点返还 ${spentSp} SP</button>` : ''}
     `;
     const respecBtn = $('btn-skills-respec');
     if (respecBtn) {
@@ -1182,6 +1182,8 @@ window.Hakimi.createUIModals = function (appCtx) {
     const grid = $('skills-upgrade-grid');
     grid.innerHTML = '';
 
+    const romanIdx = ['I', 'II', 'III'];
+    const hlNum = (txt) => String(txt || '').replace(/(\+?\d+(?:\.\d+)?%?(?:\s*回合|\s*层)?|【[^】]+】)/g, '<span class="hl-num">$1</span>');
     comp.skills.forEach((sk, idx) => {
       const lv = sk.level;
       const isMax = lv >= 5;
@@ -1199,23 +1201,23 @@ window.Hakimi.createUIModals = function (appCtx) {
         const perks = [`威力加成 +${curBoost}% → +${nxtBoost}%`];
         if (lv + 1 === 3) perks.push('解锁职业专属机制进阶');
         if (lv + 1 === 4) perks.push(sk.cd > 2 ? '基础冷却 -1 回合 + 高阶特效' : '解锁宗师高阶特效');
-        if (lv + 1 === 5) perks.push('🌟 圆满质变：必定暴击 + 特效倍增');
+        if (lv + 1 === 5) perks.push('圆满质变：必定暴击 + 特效倍增');
         nextPreviewHtml = `<div class="sk-next-preview"><b>升至 Lv.${lv + 1} 预览（消耗 ${cost} SP）：</b>${perks.join(' · ')}</div>`;
       } else if (isMax) {
-        nextPreviewHtml = `<div class="sk-next-preview is-max-preview"><b>🌟 体系圆满：</b>技能威力与专属质变特效已全面觉醒！</div>`;
+        nextPreviewHtml = `<div class="sk-next-preview is-max-preview"><b>◆ 体系圆满：</b>技能威力与专属质变特效已全面觉醒。</div>`;
       }
       card.innerHTML = `
-        <div class="sk-rune-orb">${locked ? '🔒' : sk.icon}</div>
+        <div class="sk-rune-orb"><span>${locked ? '封' : (romanIdx[idx] || idx + 1)}</span></div>
         <div class="sk-up-head">
           <span>${sk.name}</span>
-          <span>${locked ? `Lv.${sk.unlockLevel}解锁` : `Lv.${lv}/5`}</span>
+          <span>${locked ? `Lv.${sk.unlockLevel} 解锁` : `Lv.${lv} / 5`}</span>
         </div>
         <div class="sk-up-pips">${pips}</div>
-        <div class="lc-stats">基础冷却：${sk.cd} 回合</div>
-        <div class="lc-skill">${sk.desc}</div>
+        <div class="lc-stats">基础冷却 · ${sk.cd} 回合</div>
+        <div class="lc-skill">${hlNum(sk.desc)}</div>
         ${nextPreviewHtml}
         <button class="btn ${canAfford ? 'btn-gold' : 'btn-muted'} sk-up-btn" ${canAfford ? '' : 'disabled'}>
-          ${locked ? `🔒 达到 Lv.${sk.unlockLevel} 自动习得` : isMax ? '🌟 已达体系圆满 Lv.5' : canAfford ? `⚡ 消耗 ${cost} SP 升至 Lv.${lv + 1}` : `需 ${cost} SP（还差 ${cost - sp} 点）`}
+          ${locked ? `达到 Lv.${sk.unlockLevel} 自动习得` : isMax ? '◆ 已达体系圆满 Lv.5' : canAfford ? `消耗 ${cost} SP · 研习至 Lv.${lv + 1}` : `需 ${cost} SP（还差 ${cost - sp} 点）`}
         </button>
       `;
       const btn = card.querySelector('.sk-up-btn');
@@ -1244,15 +1246,15 @@ window.Hakimi.createUIModals = function (appCtx) {
       const potCard = document.createElement('div');
       potCard.className = 'sk-up-card is-max';
       potCard.style.gridColumn = '1 / -1';
-      potCard.style.borderColor = '#72efdd';
+      potCard.style.borderColor = 'rgba(226, 186, 102, 0.72)';
       potCard.innerHTML = `
         <div class="sk-up-head" style="justify-content:center;gap:12px;">
-          <span>🌌 星核潜能突破（溢出技能点回收）</span>
-          <span style="color:#72efdd">当前 Lv.${potLv}（基础全属性 +${potLv * 4}%）</span>
+          <span>◆ 星核潜能突破（溢出技能点回收）</span>
+          <span style="color:#e6c67c">当前 Lv.${potLv}（基础全属性 +${potLv * 4}%）</span>
         </div>
-        <div class="lc-skill" style="text-align:center;">三大技能均已圆满！每消耗 1 点溢出技能点（SP），永久提升基础生命、攻击、防御 +4%！</div>
+        <div class="lc-skill" style="text-align:center;">三大技能均已圆满！每消耗 1 点溢出技能点（SP），永久提升基础生命、攻击、防御 +4%。</div>
         <button id="btn-sp-potential" class="btn ${sp > 0 ? 'btn-gold' : 'btn-muted'} sk-up-btn" ${sp > 0 ? '' : 'disabled'}>
-          ${sp > 0 ? `🌌 消耗 1 SP 突破至潜能 Lv.${potLv + 1}（全属性 +${(potLv + 1) * 4}%）` : '继续升级获取更多技能点'}
+          ${sp > 0 ? `消耗 1 SP · 突破至潜能 Lv.${potLv + 1}（全属性 +${(potLv + 1) * 4}%）` : '继续升级获取更多技能点'}
         </button>
       `;
       potCard.querySelector('#btn-sp-potential').addEventListener('click', () => {

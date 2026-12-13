@@ -2257,3 +2257,611 @@ html, body {
   .cutin-img { width: 80px; height: 80px; }
   .cutin-title { font-size: 18px; }
 }
+
+
+/* ============================================================================
+   v27.0 全站 3A 暗黑哥特圣典设计系统（Sanctum 3A Design System）
+   三色纪律：黑曜石 #0b0910 · 暖羊皮纸 #ebe2cd · 古铜暗金 #c8a45c（暴击/警示点缀暗绯红 #d94854）
+   全面统一：择主页 · 技能圣殿 · 圣殿典籍 · 军械库 · 暗黑神炉 · 永夜星盘 · 远征沙盘 · 结算与奇遇
+   ============================================================================ */
+
+/* ---- 单色蚀刻 SVG 图标基础规范 ---- */
+.svg-ico {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  vertical-align: -3px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.game-icon-btn .svg-ico {
+  width: 18px;
+  height: 18px;
+  color: #d9be83;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+.game-icon-btn:hover .svg-ico {
+  color: #fff2cc;
+  transform: translateY(-1px);
+}
+.modal-head h2 .svg-ico {
+  width: 18px;
+  height: 18px;
+  color: #c8a45c;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+/* ---- 全局按钮重塑：深黑曜石金刃圣剑风格（彻底告别明黄页游广告条！） ---- */
+.btn {
+  border-radius: 3px;
+  font-family: var(--font-display);
+  letter-spacing: 1px;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+.btn-gold {
+  background: linear-gradient(180deg, rgba(54, 40, 22, 0.96) 0%, rgba(24, 17, 11, 0.98) 100%);
+  color: #f4e2b8;
+  border: 1px solid rgba(212, 172, 88, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 175, 0.22), 0 4px 16px rgba(0, 0, 0, 0.55);
+  font-weight: 700;
+}
+.btn-gold:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(78, 57, 29, 0.98) 0%, rgba(34, 24, 14, 0.99) 100%);
+  border-color: rgba(242, 206, 126, 0.95);
+  color: #fff8e6;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 196, 0.35), 0 0 18px rgba(212, 172, 88, 0.26);
+  transform: translateY(-1px);
+}
+.btn-outline {
+  background: linear-gradient(180deg, rgba(22, 18, 28, 0.92) 0%, rgba(12, 10, 17, 0.96) 100%);
+  color: #d7ccb4;
+  border: 1px solid rgba(196, 162, 92, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 220, 0.05);
+}
+.btn-outline:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(36, 28, 44, 0.95) 0%, rgba(18, 14, 24, 0.98) 100%);
+  border-color: rgba(212, 172, 88, 0.65);
+  color: #f6ead0;
+}
+.btn-muted, .btn:disabled {
+  background: rgba(16, 13, 21, 0.78);
+  color: rgba(168, 158, 142, 0.55);
+  border: 1px solid rgba(130, 118, 96, 0.2);
+  box-shadow: none;
+}
+
+/* ---- 全局弹窗容器重塑：黑曜石锋利倒角 + 双层古铜细金内框 ---- */
+.modal {
+  background: radial-gradient(ellipse at 50% 42%, rgba(12, 9, 18, 0.84) 0%, rgba(4, 2, 7, 0.94) 100%);
+  backdrop-filter: blur(8px);
+}
+.modal-card,
+.aaa-panel {
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, rgba(19, 15, 25, 0.97) 0%, rgba(10, 8, 15, 0.99) 100%) !important;
+  border: 1px solid rgba(206, 168, 92, 0.42) !important;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.82),
+    inset 0 0 0 1px rgba(206, 168, 92, 0.12),
+    inset 0 1px 0 rgba(246, 218, 152, 0.26) !important;
+}
+.modal-head {
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(206, 168, 92, 0.22);
+}
+.modal-head h2 {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #efe1be;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+}
+.equip-summary-bar {
+  color: #a99d88;
+  font-size: 12px;
+  margin-top: 4px;
+  letter-spacing: 0.4px;
+}
+.equip-summary-bar b {
+  color: #e6c67c;
+}
+.pane-label {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  letter-spacing: 1.4px;
+  color: #d6ba7d;
+  padding: 0 0 6px 0;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(206, 168, 92, 0.18);
+  background: transparent;
+}
+.gold-counter, .dust-counter {
+  border-radius: 3px;
+  font-family: var(--font-display);
+  letter-spacing: 0.6px;
+  background: rgba(24, 19, 13, 0.86);
+  border: 1px solid rgba(206, 168, 92, 0.36);
+  color: #e8cc88;
+}
+.dust-counter {
+  background: rgba(20, 17, 29, 0.88);
+  border-color: rgba(176, 152, 214, 0.36);
+  color: #d5c4f0;
+}
+
+/* ---- 顶栏功能按钮统一：蚀刻黑曜石方徽 ---- */
+.game-icon-btn {
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(22, 18, 28, 0.9) 0%, rgba(11, 9, 16, 0.95) 100%);
+  border: 1px solid rgba(200, 164, 92, 0.26);
+  color: #cfc3aa;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.06);
+}
+.game-icon-btn.gold-edge {
+  border-color: rgba(212, 172, 88, 0.52);
+}
+.game-icon-btn:hover {
+  border-color: rgba(236, 198, 118, 0.86);
+  background: linear-gradient(180deg, rgba(38, 30, 22, 0.94) 0%, rgba(16, 12, 18, 0.98) 100%);
+  color: #fff3d4;
+}
+.game-icon-btn span {
+  font-family: var(--font-display);
+  letter-spacing: 0.8px;
+  font-size: 10.5px;
+  color: #cabfa8;
+}
+.game-pill-btn.gold {
+  border-radius: 3px;
+  font-family: var(--font-display);
+  letter-spacing: 1.4px;
+  background: linear-gradient(180deg, rgba(64, 47, 24, 0.96) 0%, rgba(28, 20, 12, 0.98) 100%);
+  color: #f6e4ba;
+  border: 1px solid rgba(224, 184, 98, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 184, 0.25), 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+.game-pill-btn.gold:hover {
+  border-color: #f6da94;
+  color: #fff9e8;
+  box-shadow: 0 0 20px rgba(214, 174, 90, 0.32);
+}
+
+/* ============================================================================
+   第 1 批重点改造 ①：骑士择主页（#screen-select 黑曜石圣典卷轴）
+   ============================================================================ */
+.portrait-sanctuary-frame {
+  border-radius: 4px;
+  border: 1px solid rgba(212, 172, 88, 0.52);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.78),
+    inset 0 0 0 1px rgba(212, 172, 88, 0.14);
+}
+.showcase-caption {
+  font-family: var(--font-display);
+  letter-spacing: 2.2px;
+  color: #d6c39b;
+  font-size: 13px;
+}
+.hero-dossier {
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(18, 14, 23, 0.94) 0%, rgba(10, 8, 14, 0.97) 100%);
+  border: 1px solid rgba(206, 168, 92, 0.38);
+  box-shadow:
+    0 20px 54px rgba(0, 0, 0, 0.78),
+    inset 0 0 0 1px rgba(206, 168, 92, 0.1),
+    inset 0 1px 0 rgba(246, 218, 152, 0.22);
+  padding: 15px 18px 14px;
+}
+.select-topbar .game-tagline {
+  font-size: 11.5px;
+  max-width: min(460px, 42vw);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dossier-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(206, 168, 92, 0.22);
+}
+.dossier-name {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #f3e4c2;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+.dossier-role {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  color: #c8a45c;
+  background: rgba(200, 164, 92, 0.08);
+  border: 1px solid rgba(200, 164, 92, 0.32);
+  border-radius: 2px;
+  padding: 3px 9px;
+}
+.dossier-desc {
+  color: #b7ad9c;
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin: 8px 0 9px;
+}
+/* 5 项单色铭文属性条（彻底告别彩色红心/蓝盾药丸） */
+.dossier-stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.dossier-stat-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 4px;
+  background: rgba(14, 11, 19, 0.85);
+  border: 1px solid rgba(200, 164, 92, 0.2);
+  border-radius: 2px;
+}
+.dossier-stat-cell .ds-lbl {
+  font-size: 10.5px;
+  letter-spacing: 1px;
+  color: #938878;
+}
+.dossier-stat-cell .ds-val {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: #efe0bd;
+  margin-top: 1px;
+}
+.dossier-stat-cell.is-accent .ds-val {
+  color: #e4b96c;
+}
+.dossier-passive {
+  background: linear-gradient(90deg, rgba(200, 164, 92, 0.11) 0%, rgba(16, 13, 21, 0.65) 100%);
+  border: 1px solid rgba(200, 164, 92, 0.24);
+  border-left: 2.5px solid #c8a45c;
+  border-radius: 2px;
+  padding: 7px 10px;
+  font-size: 12px;
+  line-height: 1.48;
+  color: #d8ccb4;
+  margin-bottom: 8px;
+}
+.dossier-passive b {
+  font-family: var(--font-display);
+  color: #edd08c;
+  letter-spacing: 0.6px;
+}
+/* 3A 技能条目卡：左罗马序徽 + 中技能名与精炼描述 + 右独立 CD 铭牌 */
+.dossier-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.d-skill-row {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: start;
+  gap: 9px;
+  padding: 6px 10px;
+  background: rgba(13, 11, 18, 0.82);
+  border: 1px solid rgba(196, 162, 92, 0.16);
+  border-radius: 2px;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.d-skill-row:hover {
+  border-color: rgba(212, 172, 88, 0.42);
+  background: rgba(24, 19, 30, 0.9);
+}
+.d-skill-row.d-basic-row {
+  border-color: rgba(168, 152, 128, 0.22);
+}
+.d-sk-sigil {
+  width: 26px;
+  height: 26px;
+  border-radius: 2px;
+  border: 1px solid rgba(200, 164, 92, 0.42);
+  background: radial-gradient(circle, rgba(200, 164, 92, 0.14) 0%, rgba(12, 10, 16, 0.95) 100%);
+  color: #e4c47e;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+.d-sk-main {
+  min-width: 0;
+}
+.d-sk-name {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #f0e3c6;
+  margin-bottom: 2px;
+}
+.d-sk-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #afa595;
+}
+.d-sk-desc .hl-num {
+  color: #ebc87c;
+  font-weight: 700;
+}
+.d-sk-cd {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  color: #c6ab74;
+  background: rgba(200, 164, 92, 0.08);
+  border: 1px solid rgba(200, 164, 92, 0.28);
+  border-radius: 2px;
+  padding: 2px 7px;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+.btn-start-game {
+  border-radius: 3px;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  background: linear-gradient(180deg, rgba(66, 48, 24, 0.96) 0%, rgba(28, 19, 11, 0.99) 100%);
+  color: #f6e4bc;
+  border: 1px solid rgba(226, 184, 96, 0.82);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 186, 0.3), 0 8px 24px rgba(0, 0, 0, 0.62);
+}
+.btn-start-game:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(92, 67, 33, 0.98) 0%, rgba(38, 27, 15, 0.99) 100%);
+  border-color: #f8de9c;
+  color: #fff9ea;
+  box-shadow: inset 0 1px 0 rgba(255, 244, 208, 0.4), 0 0 26px rgba(214, 174, 90, 0.34);
+}
+.class-dock {
+  border-radius: 4px;
+  background: rgba(11, 9, 16, 0.88);
+  border: 1px solid rgba(200, 164, 92, 0.24);
+}
+.dock-medallion {
+  border-radius: 3px;
+  background: rgba(18, 14, 24, 0.86);
+  border: 1px solid rgba(196, 162, 92, 0.18);
+  color: #b7ac9a;
+}
+.dock-medallion.active {
+  border-color: rgba(226, 184, 96, 0.82);
+  background: linear-gradient(180deg, rgba(44, 33, 20, 0.92) 0%, rgba(18, 14, 22, 0.96) 100%);
+  color: #f5e3ba;
+  box-shadow: inset 0 1px 0 rgba(255, 234, 182, 0.22), 0 0 16px rgba(206, 168, 92, 0.2);
+}
+
+/* ============================================================================
+   第 1 批重点改造 ②：骑士技能圣殿（#modal-skills 三联圣堂刻碑立柱）
+   ============================================================================ */
+.skills-upgrade-grid {
+  gap: 14px;
+}
+.sk-up-card {
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, rgba(22, 18, 29, 0.96) 0%, rgba(12, 9, 17, 0.99) 100%) !important;
+  border: 1px solid rgba(200, 164, 92, 0.28) !important;
+  box-shadow: inset 0 0 0 1px rgba(200, 164, 92, 0.08), 0 10px 26px rgba(0, 0, 0, 0.52) !important;
+  padding: 18px 16px 16px !important;
+  position: relative;
+}
+.sk-up-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(226, 186, 102, 0.65), transparent);
+}
+.sk-up-card.is-max {
+  border-color: rgba(226, 186, 102, 0.68) !important;
+  box-shadow: inset 0 0 0 1px rgba(226, 186, 102, 0.16), 0 0 24px rgba(206, 168, 92, 0.14) !important;
+}
+.sk-rune-orb {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 3px !important;
+  transform: rotate(45deg);
+  margin: 4px auto 16px !important;
+  background: radial-gradient(circle, rgba(200, 164, 92, 0.18) 0%, rgba(13, 10, 19, 0.96) 78%) !important;
+  border: 1px solid rgba(214, 174, 90, 0.62) !important;
+  box-shadow: 0 0 16px rgba(206, 168, 92, 0.16), inset 0 0 0 2px rgba(10, 8, 15, 0.85) !important;
+}
+.sk-rune-orb > span {
+  transform: rotate(-45deg);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: #f0d79c;
+  letter-spacing: 1px;
+}
+.sk-up-head {
+  font-family: var(--font-display);
+  font-size: 16px !important;
+  letter-spacing: 1.2px;
+  color: #f3e4c2 !important;
+  border-bottom: 1px solid rgba(200, 164, 92, 0.16);
+  padding-bottom: 8px;
+  margin-bottom: 10px !important;
+}
+.sk-up-head span:last-child {
+  font-size: 12.5px;
+  color: #d6b672;
+  background: rgba(200, 164, 92, 0.1);
+  border: 1px solid rgba(200, 164, 92, 0.32);
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+.sk-up-pips {
+  gap: 6px !important;
+  margin-bottom: 10px !important;
+}
+.sk-pip {
+  height: 4px !important;
+  flex: 1;
+  border-radius: 1px !important;
+  background: rgba(140, 126, 106, 0.22) !important;
+}
+.sk-pip.on {
+  background: linear-gradient(90deg, #b88b3d, #f0d38c) !important;
+  box-shadow: 0 0 8px rgba(226, 186, 102, 0.45) !important;
+}
+.sk-up-card .lc-stats {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  letter-spacing: 0.8px;
+  color: #a99b84;
+  margin-bottom: 8px;
+}
+.sk-up-card .lc-skill {
+  background: rgba(10, 8, 14, 0.72) !important;
+  border: 1px solid rgba(200, 164, 92, 0.14) !important;
+  border-radius: 2px !important;
+  padding: 10px 11px !important;
+  font-size: 12.5px !important;
+  line-height: 1.62 !important;
+  color: #d5cab6 !important;
+}
+.sk-next-preview {
+  background: linear-gradient(90deg, rgba(200, 164, 92, 0.08) 0%, rgba(16, 13, 22, 0.78) 100%) !important;
+  border: 1px dashed rgba(200, 164, 92, 0.32) !important;
+  border-radius: 2px !important;
+  color: #cabda4 !important;
+  font-size: 11.5px !important;
+  line-height: 1.55 !important;
+}
+.sk-next-preview b {
+  color: #e6c67c !important;
+}
+.sk-next-preview.is-max-preview {
+  border-style: solid !important;
+  border-color: rgba(226, 186, 102, 0.5) !important;
+  color: #f0dfb8 !important;
+}
+
+/* ============================================================================
+   第 1 批重点改造 ③：圣殿典籍（#modal-codex 古卷编年史 / 星轨树 / 博物馆展柜）
+   ============================================================================ */
+.chronicle-card {
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, rgba(21, 17, 26, 0.94) 0%, rgba(12, 10, 17, 0.98) 100%) !important;
+  border: 1px solid rgba(200, 164, 92, 0.24) !important;
+  border-left: 3px solid rgba(206, 168, 92, 0.65) !important;
+  padding: 14px 18px !important;
+}
+.chronicle-card.locked {
+  border-left-color: rgba(120, 110, 100, 0.35) !important;
+  opacity: 0.72;
+}
+.chron-act {
+  font-family: var(--font-display);
+  letter-spacing: 1.8px;
+  color: #c8a45c !important;
+  font-size: 11.5px !important;
+}
+.chron-title {
+  font-family: var(--font-display);
+  letter-spacing: 1.5px;
+  color: #f2e4c4 !important;
+  font-size: 15.5px !important;
+}
+.chron-body {
+  color: #c7bda9 !important;
+  line-height: 1.78 !important;
+  font-size: 13px !important;
+}
+.codex-art-card,
+.evo-tier-card,
+.codex-class-btn {
+  border-radius: 3px !important;
+  border-color: rgba(200, 164, 92, 0.24) !important;
+  background: linear-gradient(180deg, rgba(20, 16, 26, 0.94) 0%, rgba(11, 9, 16, 0.98) 100%) !important;
+}
+.codex-class-btn.active {
+  border-color: rgba(226, 186, 102, 0.78) !important;
+  background: linear-gradient(180deg, rgba(52, 39, 22, 0.95) 0%, rgba(22, 16, 12, 0.98) 100%) !important;
+  color: #f6e4bc !important;
+}
+
+/* ============================================================================
+   第 2 批全弹窗统一：军械库 / 暗黑神炉 / 永夜星盘 / 远征沙盘 / 升阶 / 奇遇 / 结算
+   ============================================================================ */
+.paperdoll-pane,
+.bag-pane,
+.trophy-pane,
+.equip-inspector,
+.sets-crest-box,
+.forge-card,
+.apothecary-card,
+.enhance-card,
+.reforge-workbench,
+.reforge-bag-list,
+.astrolabe-wheel-stage,
+.astrolabe-inspector,
+.ascend-card,
+.event-choice-btn,
+.campaign-node,
+.savecode-section,
+.victory-drop-card,
+.furnace-recipe-card {
+  border-radius: 3px !important;
+  border-color: rgba(200, 164, 92, 0.24) !important;
+  background: linear-gradient(180deg, rgba(20, 16, 26, 0.92) 0%, rgba(11, 9, 16, 0.96) 100%) !important;
+}
+.pd-slot,
+.bag-cell,
+.trophy-cell {
+  border-radius: 3px !important;
+  border-color: rgba(200, 164, 92, 0.26);
+}
+.pd-slot:hover,
+.bag-cell:hover,
+.forge-card:hover,
+.enhance-card:hover,
+.ascend-card:hover,
+.event-choice-btn:hover,
+.campaign-node:hover:not(:disabled) {
+  border-color: rgba(226, 186, 102, 0.72) !important;
+  box-shadow: 0 0 18px rgba(206, 168, 92, 0.16) !important;
+}
+.shop-tabs,
+.map-realm-tabs {
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(200, 164, 92, 0.18);
+  margin-bottom: 14px;
+}
+.savecode-textarea {
+  border-radius: 3px !important;
+  background: rgba(9, 7, 13, 0.92) !important;
+  border: 1px solid rgba(200, 164, 92, 0.28) !important;
+  color: #dfd4be !important;
+}
+@media (max-width: 768px) {
+  .dossier-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
