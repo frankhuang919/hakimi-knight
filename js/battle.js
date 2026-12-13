@@ -1722,25 +1722,19 @@ window.Hakimi.Battle = (function () {
       await executeEnemyTurn();
     }
 
-    // v24.1 深渊15层重伤爆发（取代满血无解即死，给坦克/奶妈/召唤流留出博弈空间！）
+    // v26.13 恢复深渊 15 层穿透护盾与复活强制必死（硬核倒计时！可通过超载/精准弹反/圣光净化压制层数）
     function triggerErosionBurst() {
       const p = state.player;
-      const burstDmg = Math.max(25, Math.round(p.maxHp * 0.38));
-      let rem = burstDmg;
-      if (p.shield > 0) {
-        const abs = Math.min(p.shield, rem);
-        p.shield -= abs;
-        rem -= abs;
-      }
-      p.hp = Math.max(0, p.hp - rem);
-      state.erosionStacks = 6;
+      state.erosionStacks = 15;
+      p.shield = 0;
+      p.hp = 0;
       syncMusicIntensity();
-      state.shake = 1.6;
-      setExpr(p, p.hp <= 0 ? 'dead' : 'hurt', 0.9);
-      spawnBurst(p.x, p.y, '#ff0054', 22, 'ring');
-      spawnFloat(p.x, p.y - 54, `☠️深渊爆发 -${burstDmg} (层数重置6)`, '#ff0054', 22);
-      addLog(`☠️ 深渊侵蚀达到 15/15 层触发【深渊噬魂爆发】！造成 ${burstDmg} 点重创（实际扣血 ${rem}），侵蚀层数回落至 6/15！（提示：精准弹反可净化 2 层侵蚀）`);
-      return p.hp <= 0;
+      state.shake = 2.0;
+      setExpr(p, 'dead', 1.2);
+      spawnBurst(p.x, p.y, '#ff0054', 28, 'ring');
+      spawnFloat(p.x, p.y - 54, '☠️15层深渊吞噬 · 穿透复活必死!', '#ff0054', 22);
+      addLog('☠️ 深渊侵蚀达到 15/15 层！【深渊彻底吞噬】穿透护盾与一切复活效果，骑士当场陨落！（提示：精准弹反或 5 战魂【V 超载】可净化 -2 层侵蚀）');
+      return true;
     }
 
     // ---- 触发深渊侵蚀（v26.1 封顶修复：按玩家最大生命严格封顶，8层约扣20%血，告别无解暴毙！） ----
@@ -1769,7 +1763,7 @@ window.Hakimi.Battle = (function () {
       spawnBurst(p.x, p.y, '#9d4edd', 14, 'ring');
       spawnFloat(enemy.x, enemy.y - 44, `👁️回血 +${healVal}`, '#c77dff', 17);
 
-      // 达到 15 层：触发 38% 最大生命深渊噬魂爆发并重置至 6 层（护盾可抵消，不再无解满血即死！）
+      // 达到 15 层：穿透护盾与一切复活效果强制必死！
       if (state.erosionStacks >= 15) {
         return triggerErosionBurst();
       }
@@ -1788,7 +1782,7 @@ window.Hakimi.Battle = (function () {
       const lockMsg =
         state.erosionStacks === 4 ? '【技能1已被深渊锁死！】' :
         state.erosionStacks === 8 ? '【技能2已被深渊锁死！】' :
-        state.erosionStacks === 12 ? '【技能3已被深渊锁死！警告：15层将触发深渊爆发！】' : '';
+        state.erosionStacks === 12 ? '【技能3已被深渊锁死！警告：15层将穿透复活必死！】' : '';
       addLog(`👁️ ${enemy.name} 吸取深渊回复 ${healVal} 血，造成 ${erosionDmg} 点侵蚀伤（侵蚀 ${state.erosionStacks}/15）${lockMsg}`);
       return false;
     }
