@@ -122,6 +122,7 @@ window.Hakimi.Audio = (function () {
   let realDuckFactor = 1.0;
   let realDuckTimer = null;
   let bufferWatchdog = null;
+  let userActivatedAudio = false; // v26.4 首屏极速：首次点击前绝不提前拉取 1.1MB MP3 抢占首屏带宽！
 
   function clearBufferWatchdog() {
     if (bufferWatchdog) {
@@ -812,6 +813,7 @@ window.Hakimi.Audio = (function () {
       stopBGM();
       return;
     }
+    if (!userActivatedAudio) return; // 等用户首次点击屏幕后再拉取 MP3，不与首屏封面抢带宽！
     const url = getDesiredTrackUrl();
     if (url && !missingTrackUrls.has(url)) {
       // 同曲目已在播放或缓冲中：绝不归零音量、绝不中断，平滑维持当前连贯播放！
@@ -922,6 +924,7 @@ window.Hakimi.Audio = (function () {
   // ==================== 对外接口（100% 兼容原有调用 + 支持真 MP3 混合交响与动态强度） ====================
   return {
     unlock() {
+      userActivatedAudio = true;
       const c = ensure();
       if (!bgmEnabled || muted) return;
       const desired = getDesiredTrackUrl();

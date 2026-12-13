@@ -129,14 +129,14 @@ window.Hakimi.IntroCinema = (function () {
     worker();
   }
 
-  // 标题页首屏画完 1.2 秒后，利用空闲带宽悄悄预热前 4 幕核心图，点进序幕瞬间秒出图！
+  // 标题页首屏画完 3.5 秒后，利用空闲带宽悄悄预热前 4 幕核心图，既不抢首屏带宽又保证进序幕秒出图！
   setTimeout(() => {
     if (queueStarted) return;
     const idleRun = window.requestIdleCallback || ((fn) => setTimeout(fn, 200));
     idleRun(() => {
       ensureIntroImages();
     });
-  }, 1200);
+  }, 3500);
 
   function clamp(v, a, b) {
     return Math.max(a, Math.min(b, v));
