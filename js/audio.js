@@ -981,6 +981,58 @@ window.Hakimi.Audio = (function () {
       if (tempoShift && bgmTimer) startBGM();
     },
 
+    // ---- v26.7 电影级音画卡点音效（meteor 陨星冲击 / eyes 暗影皇睁眼闷雷 / bell 大教堂古钟，纯柔波不刺耳不打断交响！） ----
+    cinemaImpact(kind) {
+      const c = ensure();
+      if (!c || muted) return;
+      const t = c.currentTime;
+      if (kind === 'meteor') {
+        // 深沉次声波冲击（纯正弦 92Hz -> 28Hz）
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(92, t);
+        osc.frequency.exponentialRampToValueAtTime(28, t + 1.35);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.22, t + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.45);
+        osc.connect(g);
+        g.connect(sfxBus);
+        osc.start(t);
+        osc.stop(t + 1.5);
+      } else if (kind === 'eyes') {
+        // 绯红闪电金属低鸣（双正弦微失谐 110Hz + 111.8Hz）
+        [110, 111.8, 220].forEach((f, i) => {
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(i === 2 ? 0.05 : 0.11, t + 0.06);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+          osc.connect(g);
+          g.connect(sfxBus);
+          osc.start(t);
+          osc.stop(t + 1.65);
+        });
+      } else if (kind === 'bell') {
+        // 庄严大教堂古钟独鸣（D3 + A3 + D4 纯泛音衰减）
+        [[146.83, 0.12, 2.8], [220.0, 0.06, 2.2], [293.66, 0.045, 1.9], [440.0, 0.02, 1.4]].forEach(([f, amp, dur]) => {
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(amp, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(g);
+          g.connect(sfxBus);
+          osc.start(t);
+          osc.stop(t + dur + 0.05);
+        });
+      }
+    },
+
     // ---- 电影级开场柔波转场音效（纯正弦低频呼吸 + 远景大教堂泛音，温润不刺耳且绝不打断交响 BGM！） ----
     cinemaTransition(sceneIdx = 0) {
       const c = ensure();
