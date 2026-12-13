@@ -1614,23 +1614,105 @@ window.Hakimi.App = (function () {
     window.addEventListener('pointerdown', unlockOnce, { passive: true });
     window.addEventListener('keydown', unlockOnce, { passive: true });
 
-    // v26.2 30 分钟温和护眼提醒（不锁屏、不打断战斗）
-    const eyeToast = $('eyecare-toast');
+    // v27.1 30 分钟强制护眼休整系统（大篇幅居中锁屏 + 5 分钟倒计时，倒计时归零前屏蔽一切游戏操作，刷新不重置）
+    const eyeModal = $('eyecare-modal');
     const eyeOk = $('btn-eyecare-ok');
-    if (eyeToast && eyeOk) {
-      let eyeTimer = null;
-      const scheduleEyeCare = () => {
-        if (eyeTimer) clearTimeout(eyeTimer);
-        eyeTimer = setTimeout(() => {
-          eyeToast.classList.remove('hidden');
-        }, 30 * 60 * 1000);
+    const eyeCountdown = $('eyecare-countdown');
+    const eyeBarFill = $('eyecare-bar-fill');
+    if (eyeModal && eyeOk && eyeCountdown) {
+      const PLAY_LIMIT_MS = 30 * 60 * 1000;
+      const REST_DURATION_MS = 5 * 60 * 1000;
+      const KEY_PLAY = 'hakimi_eyecare_play_ms';
+      const KEY_UNLOCK = 'hakimi_eyecare_unlock_at';
+
+      let eyeLocked = false;
+      let restTickTimer = null;
+      let playMs = 0;
+      try { playMs = Math.max(0, Number(localStorage.getItem(KEY_PLAY)) || 0); } catch {}
+      let lastTickTs = Date.now();
+
+      const fmtClock = (ms) => {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        return `${mm}:${ss}`;
       };
+
+      // 锁屏期间在捕获阶段拦截一切键盘快捷键，防止通过键盘继续游玩
+      window.addEventListener('keydown', (e) => {
+        if (!eyeLocked) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }, true);
+
+      const enterEyeCareLock = (unlockAtTs) => {
+        eyeLocked = true;
+        try { localStorage.setItem(KEY_UNLOCK, String(unlockAtTs)); } catch {}
+        eyeModal.classList.remove('hidden');
+
+        const updateRestClock = () => {
+          const rem = unlockAtTs - Date.now();
+          if (rem <= 0) {
+            eyeCountdown.textContent = '00:00';
+            if (eyeBarFill) eyeBarFill.style.width = '100%';
+            eyeOk.disabled = false;
+            eyeOk.textContent = '护眼休整完成 · 重返圣殿';
+            if (restTickTimer) {
+              clearInterval(restTickTimer);
+              restTickTimer = null;
+            }
+            return;
+          }
+          const clockStr = fmtClock(rem);
+          eyeCountdown.textContent = clockStr;
+          if (eyeBarFill) {
+            const pct = Math.min(100, Math.max(0, ((REST_DURATION_MS - rem) / REST_DURATION_MS) * 100));
+            eyeBarFill.style.width = `${pct.toFixed(1)}%`;
+          }
+          eyeOk.disabled = true;
+          eyeOk.textContent = `护眼休整中 · 剩余 ${clockStr} 后可继续`;
+        };
+
+        updateRestClock();
+        if (restTickTimer) clearInterval(restTickTimer);
+        restTickTimer = setInterval(updateRestClock, 500);
+      };
+
       eyeOk.addEventListener('click', () => {
+        if (eyeOk.disabled) return;
         Audio.click();
-        eyeToast.classList.add('hidden');
-        scheduleEyeCare();
+        eyeLocked = false;
+        playMs = 0;
+        lastTickTs = Date.now();
+        try {
+          localStorage.removeItem(KEY_UNLOCK);
+          localStorage.setItem(KEY_PLAY, '0');
+        } catch {}
+        eyeModal.classList.add('hidden');
       });
-      scheduleEyeCare();
+
+      // 若页面刷新前正处于 5 分钟强制休整期内，立刻恢复锁屏倒计时
+      let savedUnlockAt = 0;
+      try { savedUnlockAt = Number(localStorage.getItem(KEY_UNLOCK)) || 0; } catch {}
+      if (savedUnlockAt > Date.now()) {
+        enterEyeCareLock(savedUnlockAt);
+      } else {
+        try { localStorage.removeItem(KEY_UNLOCK); } catch {}
+      }
+
+      // 每 5 秒累计活跃游玩时长（仅页面可见且未锁屏时累加），满 30 分钟强制锁屏 5 分钟
+      setInterval(() => {
+        const now = Date.now();
+        if (!eyeLocked && !document.hidden) {
+          const delta = Math.min(15000, Math.max(0, now - lastTickTs));
+          playMs += delta;
+          try { localStorage.setItem(KEY_PLAY, String(playMs)); } catch {}
+          if (playMs >= PLAY_LIMIT_MS) {
+            enterEyeCareLock(now + REST_DURATION_MS);
+          }
+        }
+        lastTickTs = now;
+      }, 5000);
     }
 
     const btnTitleCont = $('btn-title-continue');

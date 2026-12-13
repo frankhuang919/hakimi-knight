@@ -2865,3 +2865,332 @@ html, body {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+
+/* ============================================================================
+   v27.1 圣殿典籍 · 3A 暗黑星轨进化树（独立血统谱）
+   ============================================================================ */
+.codex-path {
+  border-radius: 3px !important;
+  background: linear-gradient(90deg, rgba(200, 164, 92, 0.12) 0%, rgba(16, 13, 22, 0.85) 100%) !important;
+  border: 1px solid rgba(200, 164, 92, 0.28) !important;
+  border-left: 3px solid #c8a45c !important;
+  color: #e6d7b4 !important;
+  font-family: var(--font-display);
+  letter-spacing: 0.6px;
+}
+.codex-summary {
+  color: #a99d88 !important;
+  font-size: 12.5px;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
+.codex-summary b {
+  color: #e6c67c;
+}
+.codex-tree-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(200, 164, 92, 0.18);
+}
+.codex-state-pill {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  color: #8f8472;
+  border: 1px solid rgba(150, 138, 118, 0.26);
+  padding: 1px 7px;
+  border-radius: 2px;
+}
+.codex-state-pill.is-got {
+  color: #e6c67c;
+  border-color: rgba(212, 172, 88, 0.55);
+  background: rgba(200, 164, 92, 0.1);
+}
+.tree-branch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 960px) {
+  .tree-branch-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.tree-branch-col {
+  position: relative;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, rgba(22, 18, 29, 0.96) 0%, rgba(11, 9, 16, 0.99) 100%) !important;
+  border: 1px solid rgba(200, 164, 92, 0.26) !important;
+  box-shadow: inset 0 0 0 1px rgba(200, 164, 92, 0.08), 0 10px 24px rgba(0, 0, 0, 0.45) !important;
+  padding: 16px 15px 14px !important;
+}
+.tree-branch-col::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(214, 174, 90, 0.65), transparent);
+}
+.tree-branch-col.is-awakened {
+  border-color: rgba(226, 186, 102, 0.6) !important;
+}
+.tb-root-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 10px;
+  margin-bottom: 9px;
+  border-bottom: 1px solid rgba(200, 164, 92, 0.16);
+}
+.tb-sigil {
+  width: 30px;
+  height: 30px;
+  border-radius: 2px;
+  border: 1px solid rgba(212, 172, 88, 0.55);
+  background: radial-gradient(circle, rgba(200, 164, 92, 0.18) 0%, rgba(12, 9, 17, 0.96) 100%);
+  color: #f0d79c;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.tb-root {
+  font-family: var(--font-display);
+  font-size: 15px !important;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #f3e4c2 !important;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tb-got-badge {
+  font-style: normal;
+  font-size: 10.5px;
+  color: #f0d79c;
+  background: rgba(200, 164, 92, 0.16);
+  border: 1px solid rgba(212, 172, 88, 0.5);
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+.tb-tag {
+  font-size: 11.5px;
+  letter-spacing: 1px;
+  color: #c8a45c;
+  margin-top: 2px;
+}
+.tb-desc {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #a89f8f;
+  margin-bottom: 11px;
+}
+.tb-sub-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 11px;
+  border-left: 1px solid rgba(200, 164, 92, 0.28);
+}
+.tb-sub {
+  position: relative;
+  border-radius: 3px !important;
+  background: rgba(12, 10, 17, 0.86) !important;
+  border: 1px solid rgba(200, 164, 92, 0.16) !important;
+  padding: 9px 11px !important;
+  transition: border-color 0.18s ease;
+}
+.tb-sub::before {
+  content: '';
+  position: absolute;
+  left: -15px;
+  top: 15px;
+  width: 7px;
+  height: 7px;
+  background: #14101b;
+  border: 1px solid rgba(212, 172, 88, 0.68);
+  transform: rotate(45deg);
+}
+.tb-sub.got {
+  border-color: rgba(214, 174, 90, 0.52) !important;
+  background: linear-gradient(90deg, rgba(200, 164, 92, 0.09) 0%, rgba(12, 10, 17, 0.9) 100%) !important;
+}
+.tb-sub.got::before {
+  background: #d8b264;
+}
+.tb-sub-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.tb-sub-head b {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: #ede0c0;
+  letter-spacing: 0.6px;
+}
+.tb-sub-tag {
+  font-size: 11px;
+  color: #c2a264;
+  white-space: nowrap;
+}
+.tb-t4-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+.tb-t4-lbl {
+  font-size: 10.5px;
+  color: #8c8170;
+  letter-spacing: 0.6px;
+}
+.tb-t4-pill {
+  font-size: 11px;
+  color: #d6cbb5;
+  background: rgba(200, 164, 92, 0.08);
+  border: 1px solid rgba(200, 164, 92, 0.22);
+  border-radius: 2px;
+  padding: 1px 6px;
+}
+.tb-t5-note {
+  font-size: 10.5px;
+  color: #8b806e;
+  letter-spacing: 0.5px;
+}
+
+/* ============================================================================
+   v27.1 30 分钟强制护眼大弹窗（大篇幅居中锁屏 + 5 分钟倒计时）
+   ============================================================================ */
+.eyecare-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(12, 18, 16, 0.92) 0%, rgba(4, 6, 8, 0.98) 100%);
+  backdrop-filter: blur(14px);
+}
+.eyecare-backdrop.hidden {
+  display: none !important;
+}
+.eyecare-card {
+  width: min(640px, 94vw);
+  padding: 36px 38px 32px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(16, 22, 20, 0.98) 0%, rgba(9, 13, 12, 0.99) 100%);
+  border: 1px solid rgba(182, 164, 114, 0.52);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.88),
+    inset 0 0 0 1px rgba(182, 164, 114, 0.14),
+    inset 0 1px 0 rgba(236, 220, 174, 0.28);
+  text-align: center;
+  color: #e6dfd0;
+}
+.eyecare-kicker {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  letter-spacing: 4px;
+  color: #b7a26f;
+  margin-bottom: 10px;
+}
+.eyecare-title {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 3.2vw, 30px);
+  font-weight: 700;
+  letter-spacing: 5px;
+  color: #f3e8cc;
+  margin: 0;
+}
+.eyecare-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 14px auto 16px;
+  width: 68%;
+  color: #c8a45c;
+  font-size: 10px;
+}
+.eyecare-rule::before,
+.eyecare-rule::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(200, 164, 92, 0.55), transparent);
+}
+.eyecare-lead {
+  font-size: 14px;
+  line-height: 1.75;
+  color: #bfb8a8;
+  max-width: 500px;
+  margin: 0 auto 22px;
+}
+.eyecare-clock-box {
+  padding: 22px 24px 20px;
+  margin: 0 auto 20px;
+  background: rgba(8, 12, 11, 0.88);
+  border: 1px solid rgba(182, 164, 114, 0.3);
+  border-radius: 3px;
+}
+.eyecare-clock-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 2.5px;
+  color: #9ba89f;
+  margin-bottom: 6px;
+}
+.eyecare-countdown {
+  font-family: var(--font-display);
+  font-size: clamp(46px, 8vw, 66px);
+  font-weight: 700;
+  letter-spacing: 6px;
+  color: #f2dfb0;
+  text-shadow: 0 0 24px rgba(206, 174, 102, 0.28);
+  line-height: 1.1;
+  margin-bottom: 16px;
+}
+.eyecare-bar-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(150, 162, 152, 0.16);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.eyecare-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #6fa388, #d8b870);
+  transition: width 0.45s linear;
+}
+.eyecare-tips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 18px;
+  font-size: 12.5px;
+  color: #a6b2a8;
+  margin-bottom: 24px;
+}
+.eyecare-btn {
+  width: 100%;
+  max-width: 380px;
+  padding: 13px 20px;
+  font-size: 14.5px;
+  letter-spacing: 2px;
+}

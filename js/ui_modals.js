@@ -1038,11 +1038,11 @@ window.Hakimi.createUIModals = function (appCtx) {
             <div class="art-hall-top">
               ${ItemIcons.renderImgHtml(fakeItem, 'item-art-icon item-art-md', 60)}
               <div class="art-hall-meta">
-                <div class="lc-head"><span style="color:#ffd166">${a.name} ${sigPill}</span><span>${got ? '✅ 已发现' : '🔒 未知'}</span></div>
+                <div class="lc-head"><span style="color:#edd08c">${a.name} ${sigPill}</span><span class="codex-state-pill ${got ? 'is-got' : ''}">${got ? '◆ 已收录' : '◇ 未收录'}</span></div>
                 <div class="lc-stats">[${slotObj.name}] ${formatStatBrief(a.stats)}</div>
               </div>
             </div>
-            ${a.skills.map((s) => `<div class="lc-skill">${s.type === 'active' ? '⚡' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
+            ${a.skills.map((s) => `<div class="lc-skill">${s.type === 'active' ? '◆' : '✦'} <b>${s.name}</b>：${s.desc}</div>`).join('')}
           </div>
         `;
       });
@@ -1053,28 +1053,43 @@ window.Hakimi.createUIModals = function (appCtx) {
 
     let html = '';
     if (appCtx.getRunState()) {
-      html += `<div class="codex-path"><b>本局独立血统路径：</b>${appCtx.getRunState().evolutionNames.join(' ➔ ')}</div>`;
+      html += `<div class="codex-path"><b>◆ 本局独立血统路径：</b>${appCtx.getRunState().evolutionNames.join(' › ')}</div>`;
     }
-    html += `<div class="codex-summary">已解锁职业：${appCtx.getCodex().unlockedClasses.length}/${CLASS_ORDER.length} ｜ 已探索独立节点：${appCtx.getCodex().unlockedEvos.length}/${CLASS_ORDER.length * 120} ｜ 通关次数：${appCtx.getCodex().wins || 0}</div>`;
+    html += `<div class="codex-summary">已解锁职业：<b>${appCtx.getCodex().unlockedClasses.length}/${CLASS_ORDER.length}</b> ｜ 已探索血统节点：<b>${appCtx.getCodex().unlockedEvos.length}/${CLASS_ORDER.length * 120}</b> ｜ 通关次数：<b>${appCtx.getCodex().wins || 0}</b></div>`;
     html += `<div class="codex-tree-tabs">${CLASS_ORDER.map((cid) => `<button class="btn btn-sm ${cid === codexClassId ? 'btn-gold' : 'btn-outline'} codex-cls-tab" data-cid="${cid}">${CLASSES[cid].name}</button>`).join('')}</div>`;
 
     const cls = CLASSES[codexClassId];
+    const romanBranch = ['I', 'II', 'III'];
     html += `<div class="tree-branch-grid">`;
     cls.branches.forEach((b, i) => {
       const id1 = `${codexClassId}:${i}`;
       const got1 = appCtx.getCodex().unlockedEvos.includes(id1);
       html += `
-        <div class="tree-branch-col">
-          <div class="tb-root">2阶 · ${b.name} ${got1 ? '✅' : ''} <small style="color:#72efdd">(${b.tag})</small></div>
-          <div class="muted-txt">${b.desc}</div>
-          ${b.subBranches
-            .map((sb, j) => {
-              const got2 = appCtx.getCodex().unlockedEvos.includes(`${codexClassId}:${i}-${j}`);
-              const t4List = getEvolutionChoices(codexClassId, [i, j]) || [];
-              const t4Names = t4List.map((t4) => t4.name).join(' / ');
-              return `<div class="tb-sub ${got2 ? 'got' : ''}"><b>3阶 · ${sb.name}</b>（${sb.tag}）<br><small style="color:#b8acc9">4阶分支：${t4Names}（共衍生 9 条 5阶神话冠位）</small></div>`;
-            })
-            .join('')}
+        <div class="tree-branch-col ${got1 ? 'is-awakened' : ''}">
+          <div class="tb-root-head">
+            <span class="tb-sigil">${romanBranch[i] || i + 1}</span>
+            <div class="tb-root-title">
+              <div class="tb-root">2阶 · ${b.name} ${got1 ? '<em class="tb-got-badge">已觉醒</em>' : ''}</div>
+              <div class="tb-tag">${b.tag}</div>
+            </div>
+          </div>
+          <div class="tb-desc">${b.desc}</div>
+          <div class="tb-sub-list">
+            ${b.subBranches
+              .map((sb, j) => {
+                const got2 = appCtx.getCodex().unlockedEvos.includes(`${codexClassId}:${i}-${j}`);
+                const t4List = getEvolutionChoices(codexClassId, [i, j]) || [];
+                const t4Pills = t4List.map((t4) => `<span class="tb-t4-pill">${t4.name}</span>`).join('');
+                return `
+                  <div class="tb-sub ${got2 ? 'got' : ''}">
+                    <div class="tb-sub-head"><b>3阶 · ${sb.name}</b><span class="tb-sub-tag">${sb.tag}</span></div>
+                    <div class="tb-t4-row"><span class="tb-t4-lbl">4阶分支</span>${t4Pills}</div>
+                    <div class="tb-t5-note">衍生 9 条 5阶神话冠位</div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
         </div>
       `;
     });

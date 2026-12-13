@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://frankhuang919.github.io/hakimi-knight/assets/bg_title.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" as="image" href="assets/bg_title.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="dist/style.min.css?v=27.0" />
+  <link rel="stylesheet" href="dist/style.min.css?v=27.1" />
 </head>
 <body>
   <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
@@ -59,7 +59,7 @@
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 27.0<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">· 📦 离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 27.1<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">· 📦 离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -641,14 +641,29 @@
     </div>
   </div>
 
-  <!-- v26.2 30 分钟温和护眼提醒（不锁屏、不打断战斗，提升家长与校园好感度） -->
-  <div id="eyecare-toast" class="hidden" style="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:220;max-width:92vw;padding:10px 16px;border-radius:12px;background:linear-gradient(135deg,rgba(16,44,36,0.96),rgba(12,24,38,0.96));border:1.5px solid #52b788;box-shadow:0 10px 30px rgba(0,0,0,0.75);display:flex;align-items:center;gap:12px;color:#e9f5ef;font-size:12.5px;">
-    <span>🌿 <b>护眼提醒</b>：骑士已连续征战 30 分钟，建议眺望远方休息 2 分钟保护视力哦～</span>
-    <button id="btn-eyecare-ok" class="btn btn-sm btn-gold" style="white-space:nowrap;padding:4px 10px;">知道了</button>
+  <!-- v27.1 30 分钟强制护眼大弹窗（大篇幅居中锁屏 + 5 分钟倒计时，归零后方可继续游戏） -->
+  <div id="eyecare-modal" class="eyecare-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="eyecare-title">
+    <div class="eyecare-card">
+      <div class="eyecare-kicker">SANCTUM REST · 强 制 护 眼 休 整</div>
+      <h2 id="eyecare-title" class="eyecare-title">已 连 续 征 战 30 分 钟</h2>
+      <div class="eyecare-rule"><span>◆</span></div>
+      <p class="eyecare-lead">为了保护您的视力，圣殿已暂时封锁战场。请离开屏幕远眺窗外、放松双眼并活动肩颈，倒计时结束后即可继续征途。</p>
+      <div class="eyecare-clock-box">
+        <div class="eyecare-clock-label">剩余强制休整时间</div>
+        <div id="eyecare-countdown" class="eyecare-countdown">05:00</div>
+        <div class="eyecare-bar-track"><div id="eyecare-bar-fill" class="eyecare-bar-fill"></div></div>
+      </div>
+      <div class="eyecare-tips">
+        <span>◆ 远眺 6 米外景物，放松睫状肌</span>
+        <span>◆ 有意识缓慢眨眼，缓解眼干</span>
+        <span>◆ 起身舒展肩颈，补充一杯温水</span>
+      </div>
+      <button id="btn-eyecare-ok" class="btn btn-gold eyecare-btn" disabled>护眼休整中 · 剩余 05:00 后可继续</button>
+    </div>
   </div>
 
   <!-- v26.4 单文件极速合包（由 build_bundle.py 自动合并全部 15 个 js/*.js，16 请求压至 2 请求，首屏提速 3~5 倍！） -->
-  <script src="dist/app.min.js?v=27.0"></script>
+  <script src="dist/app.min.js?v=27.1"></script>
   <script>
     // v26.10 边玩边缓存完整离线包（Service Worker）：仅公网启用；本地 127.0.0.1/localhost 自动注销旧 SW 并清缓存，确保本地预览永远秒见最新样式！
     (function () {
@@ -667,7 +682,7 @@
           return;
         }
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('sw.js?v=27.0').then(function (reg) {
+          navigator.serviceWorker.register('sw.js?v=27.1').then(function (reg) {
             var triggerTrickle = function () {
               var sw = reg.active || navigator.serviceWorker.controller;
               if (sw) sw.postMessage({ type: 'CACHE_ALL_OFFLINE' });
