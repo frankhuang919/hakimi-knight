@@ -191,14 +191,10 @@ window.Hakimi.mergeStageMutations = function (list, cycleCount) {
     desc:
       list.map((m, idx) => `${list.length >= 2 ? `【异变${idx + 1}】` : ''}${m.icon} ${m.name}：${m.desc}`).join('\n') +
       `\n✨ ${cycleName}硬核加成：星辰碎片总倍率 ×${(cycleShardBonus * list.reduce((a, m) => a * (m.shardMult || 1), 1)).toFixed(2)}`,
-    playerAtkMult: 1,
     enemyAtkMult: 1,
     enemyHpMult: 1,
     enemyDefMult: 1,
-    playerCritBonus: 0,
-    extraSoul: 0,
     enemyPoiseDelta: 0,
-    turnShieldBothPct: 0,
     enemyPeriodicShieldPct: 0,
     enemyLowHpAtkBonus: 0,
     turnSoulDrain: 0,
@@ -208,15 +204,8 @@ window.Hakimi.mergeStageMutations = function (list, cycleCount) {
     ultCdIncrease: 0,
     enemyVengeance: false,
     enemyPenBonus: 0,
-    playerLifesteal: 0,
-    cdReduce: 0,
     goldMult: 1,
     shardMult: cycleShardBonus,
-    startEnemyPoison: 0,
-    playerThorns: 0,
-    parryBonusSoul: 0,
-    trueDmgBonus: 0,
-    startFullSoul: false,
   };
   list.forEach((m) => {
     if (m.enemyAtkMult) merged.enemyAtkMult *= m.enemyAtkMult;
@@ -286,8 +275,4 @@ window.Hakimi.pickStageMutations = function (stageNum, cycleCount) {
   }
   _lastPickedMutIds = new Set(picked.map((m) => m.id));
   return window.Hakimi.mergeStageMutations(picked, cyc);
-};
-
-window.Hakimi.pickStageMutation = function (stageNum, cycleCount) {
-  return window.Hakimi.pickStageMutations(stageNum, cycleCount || 0);
 };

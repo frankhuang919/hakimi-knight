@@ -969,9 +969,6 @@ window.Hakimi.Audio = (function () {
       ensure();
       startBGM();
     },
-    setBGMMode(mode, chapter) {
-      this.setScene(mode, chapter);
-    },
     setIntensity(level, erosion) {
       const nextLv = Math.max(1, Math.min(3, level || 1));
       const nextEr = erosion !== undefined ? erosion : scene.erosion;

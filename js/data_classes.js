@@ -979,6 +979,10 @@ window.Hakimi.xpForNextLevel = function (lv) {
   return Math.round(55 * Math.pow(1.36, lv - 1));
 };
 
+// v26.3 单一数据源：技能 Lv.1~Lv.5 威力与功能倍率（UI 预览与实战伤害共用，杜绝脱节！）
+window.Hakimi.SKILL_DMG_SCALE = [1, 1, 1.15, 1.32, 1.50, 1.72];
+window.Hakimi.SKILL_UTIL_SCALE = [1, 1, 1.14, 1.30, 1.48, 1.68];
+
 window.Hakimi.applySkillMastery = function (skill, level, classId, skillIdx) {
   const lv = Math.max(0, Math.min(5, level || 0));
   const out = {
@@ -1002,9 +1006,9 @@ window.Hakimi.applySkillMastery = function (skill, level, classId, skillIdx) {
   out.name = `${skill.name}${rankSuffix[lv]}`;
   const eff = out.effect;
 
-  // 逐级数值跃升（v26.0 B档硬核收敛：避免Lv.5技能配合乘区一刀秒Boss）
-  const dmgScale = [1, 1, 1.15, 1.32, 1.50, 1.72][lv];
-  const utilScale = [1, 1, 1.14, 1.30, 1.48, 1.68][lv];
+  // 逐级数值跃升（读取单一数据源 SKILL_DMG_SCALE / SKILL_UTIL_SCALE）
+  const dmgScale = window.Hakimi.SKILL_DMG_SCALE[lv];
+  const utilScale = window.Hakimi.SKILL_UTIL_SCALE[lv];
   if (eff.dmgMult) eff.dmgMult = Number((eff.dmgMult * dmgScale).toFixed(2));
   if (eff.selfShieldPct) eff.selfShieldPct = Number((eff.selfShieldPct * utilScale).toFixed(2));
   if (eff.healPct) eff.healPct = Number((eff.healPct * utilScale).toFixed(2));

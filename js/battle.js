@@ -14,9 +14,9 @@ window.Hakimi.Battle = (function () {
     const evBuff = Object.assign({}, runState.nextBattleBuff || {});
     runState.nextBattleBuff = {};
     const mut = (callbacks && callbacks.mutation) || null;
-    const buffAtk = Math.round(computed.atk * (1 + (evBuff.atkPct || 0)) * (mut && mut.playerAtkMult ? mut.playerAtkMult : 1));
+    const buffAtk = Math.round(computed.atk * (1 + (evBuff.atkPct || 0)));
     const initHp = evBuff.startHpCostPct ? Math.max(10, Math.round(computed.maxHp * (1 - evBuff.startHpCostPct))) : computed.maxHp;
-    const initSoul = Math.min(5, (evBuff.startSoul || 0) + (computed.passive.astStartSoul || 0) + (mut && mut.startFullSoul ? 5 : 0));
+    const initSoul = Math.min(5, (evBuff.startSoul || 0) + (computed.passive.astStartSoul || 0));
 
     const state = {
       running: true,
@@ -74,9 +74,9 @@ window.Hakimi.Battle = (function () {
         hp: initHp,
         atk: buffAtk,
         def: computed.def,
-        crit: computed.crit + (mut && mut.playerCritBonus ? mut.playerCritBonus : 0),
+        crit: computed.crit,
         dodge: computed.dodge,
-        shield: computed.startShield + Math.round(computed.maxHp * (evBuff.startShieldPct || 0)) + (mut && mut.turnShieldBothPct ? Math.round(computed.maxHp * mut.turnShieldBothPct) : 0),
+        shield: computed.startShield + Math.round(computed.maxHp * (evBuff.startShieldPct || 0)),
         x: 210,
         y: 256,
         lunge: 0,
@@ -159,7 +159,7 @@ window.Hakimi.Battle = (function () {
         skillCursor: 0,
         intentIdx: 0,
         nextIntent: null,
-        shield: mut && mut.turnShieldBothPct && !tpl.isEgg ? Math.round(baseHp * mut.turnShieldBothPct) : 0,
+        shield: 0,
         x,
         y,
         lunge: 0,
@@ -174,7 +174,7 @@ window.Hakimi.Battle = (function () {
         expr: 'normal',
         exprTimer: 0,
         deadAlpha: 1,
-        statuses: { vuln: 0, burn: 0, burnDmg: 0, bleed: 0, bleedDmg: 0, poison: (mut && mut.startEnemyPoison && !tpl.isEgg) ? mut.startEnemyPoison : 0, poisonDmg: Math.round(buffAtk * 0.35), stun: 0, stunType: '', sin: 0 },
+        statuses: { vuln: 0, burn: 0, burnDmg: 0, bleed: 0, bleedDmg: 0, poison: 0, poisonDmg: Math.round(buffAtk * 0.35), stun: 0, stunType: '', sin: 0 },
       };
       rollIntent(u);
       return u;
@@ -1086,7 +1086,7 @@ window.Hakimi.Battle = (function () {
       raw *= dmgMult;
 
       // 🗡️ 无妄骑士 & 真伤技能 & 虚空异变：将一定比例的伤害直接转化为完全无视防御与护盾的【真实伤害】！
-      const baseTruePct = (p.classId === 'wuwang' ? 0.35 : 0) + (ps.trueDmgBonus || 0) + (mut && mut.trueDmgBonus ? mut.trueDmgBonus : 0);
+      const baseTruePct = (p.classId === 'wuwang' ? 0.35 : 0) + (ps.trueDmgBonus || 0);
       const truePct = Math.min(1, Math.max(Math.min(1, baseTruePct), opts.trueDmgPct || 0));
       const basePen = p.classId === 'spear' ? 0.34 : 0;
       const pen = Math.min(1, Math.max(basePen, opts.armorPen || 0, ps.armorPen || 0));
@@ -1153,7 +1153,7 @@ window.Hakimi.Battle = (function () {
             state.stats.dmgDealt += finalDmg;
             if (finalDmg > state.stats.maxHit) state.stats.maxHit = finalDmg;
             spawnFloat(enemy.x, enemy.y - 38, '🩸眷族代伤!', '#ff758f', 18);
-            const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0) + (mut && mut.playerLifesteal ? mut.playerLifesteal : 0);
+            const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0);
             if (ls > 0 && finalDmg > 0) healPlayer(Math.max(2, Math.round(finalDmg * ls)));
             return finalDmg;
           }
@@ -1237,7 +1237,7 @@ window.Hakimi.Battle = (function () {
         enemy.statuses.sin = Math.min(5, (enemy.statuses.sin || 0) + addSin);
       }
 
-      const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0) + (mut && mut.playerLifesteal ? mut.playerLifesteal : 0);
+      const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0);
       if (ls > 0 && finalDmg > 0) {
         healPlayer(Math.max(2, Math.round(finalDmg * ls)));
       }
@@ -1317,7 +1317,7 @@ window.Hakimi.Battle = (function () {
         showBanner(`⚡ BREAK 破防！${enemy.name} 行动被打断 · 易伤 +50%！`, '#ffd166', true, false);
         spawnFloat(enemy.x, enemy.y - 76, '⚡ BREAK 破防!', '#ffd166', 26);
         addLog(`⚡ 【BREAK 破防】击碎 ${enemy.name} 韧性！成功打断其蓄力技能并陷入 1 回合 50% 易伤！`);
-        gainSoul(2 + (mut && mut.parryBonusSoul ? mut.parryBonusSoul : 0));
+        gainSoul(2);
         syncMusicIntensity();
       }
     }
@@ -1448,7 +1448,7 @@ window.Hakimi.Battle = (function () {
           lifesteal: useOC ? 0.12 : 0,
           poiseDmg: useOC ? 3 : 1,
         });
-        if (!useOC) gainSoul(1 + (mut && mut.extraSoul ? mut.extraSoul : 0));
+        if (!useOC) gainSoul(1);
         if (b.dot && primaryTarget.hp > 0 && (!b.dotChance || Math.random() < b.dotChance)) {
           if (b.dot.type === 'poison') {
             primaryTarget.statuses.poison = Math.max(primaryTarget.statuses.poison || 0, b.dot.turns);
@@ -1682,7 +1682,7 @@ window.Hakimi.Battle = (function () {
         }
 
         if (!useOC) {
-          gainSoul(1 + (mut && mut.extraSoul ? mut.extraSoul : 0));
+          gainSoul(1);
         }
 
         if (ps.cdResetChance && Math.random() < ps.cdResetChance) {
@@ -2045,16 +2045,11 @@ window.Hakimi.Battle = (function () {
       p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 1));
       p.guardCd = Math.max(0, (p.guardCd || 0) - 1);
 
-      const turnSh = (p.classId === 'shield' ? 0.14 : 0) + (ps.turnShieldPct || 0) + (mut && mut.turnShieldBothPct ? mut.turnShieldBothPct : 0);
+      const turnSh = (p.classId === 'shield' ? 0.14 : 0) + (ps.turnShieldPct || 0);
       if (turnSh > 0) {
         const g = Math.round(p.maxHp * turnSh);
         p.shield += g;
         spawnFloat(p.x, p.y - 54, `🛡️+${g}`, '#72efdd', 16);
-      }
-      if (mut && mut.turnShieldBothPct) {
-        aliveEnemies().forEach((e) => {
-          if (!e.isEgg) e.shield += Math.round(e.maxHp * mut.turnShieldBothPct);
-        });
       }
       // v26.0 日蚀异变【铁壁圣盾】：敌方每 2 回合自动获 18% 护盾
       if (mut && mut.enemyPeriodicShieldPct && state.turn % 2 === 0) {
@@ -2238,7 +2233,7 @@ window.Hakimi.Battle = (function () {
           showBanner('⚡ 弹反破神！精准铁壁震碎了原初星神的漆黑日蚀攻势（眩晕+破甲）！', '#ffd700', true, false);
           addLog('⚡ 【弹反破神】在漆黑日蚀态下精准弹反，震晕原初星神并附加 2 回合破甲！');
         }
-        gainSoul(2 + (mut && mut.parryBonusSoul ? mut.parryBonusSoul : 0));
+        gainSoul(2);
         await wait(180);
         p.lungeTarget = 0;
         p.weaponSwingTarget = 0;
@@ -2376,7 +2371,7 @@ window.Hakimi.Battle = (function () {
       let reflect = 0;
       if (p.classId === 'shield') reflect += Math.round(p.def * (1.8 + (ps.defReflectBonus || 0)));
       else if (ps.defReflectBonus) reflect += Math.round(p.def * ps.defReflectBonus);
-      const thornPct = (p.statuses.thorns > 0 ? 0.5 + (ps.thornsBonus || 0) : 0) + (ps.permanentThorns || 0) + (mut && mut.playerThorns ? mut.playerThorns : 0);
+      const thornPct = (p.statuses.thorns > 0 ? 0.5 + (ps.thornsBonus || 0) : 0) + (ps.permanentThorns || 0);
       if (thornPct > 0) reflect += Math.round(dmg * thornPct);
       if (reflect > 0 && e.hp > 0) {
         e.hp = Math.max(0, e.hp - reflect);
@@ -2458,14 +2453,15 @@ window.Hakimi.Battle = (function () {
 
     function checkVictory() {
       if (aliveCombatEnemies().length === 0 && state.phase !== 'won') {
-        // v26.1 伏兵第 2 波突袭（35% 概率在普通关第 1 波清空时降临 1~2 只伏兵，含 1 只紫金词缀精英怪，击败额外掉装备！）
+        // v26.1 伏兵第 2 波突袭（v26.3 修复 stage/createEnemyUnit 引用错误，彻底根治清完第1波卡死！）
         if (!state.isBossStage && state._hasAmbush && !state.ambushTriggered) {
           state.ambushTriggered = true;
-          const ambushIds = stageData.enemies.slice(0, Math.min(2, Math.max(1, stageData.enemies.length)));
+          const ambushIds = (stage && stage.enemies ? stage.enemies : []).slice(0, Math.min(2, Math.max(1, (stage && stage.enemies && stage.enemies.length) || 1)));
           const affix = ELITE_AFFIXES[Math.floor(Math.random() * ELITE_AFFIXES.length)];
           ambushIds.forEach((eid, aIdx) => {
-            const u = spawnEnemy(eid, 580 + aIdx * 160, 260);
+            const u = createEnemyUnit(eid, 580 + aIdx * 160, 260);
             if (!u) return;
+            u._justHatched = true; // 伏兵登场先亮明意图，下一回合再进攻，给玩家反应博弈空间！
             if (aIdx === 0) {
               u.eliteAffix = affix.key;
               u.eliteTag = `${affix.tag}`;
