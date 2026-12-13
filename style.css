@@ -1946,9 +1946,6 @@ html, body {
 .intro-story-stage.is-lower .intro-quote {
   max-width: min(760px, 90vw);
 }
-.intro-story-stage.is-center::before {
-  display: none;
-}
 .intro-story-stage.is-lower::before {
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 220px; z-index: -1;
   background: linear-gradient(0deg, rgba(4, 2, 10, 0.78) 0%, rgba(4, 2, 10, 0.35) 55%, rgba(4, 2, 10, 0) 100%);
