@@ -1947,13 +1947,11 @@ html, body {
   max-width: min(760px, 90vw);
 }
 .intro-story-stage.is-center::before {
-  content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: min(860px, 94vw); height: 260px; z-index: -1; border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(4, 2, 10, 0.72) 0%, rgba(4, 2, 10, 0.42) 56%, rgba(4, 2, 10, 0) 100%);
+  display: none;
 }
 .intro-story-stage.is-lower::before {
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 220px; z-index: -1;
-  background: linear-gradient(0deg, rgba(4, 2, 10, 0.88) 0%, rgba(4, 2, 10, 0.56) 62%, rgba(4, 2, 10, 0) 100%);
+  background: linear-gradient(0deg, rgba(4, 2, 10, 0.78) 0%, rgba(4, 2, 10, 0.35) 55%, rgba(4, 2, 10, 0) 100%);
 }
 @keyframes introTitleReveal {
   0% { opacity: 0; letter-spacing: 22px; transform: scale(1.06); }
