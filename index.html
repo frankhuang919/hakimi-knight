@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://frankhuang919.github.io/hakimi-knight/assets/bg_title.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" as="image" href="assets/bg_title.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="dist/style.min.css?v=26.8" />
+  <link rel="stylesheet" href="dist/style.min.css?v=26.9" />
 </head>
 <body>
   <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
@@ -59,7 +59,7 @@
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 26.8<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">· 📦 离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 26.9<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">· 📦 离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -241,16 +241,29 @@
       <div class="hotbar-hint">点怪物/按 Tab 切目标 ｜ 满5魂按 V 触发【🔥战魂超载】｜ 1~4 出招 · G 弹反 · Q/W/E/R/T 喝药</div>
     </div>
 
-    <!-- v26.5 章节开篇叙事帷幕（每章首关触发，玩家自主翻页阅读，赋予每章明确剧情使命！） -->
-    <div id="modal-chapter-intro" class="modal hidden" style="z-index:135;background:rgba(4,2,8,0.9);">
-      <div class="modal-card modal-md aaa-panel" style="max-width:640px;width:92vw;text-align:center;border-color:rgba(255,209,102,0.55);padding:22px 24px;">
-        <div id="ch-intro-kicker" style="font-size:11px;font-weight:900;letter-spacing:3px;color:#ffd166;margin-bottom:6px;">CHAPTER I</div>
-        <h2 id="ch-intro-title" style="font-size:22px;letter-spacing:4px;color:#fff6dc;margin-bottom:10px;text-shadow:0 2px 12px rgba(255,209,102,0.35);">章节标题</h2>
-        <div id="ch-intro-goal" style="display:inline-block;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:800;color:#95f2d8;background:rgba(16,46,52,0.8);border:1px solid rgba(114,239,221,0.45);margin-bottom:14px;">🎯 本章使命</div>
-        <div id="ch-intro-body" style="text-align:left;font-size:13.5px;line-height:1.78;color:#e6ddf2;display:flex;flex-direction:column;gap:10px;margin-bottom:14px;"></div>
-        <div id="ch-intro-whisper" style="font-size:12.5px;font-style:italic;color:#ffe082;padding:8px 14px;border-radius:8px;background:rgba(255,209,102,0.08);border-left:3px solid #ffd166;text-align:left;margin-bottom:12px;"></div>
-        <div id="ch-intro-banter" style="font-size:12px;color:#b8d8ff;margin-bottom:16px;"></div>
-        <button id="btn-ch-intro-enter" class="btn btn-gold" style="width:100%;max-width:280px;padding:10px 18px;font-size:14px;letter-spacing:2px;">⚔️ 拔剑踏入此境 (Space)</button>
+    <!-- v26.9 3A 电影级章节扉页（顶幅3A原画头图 + 华文中宋碑文 + 主角立绘徽章 + 圣剑刃细金按钮，零廉价Emoji！） -->
+    <div id="modal-chapter-intro" class="modal hidden ch-folio-backdrop">
+      <div class="ch-folio-card">
+        <div class="ch-folio-hero">
+          <img id="ch-intro-art" class="ch-folio-art" alt="" />
+          <div class="ch-folio-art-fade"></div>
+          <div id="ch-intro-kicker" class="ch-folio-kicker">CHAPTER I · 枯荣虫巢</div>
+        </div>
+        <div class="ch-folio-inner">
+          <h2 id="ch-intro-title" class="ch-folio-title">被 菌 毯 吞 没 的 边 境 粮 仓</h2>
+          <div class="ch-folio-rule"><span>◆</span></div>
+          <div id="ch-intro-goal" class="ch-folio-goal"></div>
+          <div id="ch-intro-body" class="ch-folio-body"></div>
+          <p id="ch-intro-whisper" class="ch-folio-whisper"></p>
+          <div id="ch-intro-banter-row" class="ch-folio-banter-row">
+            <img id="ch-intro-avatar" class="ch-folio-avatar" alt="" />
+            <div id="ch-intro-banter" class="ch-folio-banter"></div>
+          </div>
+          <button id="btn-ch-intro-enter" class="ch-folio-enter-btn">
+            <span class="cfe-main">踏  入  此  境</span>
+            <span class="cfe-key">SPACE</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -635,13 +648,13 @@
   </div>
 
   <!-- v26.4 单文件极速合包（由 build_bundle.py 自动合并全部 15 个 js/*.js，16 请求压至 2 请求，首屏提速 3~5 倍！） -->
-  <script src="dist/app.min.js?v=26.8"></script>
+  <script src="dist/app.min.js?v=26.9"></script>
   <script>
     // v26.4 边玩边缓存完整离线包（Service Worker）：首次打开极速进首页，6秒后后台静默缓存全部立绘+6首交响乐，下次断网也能 100% 完整畅玩！
     (function () {
       if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('sw.js?v=26.8').then(function (reg) {
+          navigator.serviceWorker.register('sw.js?v=26.9').then(function (reg) {
             var triggerTrickle = function () {
               var sw = reg.active || navigator.serviceWorker.controller;
               if (sw) sw.postMessage({ type: 'CACHE_ALL_OFFLINE' });

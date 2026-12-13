@@ -872,19 +872,35 @@ window.Hakimi.App = (function () {
   function openChapterIntroModal(chIntro, chapterKey) {
     const modal = $('modal-chapter-intro');
     if (!modal) return;
+    const artEl = $('ch-intro-art');
+    if (artEl) {
+      const bgMap = window.Hakimi.CUSTOM_BG_MANIFEST || {};
+      artEl.src = bgMap[chapterKey] || bgMap.title || 'assets/bg_title.webp';
+    }
     $('ch-intro-kicker').textContent = chIntro.kicker || '';
     $('ch-intro-title').textContent = chIntro.title || '';
-    $('ch-intro-goal').textContent = chIntro.goal || '';
+    // 去除廉价彩色 Emoji，改为纯暗金碑文
+    $('ch-intro-goal').textContent = (chIntro.goal || '').replace(/^🎯\s*/, '');
     $('ch-intro-body').innerHTML = (chIntro.paragraphs || []).map((p) => `<p style="margin:0;">${p}</p>`).join('');
     $('ch-intro-whisper').textContent = chIntro.whisper || '';
     const banter = window.Hakimi.Story && window.Hakimi.Story.pickClassBanter
       ? window.Hakimi.Story.pickClassBanter(runState.classId, chapterKey, 'open')
       : '';
     const clsName = (CLASSES[runState.classId] && CLASSES[runState.classId].name) || '骑士';
+    const bRow = $('ch-intro-banter-row');
     const bEl = $('ch-intro-banter');
-    if (bEl) {
-      bEl.textContent = banter ? `💬 【${clsName}】${banter}` : '';
-      bEl.style.display = banter ? 'block' : 'none';
+    const avEl = $('ch-intro-avatar');
+    if (bEl && bRow) {
+      if (banter) {
+        bRow.style.display = 'flex';
+        bEl.innerHTML = `<span style="color:#e8c776;margin-right:6px;">${clsName}</span>${banter}`;
+        if (avEl) {
+          const pMap = window.Hakimi.HERO_PORTRAITS || {};
+          avEl.src = pMap[runState.classId] || 'assets/hero_heavy.webp';
+        }
+      } else {
+        bRow.style.display = 'none';
+      }
     }
     modal.classList.remove('hidden');
     if (Audio && Audio.cinemaTransition) Audio.cinemaTransition(0);
