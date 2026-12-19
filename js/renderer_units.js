@@ -524,11 +524,11 @@ window.Hakimi.Renderer = (function () {
     } else if (style === 'abyss') {
       drawAbyssTentacles(ctx, r, '#480e6b', effEye, t);
     } else if (activeSkin && skinPal.cape) {
-      drawBattleCape(ctx, r, skinPal.cape, skinPal.capeTrim || effAccent, t);
+      drawBattleCape(ctx, r, skinPal.cape, skinPal.capeTrim || effAccent, t, activeSkin.rank || 1);
     } else if ((gv && gv.armor) || effVisual.cape || effTier >= 2 || isBoss) {
       const capeCol = gv && gv.armor ? gv.armor.palette.dark : (effVisual.cape || shade(effColor, -38));
       const capeTrim = gv && gv.armor ? gv.armor.palette.trim : (effVisual.helmTrim || effAccent);
-      drawBattleCape(ctx, r, capeCol, capeTrim, t);
+      drawBattleCape(ctx, r, capeCol, capeTrim, t, Math.min(4, effTier || 1));
     }
 
     // 2. 纯球体主身：v21 暗黑厚涂伪 PBR 四层金属体积光 + 皮肤完全覆盖材质
@@ -903,8 +903,18 @@ window.Hakimi.Renderer = (function () {
       ctx.restore();
     }
 
+    // 2.8 圣衣皮肤六阶实体盔甲结构升级（肩甲/护胸浮雕/垂甲片/肩穗链，关掉光效也能一眼看出阶差！）
+    if (activeSkin && (activeSkin.rank || 1) >= 2 && hitFlash <= 0) {
+      drawSkinArmorGear(ctx, r, activeSkin, t);
+    }
+
     // 3. 真·中世纪金属骑士头盔 + 面甲内凌厉发光表情（皮肤完全覆盖头盔配色）
     drawArmoredHelmetAndEyes(ctx, r, helmet, effAccent, effVisual, effEye, expression, effTier, style, t, gv && gv.helmet);
+
+    // 3.2 圣衣皮肤六阶实体头盔冠冕与翼耳重铸（盔脊/护羽/双角/五尖王冠/日蚀七芒天冕）
+    if (activeSkin && (activeSkin.rank || 1) >= 2 && hitFlash <= 0) {
+      drawSkinHelmetCrest(ctx, r, activeSkin, t);
+    }
 
     // 3.5 后手（悬空圆球小手·左手）：待机呼吸微浮，蓄力/施法抬起
     const lhX = -r * 0.94;
@@ -1004,8 +1014,8 @@ window.Hakimi.Renderer = (function () {
       }
     }
 
-    // 4. 浮空精雕兵器 + 前手（皮肤完全覆盖兵器辉光）
-    drawFloatingWeapon(ctx, r, weapon, effAccent, effVisual, effEye, effTier, t, opts.weaponSwing || 0, effColor, hitFlash, gv && gv.weapon);
+    // 4. 浮空精雕兵器 + 前手（皮肤按阶升级真实护手/浮空副刃/圣星盘与兵器尺度）
+    drawFloatingWeapon(ctx, r, weapon, effAccent, effVisual, effEye, effTier, t, opts.weaponSwing || 0, effColor, hitFlash, gv && gv.weapon, activeSkin);
 
     // 4.1 圣衣皮肤阶梯氛围特效（微尘 / 武器异象 / 余烬 / 光羽 / 神话星火）
     if (activeSkin && hitFlash <= 0) {
@@ -1604,31 +1614,512 @@ window.Hakimi.Renderer = (function () {
     ctx.restore();
   }
 
-  function drawBattleCape(ctx, r, capeColor, trimColor, t) {
-    const wv = Math.sin(t * 5.2) * 5;
+  function drawSkinArmorGear(ctx, r, skin, t) {
+    const rank = skin.rank || 1;
+    const pal = skin.palette || {};
+    const mid = pal.mid || '#5a5568';
+    const hi = pal.hi || '#c8c0d4';
+    const dark = pal.dark || '#1a1524';
+    const trim = pal.accent || pal.trim || '#e8c776';
+    const glow = pal.eyeColor || trim;
+    const sway = Math.sin(t * 3.8) * 1.6;
+
     ctx.save();
-    const cg = ctx.createLinearGradient(-r * 1.4, -r * 0.2, -r * 0.2, r * 0.95);
-    cg.addColorStop(0, shade(capeColor, 22));
+    // Rank 2+: 护喉金属领环 + 胸前锻铁V字护甲带
+    ctx.strokeStyle = 'rgba(10,8,14,0.9)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.62, r * 0.28);
+    ctx.quadraticCurveTo(0, r * 0.56, r * 0.62, r * 0.28);
+    ctx.strokeStyle = trim;
+    ctx.lineWidth = rank >= 4 ? 2.4 : 1.7;
+    ctx.stroke();
+
+    // Rank 3+: 胸甲中央盾徽 + 两侧铆钉弧形肩甲
+    if (rank >= 3) {
+      [-1, 1].forEach((side) => {
+        ctx.save();
+        ctx.scale(side, 1);
+        const pg = ctx.createLinearGradient(-r * 1.08, r * 0.02, -r * 0.44, r * 0.55);
+        pg.addColorStop(0, hi);
+        pg.addColorStop(0.5, mid);
+        pg.addColorStop(1, dark);
+        ctx.fillStyle = pg;
+        ctx.strokeStyle = rank >= 5 ? trim : 'rgba(12,10,16,0.92)';
+        ctx.lineWidth = rank >= 5 ? 2.0 : 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.52, r * 0.14);
+        if (rank >= 5) {
+          // 史诗/神话：夸张展翼双层浮雕皇室肩甲
+          ctx.quadraticCurveTo(-r * 1.18, -r * 0.22, -r * 1.24, r * 0.12);
+          ctx.lineTo(-r * 1.08, r * 0.44);
+          ctx.quadraticCurveTo(-r * 0.82, r * 0.56, -r * 0.54, r * 0.42);
+        } else if (rank >= 4) {
+          // 特级：尖刺折角重肩甲
+          ctx.lineTo(-r * 1.14, -r * 0.06);
+          ctx.lineTo(-r * 1.02, r * 0.42);
+          ctx.quadraticCurveTo(-r * 0.78, r * 0.52, -r * 0.52, r * 0.36);
+        } else {
+          // 高级：弧形铆钉骑士肩甲
+          ctx.quadraticCurveTo(-r * 1.04, r * 0.04, -r * 0.98, r * 0.36);
+          ctx.quadraticCurveTo(-r * 0.78, r * 0.48, -r * 0.52, r * 0.34);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 肩甲上缘金边高光 & 史诗二层叠甲片
+        ctx.strokeStyle = trim;
+        ctx.lineWidth = rank >= 5 ? 1.8 : 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.56, r * 0.16);
+        ctx.quadraticCurveTo(-r * 0.92, rank >= 5 ? -r * 0.1 : r * 0.06, -r * (rank >= 5 ? 1.18 : 0.98), r * (rank >= 5 ? 0.14 : 0.28));
+        ctx.stroke();
+
+        if (rank >= 5) {
+          ctx.fillStyle = shade(dark, 18);
+          ctx.strokeStyle = trim;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.62, r * 0.28);
+          ctx.lineTo(-r * 1.06, r * 0.24);
+          ctx.lineTo(-r * 0.96, r * 0.48);
+          ctx.lineTo(-r * 0.58, r * 0.44);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        // 铆钉 / 宝石嵌扣
+        ctx.fillStyle = rank >= 4 ? glow : trim;
+        ctx.beginPath();
+        ctx.arc(-r * 0.78, r * 0.27, rank >= 5 ? r * 0.065 : r * 0.042, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 胸前护心甲片 / 圣徽
+      const cg = ctx.createLinearGradient(0, r * 0.32, 0, r * 0.88);
+      cg.addColorStop(0, hi);
+      cg.addColorStop(0.55, mid);
+      cg.addColorStop(1, dark);
+      ctx.fillStyle = cg;
+      ctx.strokeStyle = trim;
+      ctx.lineWidth = rank >= 5 ? 2.0 : 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.32);
+      ctx.lineTo(r * (rank >= 5 ? 0.3 : 0.22), r * 0.48);
+      ctx.lineTo(r * (rank >= 5 ? 0.22 : 0.16), r * 0.74);
+      ctx.lineTo(0, r * 0.9);
+      ctx.lineTo(-r * (rank >= 5 ? 0.22 : 0.16), r * 0.74);
+      ctx.lineTo(-r * (rank >= 5 ? 0.3 : 0.22), r * 0.48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 胸徽核心宝石（特级+ 明显发光）
+      ctx.fillStyle = rank >= 4 ? glow : trim;
+      if (rank >= 4) { ctx.shadowColor = glow; ctx.shadowBlur = rank >= 6 ? 12 : 7; }
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.45);
+      ctx.lineTo(r * (rank >= 6 ? 0.12 : 0.08), r * 0.58);
+      ctx.lineTo(0, r * 0.72);
+      ctx.lineTo(-r * (rank >= 6 ? 0.12 : 0.08), r * 0.58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Rank 4+: 前襟垂挂式锻铁战裙甲片（tassets）
+    if (rank >= 4) {
+      [-0.38, 0.38].forEach((tx) => {
+        ctx.fillStyle = dark;
+        ctx.strokeStyle = trim;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(r * (tx - 0.14), r * 0.74);
+        ctx.lineTo(r * (tx + 0.14), r * 0.74);
+        ctx.lineTo(r * (tx + 0.11), r * 0.98 + sway * 0.3);
+        ctx.lineTo(r * tx, r * 1.06 + sway * 0.35);
+        ctx.lineTo(r * (tx - 0.11), r * 0.98 + sway * 0.3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Rank 6 (神话): 胸前左右悬垂双弧鎏金礼链
+    if (rank >= 6) {
+      ctx.strokeStyle = trim;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.62, r * 0.34);
+      ctx.quadraticCurveTo(-r * 0.32, r * 0.62 + sway * 0.5, 0, r * 0.56);
+      ctx.quadraticCurveTo(r * 0.32, r * 0.62 + sway * 0.5, r * 0.62, r * 0.34);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  function drawSkinHelmetCrest(ctx, r, skin, t) {
+    const rank = skin.rank || 1;
+    const pal = skin.palette || {};
+    const trim = pal.accent || pal.trim || '#e8c776';
+    const glow = pal.eyeColor || trim;
+    const hi = pal.hi || '#f5f0ff';
+    const dark = pal.dark || '#161120';
+    const breathe = Math.sin(t * 4.2) * 1.8;
+
+    ctx.save();
+    // Rank 2: 挺拔金属盔脊
+    if (rank === 2) {
+      ctx.fillStyle = trim;
+      ctx.strokeStyle = 'rgba(10,8,14,0.9)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.1, -r * 0.92);
+      ctx.lineTo(r * 0.08, -r * 1.18);
+      ctx.lineTo(r * 0.22, -r * 0.88);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    // Rank 3: 盔侧翼状护耳金属鳍 + 额心铜菱饰
+    if (rank === 3) {
+      [-1, 1].forEach((side) => {
+        ctx.save();
+        ctx.scale(side, 1);
+        ctx.fillStyle = trim;
+        ctx.strokeStyle = 'rgba(10,8,14,0.9)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.52, -r * 0.42);
+        ctx.lineTo(r * 0.88, -r * 0.78);
+        ctx.lineTo(r * 0.72, -r * 0.28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.08, -r * 0.66); ctx.lineTo(r * 0.16, -r * 0.54);
+      ctx.lineTo(r * 0.08, -r * 0.42); ctx.lineTo(0, -r * 0.54);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    // Rank 4 (特级): 弯曲双角/重刃双冠羽 + 发光额心宝石
+    if (rank === 4) {
+      [-1, 1].forEach((side) => {
+        ctx.save();
+        ctx.scale(side, 1);
+        const hg = ctx.createLinearGradient(r * 0.2, -r * 0.6, r * 0.95, -r * 1.38);
+        hg.addColorStop(0, dark);
+        hg.addColorStop(0.55, hi);
+        hg.addColorStop(1, trim);
+        ctx.fillStyle = hg;
+        ctx.strokeStyle = 'rgba(10,8,14,0.92)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.28, -r * 0.76);
+        ctx.quadraticCurveTo(r * 0.78, -r * 0.95, r * 0.88, -r * 1.38 + breathe * 0.4);
+        ctx.quadraticCurveTo(r * 0.58, -r * 1.08, r * 0.48, -r * 0.66);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+      ctx.fillStyle = glow;
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 9;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.08, -r * 0.74); ctx.lineTo(r * 0.18, -r * 0.56);
+      ctx.lineTo(r * 0.08, -r * 0.38); ctx.lineTo(-r * 0.02, -r * 0.56);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.restore();
+      return;
+    }
+
+    // Rank 5 (史诗): 五尖哥特浮雕王冠 + 展翼金盔耳
+    if (rank === 5) {
+      [-1, 1].forEach((side) => {
+        ctx.save();
+        ctx.scale(side, 1);
+        ctx.fillStyle = trim;
+        ctx.strokeStyle = 'rgba(10,8,14,0.92)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.56, -r * 0.35);
+        ctx.lineTo(r * 1.08, -r * 0.92 + breathe * 0.5);
+        ctx.lineTo(r * 0.92, -r * 0.56);
+        ctx.lineTo(r * 1.12, -r * 0.52);
+        ctx.lineTo(r * 0.74, -r * 0.22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+      const cg = ctx.createLinearGradient(-r * 0.5, -r * 1.32, r * 0.5, -r * 0.76);
+      cg.addColorStop(0, shade(trim, -28));
+      cg.addColorStop(0.5, '#fff6d6');
+      cg.addColorStop(1, trim);
+      ctx.fillStyle = cg;
+      ctx.strokeStyle = 'rgba(12,9,14,0.92)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.44, -r * 0.8);
+      ctx.lineTo(-r * 0.48, -r * 1.16);
+      ctx.lineTo(-r * 0.24, -r * 0.96);
+      ctx.lineTo(-r * 0.14, -r * 1.24);
+      ctx.lineTo(r * 0.04, -r * 0.98);
+      ctx.lineTo(r * 0.2, -r * 1.32);
+      ctx.lineTo(r * 0.34, -r * 0.96);
+      ctx.lineTo(r * 0.54, -r * 1.12);
+      ctx.lineTo(r * 0.46, -r * 0.78);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = glow;
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 11;
+      ctx.beginPath();
+      ctx.arc(r * 0.18, -r * 0.98, r * 0.075, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.restore();
+      return;
+    }
+
+    // Rank 6 (神话): 日蚀七芒圣冕 + 宏大双层天使翼盔耳 + 璀璨额芯菱晶
+    [-1, 1].forEach((side) => {
+      ctx.save();
+      ctx.scale(side, 1);
+      const wg = ctx.createLinearGradient(r * 0.5, -r * 0.2, r * 1.3, -r * 1.15);
+      wg.addColorStop(0, trim);
+      wg.addColorStop(0.55, '#fff8dd');
+      wg.addColorStop(1, glow);
+      ctx.fillStyle = wg;
+      ctx.strokeStyle = 'rgba(12,9,14,0.92)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.52, -r * 0.34);
+      ctx.quadraticCurveTo(r * 1.12, -r * 1.18 + breathe * 0.6, r * 1.34, -r * 0.88 + breathe * 0.6);
+      ctx.lineTo(r * 1.04, -r * 0.58);
+      ctx.lineTo(r * 1.24, -r * 0.48 + breathe * 0.3);
+      ctx.lineTo(r * 0.88, -r * 0.28);
+      ctx.lineTo(r * 1.02, -r * 0.14);
+      ctx.lineTo(r * 0.66, -r * 0.14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 七芒日蚀天冕
+    ctx.shadowColor = trim;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = '#fff5cf';
+    ctx.strokeStyle = 'rgba(20,12,8,0.9)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    const rays = [
+      [-0.58, -0.84], [-0.66, -1.24], [-0.36, -0.96], [-0.28, -1.36],
+      [-0.08, -1.0], [0.06, -1.48], [0.22, -1.0], [0.38, -1.32],
+      [0.44, -0.94], [0.64, -1.16], [0.56, -0.8],
+    ];
+    ctx.moveTo(r * rays[0][0], r * rays[0][1]);
+    for (let i = 1; i < rays.length; i++) {
+      ctx.lineTo(r * rays[i][0], r * rays[i][1]);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = glow;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.06, -r * 1.12);
+    ctx.lineTo(r * 0.17, -r * 0.96);
+    ctx.lineTo(r * 0.06, -r * 0.8);
+    ctx.lineTo(-r * 0.05, -r * 0.96);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  function drawSkinWeaponUpgrade(ctx, r, skin, t) {
+    const rank = skin.rank || 1;
+    if (rank < 2) return;
+    const pal = skin.palette || {};
+    const trim = pal.accent || pal.trim || '#e8c776';
+    const glow = pal.eyeColor || trim;
+    const pulse = Math.sin(t * 5.2) * 2.2;
+
+    ctx.save();
+    // 强化护手（跨武器通用的立体双翼/星盘护手）
+    ctx.strokeStyle = 'rgba(10,8,14,0.92)';
+    ctx.lineWidth = 1.4;
+    ctx.fillStyle = trim;
+
+    if (rank === 2) {
+      // 中级：加宽锻铁十字护手
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.34, -r * 0.18, r * 0.68, r * 0.14, 3);
+      ctx.fill(); ctx.stroke();
+    } else if (rank === 3) {
+      // 高级：镂空翼形精雕护手 + 尾端配重晶球
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.44, -r * 0.24);
+      ctx.lineTo(0, -r * 0.06);
+      ctx.lineTo(r * 0.44, -r * 0.24);
+      ctx.lineTo(r * 0.22, -r * 0.02);
+      ctx.lineTo(-r * 0.22, -r * 0.02);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(0, r * 0.36, r * 0.09, 0, Math.PI * 2); ctx.fill();
+    } else if (rank >= 4) {
+      // 特级 / 史诗 / 神话：倒刺双翼护手 + 宝石核 + 史诗双副刃 + 神话日蚀星盘
+      if (rank >= 6) {
+        ctx.save();
+        ctx.translate(0, -r * 0.72);
+        ctx.rotate(t * 0.9);
+        ctx.strokeStyle = trim;
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      const wSpan = rank >= 6 ? 0.68 : (rank >= 5 ? 0.58 : 0.48);
+      ctx.fillStyle = trim;
+      if (rank >= 5) { ctx.shadowColor = glow; ctx.shadowBlur = 10; }
+      ctx.beginPath();
+      ctx.moveTo(-r * wSpan, -r * 0.36);
+      ctx.quadraticCurveTo(-r * (wSpan * 0.5), -r * 0.14, 0, -r * 0.02);
+      ctx.quadraticCurveTo(r * (wSpan * 0.5), -r * 0.14, r * wSpan, -r * 0.36);
+      ctx.lineTo(r * (wSpan * 0.62), -r * 0.04);
+      ctx.lineTo(0, r * 0.08);
+      ctx.lineTo(-r * (wSpan * 0.62), -r * 0.04);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // 护手核心菱晶
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.28); ctx.lineTo(r * 0.11, -r * 0.12);
+      ctx.lineTo(0, r * 0.04); ctx.lineTo(-r * 0.11, -r * 0.12);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // 史诗/神话：武器两侧悬空伴生副刃（真正拉开神兵剪影！）
+      if (rank >= 5) {
+        const pairs = rank >= 6 ? [[-0.44, -0.95, 0.56], [0.44, -0.95, 0.56], [-0.56, -0.52, 0.42], [0.56, -0.52, 0.42]] : [[-0.44, -0.88, 0.48], [0.44, -0.88, 0.48]];
+        pairs.forEach(([px, py, len], idx) => {
+          const s = px < 0 ? -1 : 1;
+          ctx.save();
+          ctx.translate(r * px, r * py + pulse * (idx % 2 === 0 ? 1 : -1));
+          ctx.rotate(s * 0.18);
+          ctx.fillStyle = idx < 2 ? '#fff6dc' : trim;
+          ctx.strokeStyle = glow;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, -r * len);
+          ctx.lineTo(r * 0.09, 0);
+          ctx.lineTo(0, r * 0.16);
+          ctx.lineTo(-r * 0.09, 0);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        });
+      }
+      ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+  }
+
+  function drawBattleCape(ctx, r, capeColor, trimColor, t, rank) {
+    const rk = Math.max(1, rank || 1);
+    const wv = Math.sin(t * 5.2) * (rk >= 5 ? 7 : 5);
+    ctx.save();
+    const spanX = rk >= 6 ? 1.88 : (rk >= 5 ? 1.74 : (rk >= 4 ? 1.62 : (rk >= 2 ? 1.52 : 1.32)));
+    const dropY = rk >= 6 ? 1.06 : (rk >= 5 ? 0.98 : (rk >= 4 ? 0.94 : (rk >= 2 ? 0.86 : 0.72)));
+
+    // 史诗/神话：外层宏伟双层圣袍底幕
+    if (rk >= 5) {
+      const og = ctx.createLinearGradient(-r * spanX, -r * 0.35, -r * 0.25, r * dropY);
+      og.addColorStop(0, shade(capeColor, -18));
+      og.addColorStop(1, '#08060d');
+      ctx.fillStyle = og;
+      ctx.strokeStyle = trimColor;
+      ctx.lineWidth = rk >= 6 ? 2.2 : 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.38, -r * 0.26);
+      ctx.quadraticCurveTo(-r * (spanX * 0.88), -r * 0.16 + wv * 0.6, -r * (spanX + 0.1), r * (dropY * 0.74) + wv * 0.7);
+      ctx.lineTo(-r * (spanX * 0.78), r * dropY + wv * 0.5);
+      ctx.lineTo(-r * (spanX * 0.56), r * (dropY * 0.82) + wv * 0.3);
+      ctx.lineTo(-r * 0.38, r * 0.82);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    const cg = ctx.createLinearGradient(-r * spanX, -r * 0.2, -r * 0.2, r * dropY);
+    cg.addColorStop(0, shade(capeColor, rk >= 4 ? 32 : 22));
     cg.addColorStop(1, shade(capeColor, -34));
     ctx.fillStyle = cg;
     ctx.strokeStyle = 'rgba(10,8,14,0.85)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.45, -r * 0.12);
-    ctx.quadraticCurveTo(-r * 1.28, r * 0.1 + wv, -r * 1.52, r * 0.78 + wv * 0.6);
-    ctx.lineTo(-r * 1.18, r * 0.64 + wv * 0.4);
-    ctx.lineTo(-r * 1.05, r * 0.9 + wv * 0.3);
-    ctx.lineTo(-r * 0.42, r * 0.72);
+    ctx.moveTo(-r * 0.45, -r * 0.14);
+    ctx.quadraticCurveTo(-r * (spanX * 0.82), r * 0.08 + wv, -r * spanX, r * (dropY * 0.84) + wv * 0.6);
+    if (rk >= 3) {
+      // 高级+ 三齿/燕尾剪裁
+      ctx.lineTo(-r * (spanX * 0.82), r * (dropY * 0.68) + wv * 0.4);
+      ctx.lineTo(-r * (spanX * 0.72), r * dropY + wv * 0.35);
+      ctx.lineTo(-r * (spanX * 0.54), r * (dropY * 0.76) + wv * 0.25);
+    } else if (rk === 2) {
+      ctx.lineTo(-r * (spanX * 0.78), r * (dropY * 0.72) + wv * 0.4);
+      ctx.lineTo(-r * (spanX * 0.68), r * dropY + wv * 0.3);
+    } else {
+      ctx.lineTo(-r * 0.96, r * dropY + wv * 0.25);
+    }
+    ctx.lineTo(-r * 0.42, r * 0.74);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // 披风金边
-    ctx.strokeStyle = trimColor + '99';
-    ctx.lineWidth = 1.6;
+
+    // 披风金边 & 金属肩扣
+    ctx.strokeStyle = rk >= 4 ? trimColor : (trimColor + '99');
+    ctx.lineWidth = rk >= 5 ? 2.4 : 1.6;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.45, -r * 0.12);
-    ctx.quadraticCurveTo(-r * 1.25, r * 0.1 + wv, -r * 1.48, r * 0.76 + wv * 0.6);
+    ctx.moveTo(-r * 0.45, -r * 0.14);
+    ctx.quadraticCurveTo(-r * (spanX * 0.8), r * 0.08 + wv, -r * (spanX - 0.04), r * (dropY * 0.82) + wv * 0.6);
     ctx.stroke();
+    if (rk >= 3) {
+      ctx.fillStyle = trimColor;
+      ctx.beginPath(); ctx.arc(-r * 0.52, -r * 0.06, r * 0.085, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(12,10,16,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -2312,11 +2803,12 @@ window.Hakimi.Renderer = (function () {
     ctx.restore();
   }
 
-  // ---- 浮空精雕职业兵器 + 悬空圆手握柄（支持穿戴武器实时切换真实形态与品质附魔！） ----
-  function drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeCol, tier, t, weaponSwing, bodyColor, hitFlash, gearWeapon) {
+  // ---- 浮空精雕职业兵器 + 悬空圆手握柄（支持穿戴武器与 6 档圣衣重铸结构！） ----
+  function drawFloatingWeapon(ctx, r, weapon, accent, visual, eyeCol, tier, t, weaponSwing, bodyColor, hitFlash, gearWeapon, activeSkin) {
     ctx.save();
+    const skinRank = activeSkin ? (activeSkin.rank || 1) : 1;
     const bob = Math.sin(t * 4.2) * 3.5;
-    const sc = 1 + (tier - 1) * 0.055;
+    const sc = (1 + (tier - 1) * 0.055) * (1 + Math.max(0, skinRank - 1) * 0.048);
     ctx.translate(r * 1.04 + (weaponSwing > 0 ? weaponSwing * 14 : 0), r * 0.16 + bob);
     if (weaponSwing) ctx.rotate(weaponSwing * 1.15);
     ctx.scale(sc, sc);
@@ -2689,6 +3181,11 @@ window.Hakimi.Renderer = (function () {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+    }
+
+    // 圣衣皮肤六阶实体护手、宝石星盘与伴生浮空副刃
+    if (activeSkin && (activeSkin.rank || 1) >= 2 && (hitFlash || 0) <= 0) {
+      drawSkinWeaponUpgrade(ctx, r, activeSkin, t);
     }
 
     // 右侧悬空圆点手（稳稳握在兵器握柄处，随武器旋转挥舞！）
