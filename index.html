@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://frankhuang919.github.io/hakimi-knight/assets/bg_title.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" as="image" href="assets/bg_title.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="dist/style.min.css?v=28.0" />
+  <link rel="stylesheet" href="dist/style.min.css?v=29.0" />
 </head>
 <body>
   <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
@@ -59,7 +59,7 @@
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 28.0<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">· 📦 离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">· 已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 29.0<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -82,6 +82,7 @@
         <button id="btn-resume" class="game-pill-btn gold hidden">继续征途</button>
         <button id="btn-back-title" class="game-icon-btn" title="返回标题封面"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg><span>封面</span></button>
         <button id="btn-astrolabe-home" class="game-icon-btn gold-edge" title="永夜星盘 · 跨局永久天赋"><svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>星盘</span></button>
+        <button id="btn-merchant-home" class="game-icon-btn gold-edge" title="位面秘商 · 乌鸦执秤者（命运奖盘 / 百宝袋）"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/><path d="M19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/><path d="M8 21h8"/></svg><span>秘商</span></button>
         <button id="btn-codex-home" class="game-icon-btn" title="圣殿典籍"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M8 7h8M8 11h6"/></svg><span>典籍</span></button>
         <button id="btn-bgm-home" class="game-icon-btn" title="背景音乐"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>音乐</span></button>
         <button id="btn-mute-home" class="game-icon-btn" title="总音效"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>音效</span></button>
@@ -185,6 +186,7 @@
         <em id="equip-count-badge" class="icon-badge">0</em>
       </button>
       <button id="btn-shop" class="game-icon-btn" title="暗黑神炉锻造与炼金药水"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M14.5 4.5l5 5-9.5 9.5-5-5z"/><path d="M4 20l4-4"/><path d="M12 7l5 5"/></svg><span>神炉</span></button>
+      <button id="btn-merchant" class="game-icon-btn gold-edge" title="位面秘商 · 乌鸦执秤者"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/><path d="M19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/><path d="M8 21h8"/></svg><span>秘商</span></button>
       <button id="btn-astrolabe" class="game-icon-btn gold-edge" title="永夜星盘 · 消耗星辰碎片永久强化全职业"><svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>星盘</span></button>
       <button id="btn-mobile-menu" class="game-icon-btn gold-edge mobile-menu-toggle" type="button" title="更多功能（存档/地图/图鉴/倍速/音频）">☰<span>更多</span></button>
       <div id="hud-secondary-dock" class="hud-secondary-dock">
@@ -237,6 +239,8 @@
         <div id="gear-skill-bar" class="hotbar-gear-skills hidden"></div>
         <div class="hotbar-divider"></div>
         <div id="potion-buttons" class="hotbar-potions"></div>
+        <div id="special-potion-bar" class="hotbar-special-potions hidden"></div>
+        <div id="super-skill-bar" class="hotbar-super-skills hidden"></div>
       </div>
       <div class="hotbar-hint">点怪物/按 Tab 切目标 ｜ 满5魂按 V 触发【战魂超载】｜ 1~4 出招 · G 弹反 · Q/W/E/R/T 喝药</div>
     </div>
@@ -326,8 +330,17 @@
         <!-- 右：光柱战利品卡（含2D绘像、红绿属性差值对比、一键穿戴与速卖） -->
         <div class="victory-loot-col">
           <div class="victory-loot-bar">
-            <span class="pane-label" style="margin:0">◆ 缴获战利品（含属性增减对比 · 点击穿戴实时预览变装）</span>
-            <button id="btn-result-sell-low" class="btn btn-outline btn-sm">速卖本关黑铁 / 青铜</button>
+            <span class="pane-label" style="margin:0">◆ 缴获战利品（全部展示 · 点击穿戴实时预览）</span>
+            <div class="melt-bar">
+              <select id="result-melt-tier" class="gothic-select" aria-label="一键熔炼品质上限">
+                <option value="iron">黑铁及以下</option>
+                <option value="bronze" selected>青铜及以下</option>
+                <option value="silver">白银及以下</option>
+                <option value="gold">黄金及以下</option>
+                <option value="diamond">钻石及以下</option>
+              </select>
+              <button id="btn-result-sell-low" class="btn btn-outline btn-sm">一键熔炼</button>
+            </div>
           </div>
           <div id="result-loot-list" class="result-loot-list"></div>
           <!-- 炼金术士专属：结算炼金熔炉 -->
@@ -340,6 +353,7 @@
         <button id="btn-result-astrolabe" class="btn btn-outline">永夜星盘</button>
         <button id="btn-result-equip" class="btn btn-outline">军械库 / 套装</button>
         <button id="btn-result-shop" class="btn btn-outline">暗黑神炉</button>
+        <button id="btn-result-merchant" class="btn btn-outline">位面秘商</button>
         <button id="btn-result-poster" class="btn btn-outline">荣耀海报</button>
         <button id="btn-result-primary" class="btn btn-gold victory-primary-btn">继续下一关 (Space)</button>
       </div>
@@ -373,6 +387,8 @@
               <div class="pd-hero-center">
                 <canvas id="equip-hero-canvas" width="150" height="150"></canvas>
                 <div id="pd-hero-name" class="pd-hero-name">重骑士</div>
+                <button id="btn-toggle-skin-override" class="btn btn-outline btn-sm skin-override-btn">切回装备原貌</button>
+                <div id="equip-super-badge" class="equip-super-badge hidden"></div>
               </div>
               <div class="pd-col">
                 <div class="pd-slot" data-slot="armor"></div>
@@ -454,21 +470,31 @@
         </div>
       </div>
       <div class="shop-tabs">
-        <button id="tab-shop-forge" class="btn btn-gold btn-sm">圣物锻造 & 药柜</button>
+        <button id="tab-shop-forge" class="btn btn-gold btn-sm">圣物锻造 · 药柜 · 圣衣</button>
         <button id="tab-shop-enhance" class="btn btn-outline btn-sm">装备淬炼 (+1~+10)</button>
         <button id="tab-shop-reforge" class="btn btn-outline btn-sm">套装定向重铸</button>
       </div>
 
-      <!-- 页签1：圣物锻造与炼金药柜 -->
-      <div id="shop-pane-forge" class="shop-aaa-layout">
-        <div>
-          <div class="pane-label">◆ 铁匠神炉祭坛（金币锻造套装 / 独立名器 / 突变神器）</div>
+      <!-- 页签1：圣物锻造 + 5列炼金药柜 + 圣衣铸造圣殿（上下通栏对称，零留白黑洞、零落单裁切） -->
+      <div id="shop-pane-forge" class="shop-forge-scroll">
+        <div class="shop-section-block">
+          <div class="pane-label">◆ 铁匠神炉祭坛</div>
           <div id="shop-forge-list" class="forge-altar-grid"></div>
           <div id="forge-result-box" class="forge-result-box"></div>
         </div>
-        <div>
-          <div class="pane-label">◆ 炼金药水陈列柜（战斗即时饮用，不占回合）</div>
-          <div id="shop-potion-list" class="apothecary-grid"></div>
+        <div class="shop-section-block shop-potion-section">
+          <div class="pane-label">◆ 炼金药水陈列柜</div>
+          <div id="shop-potion-list" class="apothecary-grid apothecary-row-5"></div>
+        </div>
+        <div class="shop-skins-merged">
+          <div class="shop-skins-header">
+            <div>
+              <div class="ss-kicker">SANCTUM WARDROBE</div>
+              <div class="ss-title">圣 衣 铸 造 圣 殿</div>
+            </div>
+            <div class="ss-note">普通 / 中级 / 高级常驻直购，买齐转为余烬盲匣；高阶圣衣请往位面秘商</div>
+          </div>
+          <div id="shop-skins-container"></div>
         </div>
       </div>
 
@@ -658,10 +684,14 @@
     </div>
   </div>
 
-  <!-- v27.6 第 28 分钟温和护眼预告条（提前 2 分钟提醒，不锁屏不打断回合） -->
-  <div id="eyecare-prewarn" class="eyecare-prewarn hidden" role="status">
-    <span>◆ <b>护眼预告</b>：2 分钟后将进入 3 分钟强制护眼休整，建议先收尾当前回合。</span>
-    <button id="btn-eyecare-prewarn-ok" class="btn btn-outline btn-sm">知道了</button>
+  <!-- v29.1 第 28 分钟居中放大护眼预告（半透明暗幕 + 大字号提醒，点知道了立刻关闭不打断回合） -->
+  <div id="eyecare-prewarn" class="eyecare-prewarn hidden" role="alertdialog" aria-modal="false">
+    <div class="eyecare-prewarn-card">
+      <div class="ecp-kicker">SANCTUM NOTICE</div>
+      <div class="ecp-title">护 眼 预 告</div>
+      <p class="ecp-desc">您已连续征战 28 分钟，<b>2 分钟后</b>将进入 <b>3 分钟</b>强制护眼休整，建议先收尾当前回合。</p>
+      <button id="btn-eyecare-prewarn-ok" class="btn btn-gold ecp-btn">知道了</button>
+    </div>
   </div>
 
   <!-- v27.6 30 分钟强制护眼大弹窗（大篇幅居中锁屏 + 3 分钟倒计时，归零后方可继续游戏） -->
@@ -685,8 +715,94 @@
     </div>
   </div>
 
-  <!-- v26.4 单文件极速合包（由 build_bundle.py 自动合并全部 15 个 js/*.js，16 请求压至 2 请求，首屏提速 3~5 倍！） -->
-  <script src="dist/app.min.js?v=28.0"></script>
+  <!-- ==================== v29.0 弹窗：常驻 NPC「位面秘商 · 乌鸦执秤者」 ==================== -->
+  <div id="modal-merchant" class="modal hidden">
+    <div class="modal-card modal-xl aaa-panel merchant-modal">
+      <div class="modal-head">
+        <div class="merchant-head-title">
+          <svg class="svg-ico" viewBox="0 0 24 24" style="width:26px;height:26px;color:#c8a45c"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/><path d="M19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/><path d="M8 21h8"/></svg>
+          <div>
+            <h2>裂隙行脚 · 乌鸦执秤者</h2>
+            <div id="merchant-quote" class="merchant-quote">“黄铜天平从不偏心——偏心的是命运本身。”</div>
+          </div>
+        </div>
+        <div class="modal-head-right">
+          <span id="merchant-gold" class="gold-counter">金币 0</span>
+          <span id="merchant-dust" class="dust-counter">星尘 0</span>
+          <button class="btn btn-outline btn-sm" data-close-modal="modal-merchant">返回 ✕</button>
+        </div>
+      </div>
+      <div class="shop-tabs merchant-tabs">
+        <button id="tab-merchant-wheel" class="btn btn-gold btn-sm">命运奖盘</button>
+        <button id="tab-merchant-bag" class="btn btn-outline btn-sm">行商百宝袋</button>
+        <span id="merchant-super-status" class="merchant-super-tag">唯一超神器：尚未现世</span>
+      </div>
+      <div id="merchant-pane-wheel" class="merchant-wheel-centerpiece">
+        <div class="wheel-altar-ring">
+          <canvas id="merchant-wheel-canvas" width="540" height="400" title="点击黄铜星盘或右侧行商之手即可摇奖"></canvas>
+        </div>
+        <div class="wheel-action-dock">
+          <button id="btn-wheel-spin" class="btn btn-gold wheel-spin-btn">转动命运奖盘</button>
+          <div id="merchant-wheel-result" class="merchant-result-box">放下金币，看看黄铜天平今晚偏向哪一边。</div>
+          <div class="wheel-meta-row">
+            <button id="btn-toggle-odds" type="button" class="wheel-odds-toggle">查看奖池明细</button>
+          </div>
+          <div id="merchant-odds-drawer" class="wheel-odds-drawer hidden">
+            <div id="merchant-odds-list" class="odds-list"></div>
+            <div class="wheel-footnote">每盘纯随机，无保底机制。整档仅限 1 件超神器；若已拥有，命中该格时自动转为自选神器。</div>
+          </div>
+        </div>
+      </div>
+      <div id="merchant-pane-bag" class="hidden">
+        <div class="merchant-bag-top">
+          <div id="merchant-owned-elixirs" class="elixir-owned-row"></div>
+          <button id="btn-merchant-refresh" class="btn btn-outline btn-sm">刷新百宝袋</button>
+        </div>
+        <div id="merchant-bag-grid" class="merchant-bag-grid"></div>
+        <div id="merchant-bag-msg" class="merchant-result-box">乌鸦执秤者每次只摊五件好货，多出的都塞回裂隙底了。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== v29.0 弹窗：定制皮肤 5 题 × 3 选 1 仪式 ==================== -->
+  <div id="modal-custom-skin" class="modal hidden" style="z-index:270;">
+    <div class="modal-card modal-xl aaa-panel">
+      <div class="modal-head">
+        <div>
+          <h2>圣衣私铸仪式 · 定制专属外观</h2>
+          <div class="equip-summary-bar">完成 5 道选择，实时预览并自动生成暗黑哥特称号写入永久图鉴。</div>
+        </div>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-custom-skin">稍后 ✕</button>
+      </div>
+      <div class="custom-skin-layout">
+        <div class="cs-preview-col">
+          <canvas id="custom-skin-canvas" width="200" height="200"></canvas>
+          <div id="custom-skin-preview-name" class="cs-preview-name">血月黑曜·重剑骑士</div>
+          <label class="cs-class-label">选择适配职业</label>
+          <select id="custom-skin-class-select" class="gothic-select" style="width:100%"></select>
+          <button id="btn-custom-skin-confirm" class="btn btn-gold" style="width:100%;margin-top:12px">铸成并永久穿戴</button>
+        </div>
+        <div id="custom-skin-questions" class="cs-questions-col"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== v29.0 通用弹窗：自选神器 / 自选皮肤 / 超神器揭晓 ==================== -->
+  <div id="modal-picker" class="modal hidden" style="z-index:280;">
+    <div class="modal-card modal-xl aaa-panel">
+      <div class="modal-head">
+        <div>
+          <h2 id="picker-title">圣典自选</h2>
+          <div id="picker-sub" class="equip-summary-bar"></div>
+        </div>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-picker">关闭 ✕</button>
+      </div>
+      <div id="picker-body" class="picker-body"></div>
+    </div>
+  </div>
+
+  <!-- v26.4 单文件极速合包 -->
+  <script src="dist/app.min.js?v=29.0"></script>
   <script>
     // v26.10 边玩边缓存完整离线包（Service Worker）：仅公网启用；本地 127.0.0.1/localhost 自动注销旧 SW 并清缓存，确保本地预览永远秒见最新样式！
     (function () {
@@ -705,7 +821,7 @@
           return;
         }
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('sw.js?v=28.0').then(function (reg) {
+          navigator.serviceWorker.register('sw.js?v=29.0').then(function (reg) {
             var triggerTrickle = function () {
               var sw = reg.active || navigator.serviceWorker.controller;
               if (sw) sw.postMessage({ type: 'CACHE_ALL_OFFLINE' });

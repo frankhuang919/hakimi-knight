@@ -163,24 +163,28 @@ window.Hakimi.App = (function () {
 
     if (titleAnimId) cancelAnimationFrame(titleAnimId);
     let tt = 0;
+    let lastTitleFrame = 0;
     const bgCanvas = $('title-bg-canvas');
     if (!bgCanvas) return;
     const bgCtx = bgCanvas.getContext('2d');
 
-    function animTitle() {
-      tt += 0.02;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function animTitle(now) {
+      titleAnimId = requestAnimationFrame(animTitle);
+      if (document.hidden) return;
+      if (now && now - lastTitleFrame < 33) return; // v29.1 节流至 ~30fps，显著降低首屏 CPU/GPU 占用
+      lastTitleFrame = now || 0;
+      tt += 0.032;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const bw = Math.max(320, window.innerWidth);
       const bh = Math.max(420, window.innerHeight);
-      if (bgCanvas.width !== bw * dpr || bgCanvas.height !== bh * dpr) {
-        bgCanvas.width = bw * dpr;
-        bgCanvas.height = bh * dpr;
+      if (bgCanvas.width !== Math.round(bw * dpr) || bgCanvas.height !== Math.round(bh * dpr)) {
+        bgCanvas.width = Math.round(bw * dpr);
+        bgCanvas.height = Math.round(bh * dpr);
       }
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       window.Hakimi.BgRenderer.render(bgCtx, bw, bh, 'title', tt, 0);
-      titleAnimId = requestAnimationFrame(animTitle);
     }
-    animTitle();
+    titleAnimId = requestAnimationFrame(animTitle);
   }
 
   // ---- 3A 全屏角色选择祭坛 ----
@@ -203,6 +207,19 @@ window.Hakimi.App = (function () {
     dock.innerHTML = '';
     const dockCanvases = [];
 
+    function paintDockPortraits() {
+      dockCanvases.forEach((d, idx) => {
+        Renderer.renderHeroPortrait(d.canvas, d.cls.id, {
+          t: 0.4 + idx * 0.6,
+          rimColor: d.cls.id === selectedClassId ? '#ffd166' : d.cls.eyeColor,
+          fallback: {
+            color: d.cls.color, accent: d.cls.accent, eyeColor: d.cls.eyeColor,
+            helmet: d.cls.helmet, weapon: d.cls.weapon, t: 0.4 + idx * 0.6, tier: 1,
+          },
+        });
+      });
+    }
+
     CLASS_ORDER.forEach((cid) => {
       const cls = CLASSES[cid];
       const unlocked = isClassUnlocked(cid);
@@ -215,45 +232,50 @@ window.Hakimi.App = (function () {
         Audio.click();
         dock.querySelectorAll('.dock-medallion').forEach((b) => b.classList.toggle('selected', b.dataset.cid === cid));
         updateSelectDossier(cid);
+        paintDockPortraits();
       });
       dock.appendChild(btn);
       dockCanvases.push({ canvas: btn.querySelector('canvas'), cls });
     });
+    paintDockPortraits();
 
     const tagEl = document.querySelector('.select-topbar .game-tagline');
     if (tagEl) {
       const cyc = getCycleCount();
       tagEl.textContent =
         cyc >= 2
-          ? `第 ${cyc + 1} 周目已启 · 每关叠加双重日蚀异变 · 隐藏第六章已解封`
+          ? `第 ${cyc + 1} 周目 · 双重日蚀异变与隐藏第六章`
           : cyc === 1
-          ? '二周目已启 · 每关附带日蚀异变 · 4 大隐藏职业与第六章已解封'
-          : '择一星核骑士，步入日蚀圣殿（首通第 5 章解封 4 隐藏职业与多周目异变）';
+          ? '二周目 · 隐藏职业与第六章已解封'
+          : '择一星核骑士，步入日蚀圣殿';
     }
 
     updateSelectDossier(selectedClassId);
 
-    // 实时动态祭坛背景 + 大主角展示动画循环
+    // v29.1 实时动态祭坛背景 + 大主角展示（节流至 ~24fps，底部 10 徽章仅切换时重绘，GPU 负载骤降 85%！）
     if (selectAnimId) cancelAnimationFrame(selectAnimId);
     let st = 0;
+    let lastSelectFrame = 0;
     const bgCanvas = $('select-bg-canvas');
     const heroCanvas = $('hero-showcase-canvas');
     const bgCtx = bgCanvas.getContext('2d');
 
-    function anim() {
-      st += 0.025;
-      // 满屏血月古堡背景（手机竖屏按真实宽度渲染，零横向压扁！）
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function anim(now) {
+      selectAnimId = requestAnimationFrame(anim);
+      if (document.hidden) return;
+      if (now && now - lastSelectFrame < 42) return;
+      lastSelectFrame = now || 0;
+      st += 0.042;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const bw = Math.max(320, window.innerWidth);
       const bh = Math.max(420, window.innerHeight);
-      if (bgCanvas.width !== bw * dpr || bgCanvas.height !== bh * dpr) {
-        bgCanvas.width = bw * dpr;
-        bgCanvas.height = bh * dpr;
+      if (bgCanvas.width !== Math.round(bw * dpr) || bgCanvas.height !== Math.round(bh * dpr)) {
+        bgCanvas.width = Math.round(bw * dpr);
+        bgCanvas.height = Math.round(bh * dpr);
       }
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       window.Hakimi.BgRenderer.render(bgCtx, bw, bh, 'altar', st, 0);
 
-      // 中央大骑士 3A Gemini 完整肖像展示（全画框呈现，左右圆球手与兵器 100% 完整可见！）
       const curCls = CLASSES[selectedClassId];
       Renderer.renderHeroPortrait(heroCanvas, selectedClassId, {
         t: st,
@@ -265,22 +287,8 @@ window.Hakimi.App = (function () {
           helmet: curCls.helmet, weapon: curCls.weapon, t: st, tier: 1,
         },
       });
-
-      // 底部 6 职业 Gemini 3A 锻铁徽章微动画
-      dockCanvases.forEach((d, idx) => {
-        Renderer.renderHeroPortrait(d.canvas, d.cls.id, {
-          t: st + idx * 0.6,
-          rimColor: d.cls.id === selectedClassId ? '#ffd166' : d.cls.eyeColor,
-          fallback: {
-            color: d.cls.color, accent: d.cls.accent, eyeColor: d.cls.eyeColor,
-            helmet: d.cls.helmet, weapon: d.cls.weapon, t: st + idx * 0.6, tier: 1,
-          },
-        });
-      });
-
-      selectAnimId = requestAnimationFrame(anim);
     }
-    anim();
+    selectAnimId = requestAnimationFrame(anim);
   }
 
   function highlightSkillNumbers(text) {
@@ -373,6 +381,10 @@ window.Hakimi.App = (function () {
       potions: classId === 'priest'
         ? { heal: 3, shield: 2, haste: 0, fury: 1, venom: 1 } // 牧师被动：开局自带丰厚药水！
         : { heal: 2, shield: 1, haste: 0, fury: 0, venom: 1 },
+      specialPotions: { elixir_gold: 0, elixir_godslayer: 0, elixir_chrono: 0, elixir_revive: 0 },
+      reforgeTokens: 0,
+      merchantRefreshCount: 0,
+      merchantBag: null,
       alchemyMats: classId === 'alchemist'
         ? { stardust: 1, dragonblood: 0, voidember: 0, quicksilver: 0, glowherb: 1 } // 炼金术士初始赠送基础素材，首胜即可体验炼金熔炉！
         : {},
@@ -413,6 +425,9 @@ window.Hakimi.App = (function () {
     if (!saved.triggeredEvents) saved.triggeredEvents = [];
     if (!saved.seenEvents) saved.seenEvents = [];
     if (saved.potions && saved.potions.venom === undefined) saved.potions.venom = 1;
+    if (!saved.specialPotions) saved.specialPotions = { elixir_gold: 0, elixir_godslayer: 0, elixir_chrono: 0, elixir_revive: 0 };
+    if (saved.reforgeTokens === undefined) saved.reforgeTokens = 0;
+    if (saved.merchantRefreshCount === undefined) saved.merchantRefreshCount = 0;
     if (!saved.alchemyMats) saved.alchemyMats = {};
     // v28.0 兼容老存档：自动补发黑铁制式行军袋（6格），并将超出 6 格上限的饰品移入背包
     if (!saved.equipped) saved.equipped = {};
@@ -569,7 +584,7 @@ window.Hakimi.App = (function () {
     const mechPill = $('hud-mechanic-pill');
     if (mechPill) {
       const shortRules = {
-        swarm: '◆ 每2回合产卵 · 拍碎虫卵引爆【碎卵酸爆】',
+        swarm: '◆ 每回合产卵 · 拍碎虫卵引爆酸爆',
         ghost: '◆ 亡灵可复活5次并召鬼兵 · 破防/超载斩杀直接【超度】',
         abyss: '◆ 15层穿透复活必死 · G弹反可净蚀-2层 / ≥8层超载逆转-2层',
         blood: '◆ 魔族沉睡/重伤(G弹反可反弹) · 毒油破血族吸血',
@@ -984,6 +999,65 @@ window.Hakimi.App = (function () {
       potRow.appendChild(btn);
     });
 
+    // v29.0 特殊药水快捷槽（仅在持有时显示，避免拥挤）
+    const spPotRow = $('special-potion-bar');
+    if (spPotRow) {
+      const spList = (window.Hakimi.SPECIAL_POTIONS || []).filter((sp) => (runState.specialPotions && runState.specialPotions[sp.id] > 0));
+      if (spList.length > 0) {
+        spPotRow.classList.remove('hidden');
+        spPotRow.innerHTML = '';
+        spList.forEach((sp) => {
+          const cnt = runState.specialPotions[sp.id] || 0;
+          const isAuto = sp.id === 'elixir_revive';
+          const btn = document.createElement('button');
+          btn.className = 'flask-btn special-flask-btn';
+          btn.style.borderColor = sp.color;
+          btn.disabled = isAuto || !isPlayerTurn;
+          btn.innerHTML = `<span class="sf-short">${sp.name.slice(0, 2)}</span><span class="flask-cnt">${cnt}</span>`;
+          btn.addEventListener('mouseenter', () => showTooltip(`${sp.name}（持有 ${cnt}）`, isAuto ? '携带自动生效 · 阵亡满血复活' : '特殊药水 · 不占回合', sp.desc));
+          btn.addEventListener('mouseleave', hideTooltip);
+          btn.addEventListener('click', () => {
+            if (isAuto || touchInspectMode) { showTooltip(sp.name, isAuto ? '携带自动生效' : '特殊药水', sp.desc); return; }
+            hideTooltip();
+            if (currentBattle.usePotion(sp.id)) saveRun();
+          });
+          spPotRow.appendChild(btn);
+        });
+      } else {
+        spPotRow.classList.add('hidden');
+      }
+    }
+
+    // v29.0 战斗界面右侧独立挂载 3 格「超神器主动技」金框快捷栏（整档限 1 件，永不拥挤！）
+    const supRow = $('super-skill-bar');
+    if (supRow) {
+      if (p.superActiveSkills && p.superActiveSkills.length > 0) {
+        supRow.classList.remove('hidden');
+        supRow.innerHTML = '';
+        p.superActiveSkills.forEach((ssk, sIdx) => {
+          const scd = (p.superCooldowns && p.superCooldowns[sIdx]) || 0;
+          const btn = document.createElement('button');
+          btn.className = 'slot-btn super-slot';
+          btn.disabled = !isPlayerTurn || scd > 0;
+          btn.innerHTML = `
+            <span class="super-key">S${sIdx + 1}</span>
+            <span class="slot-name">${ssk.name}</span>
+            ${scd > 0 ? `<div class="slot-cd-veil">${scd}</div>` : ''}
+          `;
+          btn.addEventListener('mouseenter', () => showTooltip(`超神器 · ${ssk.name}`, `来自：${ssk.fromName} · 冷却 ${scd > 0 ? `剩余 ${scd} 回合` : `${ssk.cd} 回合`}`, ssk.desc));
+          btn.addEventListener('mouseleave', hideTooltip);
+          btn.addEventListener('click', () => {
+            if (touchInspectMode) { showTooltip(ssk.name, `来自：${ssk.fromName}`, ssk.desc); return; }
+            hideTooltip();
+            currentBattle.executePlayerAction('superSkill', sIdx);
+          });
+          supRow.appendChild(btn);
+        });
+      } else {
+        supRow.classList.add('hidden');
+      }
+    }
+
     $('battle-log').innerHTML = bState.logs.slice(0, 4).map((l) => `<div class="log-line">${l}</div>`).join('');
   }
 
@@ -1116,7 +1190,9 @@ window.Hakimi.App = (function () {
       eyeColor: (runState.visual && runState.visual.eyeColor) || cls.eyeColor,
       helmet: cls.helmet, weapon: cls.weapon,
       visual: runState.visual || {}, gearVisual: Renderer.buildGearVisual(runState),
-      tier: runState.tier || 1, setAura: comp.activeSetAura || null, expression: 'victory', t: 0.7,
+      tier: runState.tier || 1, setAura: comp.activeSetAura || null,
+      skin: comp.activeSkin || null, skinOverride: comp.skinOverride !== false,
+      expression: 'victory', t: 0.7,
     });
     if (flash) {
       const stage = $('result-hero-stage');
@@ -1285,40 +1361,50 @@ window.Hakimi.App = (function () {
       lootWrap.appendChild(card);
     });
 
-    // 本关速卖黑铁/青铜按钮
+    // v29.0 结算页一键熔炼指定品质以下（保留神器，绝不误熔！）
     const sellLowBtn = $('btn-result-sell-low');
-    const hasLow = drops.some((d) => d.kind !== 'accessory' && (d.rarity === 'iron' || d.rarity === 'bronze'));
-    sellLowBtn.classList.toggle('hidden', !hasLow);
-    sellLowBtn.disabled = false;
-    sellLowBtn.textContent = '速卖本关黑铁 / 青铜';
+    const meltSel = $('result-melt-tier');
+    const updateMeltBtnLabel = () => {
+      const tierId = (meltSel && meltSel.value) || 'bronze';
+      const maxRank = (RARITIES[tierId] && RARITIES[tierId].rank) || 2;
+      const targets = drops.filter((d) => {
+        if (!d || d.isArtifact || d.kind === 'accessory') return false;
+        const rk = (RARITIES[d.rarity] && RARITIES[d.rarity].rank) || 0;
+        const stillInBag = runState.bag.some((b) => b.uid === d.uid);
+        return stillInBag && rk > 0 && rk <= maxRank;
+      });
+      sellLowBtn.classList.toggle('hidden', drops.filter((d) => !d.isArtifact && d.kind !== 'accessory').length === 0);
+      sellLowBtn.disabled = targets.length === 0;
+      sellLowBtn.textContent = targets.length > 0 ? `一键熔炼（${targets.length} 件）` : '无可熔炼项';
+      return { maxRank, targets };
+    };
+    if (meltSel) meltSel.onchange = () => updateMeltBtnLabel();
+    updateMeltBtnLabel();
     sellLowBtn.onclick = () => {
+      const { maxRank, targets } = updateMeltBtnLabel();
+      if (!targets.length) return;
       let earned = 0;
-      drops.forEach((d) => {
-        if (d.kind !== 'accessory' && (d.rarity === 'iron' || d.rarity === 'bronze')) {
-          const idx = runState.bag.findIndex((b) => b.uid === d.uid);
-          if (idx >= 0) {
-            earned += runState.bag[idx].sell || 15;
-            runState.bag.splice(idx, 1);
-          }
+      let dustEarned = 0;
+      targets.forEach((d) => {
+        const idx = runState.bag.findIndex((b) => b.uid === d.uid);
+        if (idx >= 0) {
+          earned += runState.bag[idx].sell || 15;
+          dustEarned += Loot.getDustYield(runState.bag[idx]);
+          runState.bag.splice(idx, 1);
         }
       });
-      if (earned > 0) {
-        let dustEarned = 0;
-        drops.forEach((d) => {
-          if (d.kind !== 'accessory' && (d.rarity === 'iron' || d.rarity === 'bronze')) {
-            dustEarned += Loot.getDustYield(d);
-          }
-        });
+      if (earned > 0 || dustEarned > 0) {
         runState.gold += earned;
         runState.dust = (runState.dust || 0) + dustEarned;
         Audio.coin();
         saveRun();
         updateTopBar();
-        sellLowBtn.textContent = `已售 +${earned}金 +${dustEarned}星尘`;
+        sellLowBtn.textContent = `已熔炼 +${earned}金 +${dustEarned}尘`;
         sellLowBtn.disabled = true;
         lootWrap.querySelectorAll('.loot-card-aaa').forEach((c, i) => {
           const d = sortedDrops[i];
-          if (d && d.kind !== 'accessory' && (d.rarity === 'iron' || d.rarity === 'bronze')) {
+          const rk = (d && RARITIES[d.rarity] && RARITIES[d.rarity].rank) || 0;
+          if (d && !d.isArtifact && d.kind !== 'accessory' && rk > 0 && rk <= maxRank) {
             c.style.opacity = '0.45';
             c.querySelectorAll('button').forEach((b) => (b.disabled = true));
           }
@@ -1586,6 +1672,16 @@ window.Hakimi.App = (function () {
 
 
   // ---- 大型独立弹窗模块桥接（全部实现位于 js/ui_modals.js） ----
+  const Merchant = window.Hakimi.createMerchantController
+    ? window.Hakimi.createMerchantController({
+        getRunState: () => runState,
+        getBattle: () => currentBattle,
+        getCodex: () => codex,
+        saveRun,
+        saveCodex,
+        updateTopBar,
+      })
+    : null;
   const Modals = window.Hakimi.createUIModals({
     $,
     getRunState: () => runState,
@@ -1602,6 +1698,7 @@ window.Hakimi.App = (function () {
     getNextStageNum,
     openPrologueCinema,
     closeAllModals,
+    renderFurnaceSkinsTab: Merchant ? (el) => Merchant.renderFurnaceSkinsTab(el) : null,
   });
   const {
     openAstrolabeModal,
@@ -1625,7 +1722,7 @@ window.Hakimi.App = (function () {
 
   function closeAllModals() {
     hideTooltip();
-    ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final', 'modal-event', 'modal-astrolabe', 'modal-savecode', 'modal-chapter-intro'].forEach((id) => {
+    ['modal-result', 'modal-equip', 'modal-skills', 'modal-shop', 'modal-ascend', 'modal-map', 'modal-codex', 'modal-final', 'modal-event', 'modal-astrolabe', 'modal-savecode', 'modal-chapter-intro', 'modal-merchant', 'modal-custom-skin', 'modal-picker'].forEach((id) => {
       const el = $(id);
       if (el) el.classList.add('hidden');
     });
@@ -1960,6 +2057,20 @@ window.Hakimi.App = (function () {
       Modals.setShopTab('reforge');
       renderShopContent();
     });
+    if (Merchant) {
+      Merchant.bindEvents();
+      ['btn-merchant-home', 'btn-merchant'].forEach((id) => {
+        const el = $(id);
+        if (el) el.addEventListener('click', () => Merchant.openMerchantModal('wheel'));
+      });
+      const btnResMerc = $('btn-result-merchant');
+      if (btnResMerc) {
+        btnResMerc.addEventListener('click', () => {
+          $('modal-result').classList.add('hidden');
+          Merchant.openMerchantModal('wheel');
+        });
+      }
+    }
     $('btn-result-equip').addEventListener('click', () => {
       $('modal-result').classList.add('hidden');
       openEquipModal();

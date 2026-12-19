@@ -8,7 +8,7 @@ import os, re, subprocess, sys
 #   3. Node 语法校验（dist/app.min.js + sw.js）
 #   4. 零浏览器自动化冒烟测试（10 职业面板 + 44 关开战 + 装备掉落 + 存档码 XSS 清洗 + 技能点）
 # ==============================================================================
-VERSION = '28.0'
+VERSION = '29.0'
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, 'dist')
@@ -24,6 +24,8 @@ JS_ORDER = [
     'js/data_story.js',
     'js/data_astrolabe.js',
     'js/data_events.js',
+    'js/data_skins.js',
+    'js/data_super_artifacts.js',
     'js/player_stats.js',
     'js/item_icons.js',
     'js/renderer_bg.js',
@@ -31,6 +33,7 @@ JS_ORDER = [
     'js/intro_cinema.js',
     'js/poster.js',
     'js/battle.js',
+    'js/ui_merchant.js',
     'js/ui_modals.js',
     'js/main.js',
 ]
@@ -124,6 +127,8 @@ const headlessFiles = [
   'js/data_story.js',
   'js/data_astrolabe.js',
   'js/data_events.js',
+  'js/data_skins.js',
+  'js/data_super_artifacts.js',
   'js/player_stats.js',
   'js/battle.js',
 ];
@@ -183,7 +188,45 @@ assert(H.PlayerStats.getSkillUpgradeCost(1) === 1 && H.PlayerStats.getSkillUpgra
 assert(H.PlayerStats.canSpendAnySkillPoint({ skillPoints: 2, skillLevels: [2, 2, 2] }) === true, 'SP check failed');
 assert(H.PlayerStats.canSpendAnySkillPoint({ skillPoints: 1, skillLevels: [2, 2, 2] }) === false, 'SP check should be false');
 
-console.log('SMOKE_TEST_OK: 10 classes + 44 stages + loot + savecode(XSS) + skillCosts passed headless (zero main.js coupling!)');
+// 6. 验证 v29.0：60 款皮肤 + 5 题定制皮肤 + 奖盘概率 100.0% + 7 件整档唯一超神器 + 4 种特殊药水 + 虫族每回合产卵
+assert(Array.isArray(H.SKINS) && H.SKINS.length === 60, `Expected 60 skins, got ${H.SKINS && H.SKINS.length}`);
+assert(new Set(H.SKINS.map((s) => s.id)).size === 60, 'Duplicate skin ids detected');
+for (const cid of H.CLASS_ORDER) {
+  const cs = H.SKINS.filter((s) => s.classId === cid);
+  assert(cs.length === 6, `Class ${cid} should have 6 skins`);
+}
+assert(H.CUSTOM_SKIN_QUIZ.length === 5 && H.CUSTOM_SKIN_QUIZ.every((q) => q.options.length === 3), 'Custom skin quiz must be 5x3');
+const cSkin = H.buildCustomSkinFromAnswers('heavy', { material: 'obsidian', glow: 'crimson', ornament: 'bone_wings', weapon: 'thunder', ambient: 'embers' });
+assert(cSkin && cSkin.isCustom && cSkin.name && cSkin.palette, 'Custom skin build failed');
+
+const totalWeight = H.WHEEL_PRIZES.reduce((s, p) => s + p.weight, 0);
+assert(Math.abs(totalWeight - 100) < 0.001, `Wheel odds sum must be 100, got ${totalWeight}`);
+assert(H.WHEEL_COST === 10000, 'Wheel cost must be 10000');
+
+assert(H.SUPER_ARTIFACTS.length === 7, 'Expected 7 super artifacts');
+const supSlots = new Set(H.SUPER_ARTIFACTS.map((a) => a.slot));
+assert(supSlots.size === 7, 'Super artifacts must cover 7 distinct slots');
+for (const sup of H.SUPER_ARTIFACTS) {
+  const acts = sup.skills.filter((s) => s.type === 'active');
+  const pass = sup.skills.filter((s) => s.type === 'passive');
+  assert(acts.length === 3 && pass.length === 4, `Super artifact ${sup.id} must have 3 active + 4 passive`);
+}
+const testCodex = H.PlayerStats.loadCodex();
+assert(H.PlayerStats.grantSuperArtifact(testCodex, 'sup_weapon') === true, 'First super artifact grant failed');
+assert(H.PlayerStats.grantSuperArtifact(testCodex, 'sup_helmet') === false, 'Second super artifact must be blocked');
+const superStats = H.computePlayerStats({ classId: 'heavy', level: 5, pathIndices: [], skillLevels: [1, 1, 1], equipped: {}, accessories: [], potions: {}, gold: 0 });
+assert(superStats.superActiveSkills.length === 3 && superStats.superPassiveList.length === 4, 'Super artifact stats merge failed');
+// 测试已拥有超神器后，万象乾坤圣匣与奖盘顺延逻辑
+testCodex.superArtifact = { id: 'sup_backpack', equipped: true };
+H.PlayerStats.saveCodex(testCodex);
+assert(H.Loot.getBagCapacity({ equipped: { backpack: starterBp } }) === 46, 'Super backpack should grant +40 slots');
+
+assert(H.SPECIAL_POTIONS.length === 4 && H.SPECIAL_POTIONS.every((p) => p.cost >= 5000 && p.cost <= 10000), 'Expected 4 special potions priced 5000..10000');
+const bag5 = H.rollMerchantBag(0);
+assert(bag5.length === 5, 'Merchant bag must roll 5 items');
+assert((H.ENEMIES.swarm_larva.traits.eggEvery || 1) === 1 && (H.ENEMIES.swarm_drone.traits.eggEvery || 1) === 1, 'Swarm enemies must lay eggs every turn');
+
+console.log('SMOKE_TEST_OK: v29.0 (10 classes + 44 stages + 60 skins + custom quiz + 100% wheel + 7 unique super artifacts + 4 elixirs + eggEvery=1) passed headless!');
 '''
     res = subprocess.run(['node', '-e', smoke_js, ROOT], capture_output=True, text=True, encoding='utf-8')
     if res.stdout:

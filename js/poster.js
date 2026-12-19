@@ -69,12 +69,15 @@ window.Hakimi.Poster = (function () {
       ctx.restore();
     }
 
-    // 2. 双层鎏金装饰画框
-    ctx.strokeStyle = 'rgba(212, 160, 23, 0.72)';
-    ctx.lineWidth = 3;
+    // 2. 双层鎏金装饰画框（v29.0 联动当前圣衣皮肤稀有度色板）
+    const skinTierInfo = comp.activeSkin && window.Hakimi.SKIN_TIERS ? window.Hakimi.SKIN_TIERS[comp.activeSkin.tier] : null;
+    const frameMain = (skinTierInfo && skinTierInfo.border) || 'rgba(212, 160, 23, 0.72)';
+    const frameSub = (comp.activeSkin && comp.activeSkin.palette && comp.activeSkin.palette.eyeColor) || 'rgba(255, 224, 130, 0.28)';
+    ctx.strokeStyle = frameMain;
+    ctx.lineWidth = skinTierInfo && skinTierInfo.rank >= 5 ? 4.5 : 3;
     ctx.strokeRect(18, 18, W - 36, H - 36);
-    ctx.strokeStyle = 'rgba(255, 224, 130, 0.28)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = frameSub;
+    ctx.lineWidth = 1.5;
     ctx.strokeRect(26, 26, W - 52, H - 52);
 
     // 3. 顶部史诗标题与关卡徽记

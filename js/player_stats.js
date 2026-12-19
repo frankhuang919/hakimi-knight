@@ -152,11 +152,16 @@ window.Hakimi.computePlayerStats = function (runState) {
     stats.skillDmgBonus += acc.stats.skillDmg || 0;
   });
 
-  // 5. 🌌 叠加「永夜星盘」跨局永久传承星位加成！
+  // 5. 叠加「永夜星盘」跨局永久传承星位加成 + v29.0 圣衣神话微规则 + 整档唯一「超神器」属性/4被动/3主动！
+  let activeSkinObj = null;
+  let activeSuperArtifact = null;
+  const superActiveSkills = [];
+  const superPassiveList = [];
+  let skinOverride = true;
   try {
     if (typeof localStorage !== 'undefined') {
-      const rawCodex = JSON.parse(localStorage.getItem('hakimi_knight_v2_codex') || '{}');
-      const astLevels = (rawCodex && rawCodex.astrolabe) || {};
+      const rawCodex = JSON.parse(localStorage.getItem('hakimi_knight_v2_codex') || '{}') || {};
+      const astLevels = rawCodex.astrolabe || {};
       (window.Hakimi.ASTROLABE_NODES || []).forEach((node) => {
         const lv = Math.max(0, Math.min(node.maxLv, astLevels[node.id] || 0));
         if (lv > 0 && node.apply) node.apply(stats, passive, lv);
@@ -164,8 +169,58 @@ window.Hakimi.computePlayerStats = function (runState) {
       if (window.Hakimi.applyAstrolabeEmber && (astLevels.ast_ember || 0) > 0) {
         window.Hakimi.applyAstrolabeEmber(stats, astLevels.ast_ember);
       }
+      skinOverride = rawCodex.skinOverride !== false;
+      const skinId = rawCodex.activeSkin && rawCodex.activeSkin[runState.classId];
+      if (skinId && window.Hakimi.getSkinById) {
+        const unlocked = (Array.isArray(rawCodex.skins) && rawCodex.skins.includes(skinId))
+          || (Array.isArray(rawCodex.customSkins) && rawCodex.customSkins.some((cs) => cs && cs.id === skinId));
+        if (unlocked) {
+          activeSkinObj = window.Hakimi.getSkinById(skinId, rawCodex);
+          if (activeSkinObj && activeSkinObj.mythicPerk && skinOverride) {
+            const pk = activeSkinObj.mythicPerk;
+            if (pk.startShieldPct) stats.startShield += Math.round(stats.maxHp * pk.startShieldPct);
+            if (pk.startSoul) passive.astStartSoul = (passive.astStartSoul || 0) + pk.startSoul;
+            if (pk.minionDmgBonus) passive.minionDmgBonus = (passive.minionDmgBonus || 0) + pk.minionDmgBonus;
+            if (pk.permanentThorns) passive.permanentThorns = (passive.permanentThorns || 0) + pk.permanentThorns;
+            if (pk.critBonus) stats.crit += pk.critBonus;
+            if (pk.turnRegenPct) passive.turnRegenPct = (passive.turnRegenPct || 0) + pk.turnRegenPct;
+            if (pk.potionPowerBonus) passive.potionPowerBonus = (passive.potionPowerBonus || 0) + pk.potionPowerBonus;
+            if (pk.goldBonus) passive.goldBonus = (passive.goldBonus || 0) + pk.goldBonus;
+            if (pk.skinFirstCritBreak) passive.skinFirstCritBreak = true;
+            if (pk.abyssResist) passive.abyssResist = Math.min(1, (passive.abyssResist || 0) + pk.abyssResist);
+          }
+        }
+      }
+      if (rawCodex.superArtifact && rawCodex.superArtifact.id && rawCodex.superArtifact.equipped !== false && window.Hakimi.getSuperArtifactById) {
+        const sup = window.Hakimi.getSuperArtifactById(rawCodex.superArtifact.id);
+        if (sup) {
+          activeSuperArtifact = sup;
+          if (sup.stats) {
+            stats.maxHp += sup.stats.hp || 0;
+            stats.atk += sup.stats.atk || 0;
+            stats.def += sup.stats.def || 0;
+            stats.crit += sup.stats.crit || 0;
+            stats.dodge += sup.stats.dodge || 0;
+          }
+          (sup.skills || []).forEach((sk) => {
+            if (sk.type === 'active') {
+              superActiveSkills.push(Object.assign({}, sk, { fromName: sup.name, isSuperArtifact: true, color: sup.color }));
+            } else if (sk.type === 'passive') {
+              superPassiveList.push({ name: sk.name, desc: sk.desc, isSuperArtifact: true });
+              mergePassive(sk.passive);
+            }
+          });
+        }
+      }
     }
   } catch {}
+
+  if (passive.superAllStatsPct > 0) {
+    const mult = 1 + passive.superAllStatsPct;
+    stats.maxHp = Math.round(stats.maxHp * mult);
+    stats.atk = Math.round(stats.atk * mult);
+    stats.def = Math.round(stats.def * mult);
+  }
 
   return {
     maxHp: Math.round(stats.maxHp),
@@ -180,6 +235,11 @@ window.Hakimi.computePlayerStats = function (runState) {
     passive,
     gearActiveSkills,
     gearPassiveList,
+    superActiveSkills,
+    superPassiveList,
+    activeSuperArtifact,
+    activeSkin: activeSkinObj,
+    skinOverride,
     activeSets,
     activeSetAura,
   };
@@ -190,17 +250,78 @@ window.Hakimi.PlayerStats = (function () {
   const CODEX_KEY = 'hakimi_knight_v2_codex';
   const SKILL_UPGRADE_COSTS = [1, 2, 3, 4]; // 升至 Lv.2/3/4/5 分别消耗 1/2/3/4 点 SP
 
+  function ensureCodexFields(c) {
+    if (!c || typeof c !== 'object') {
+      c = { unlockedClasses: [], unlockedEvos: [], artifactsFound: [], wins: 0, starShards: 15, astrolabe: {} };
+    }
+    if (!c.astrolabe) c.astrolabe = {};
+    if (!Array.isArray(c.unlockedClasses)) c.unlockedClasses = [];
+    if (!Array.isArray(c.unlockedEvos)) c.unlockedEvos = [];
+    if (!Array.isArray(c.artifactsFound)) c.artifactsFound = [];
+    if (!Array.isArray(c.skins)) c.skins = [];
+    if (!Array.isArray(c.customSkins)) c.customSkins = [];
+    if (!c.activeSkin || typeof c.activeSkin !== 'object') c.activeSkin = {};
+    if (c.skinOverride === undefined) c.skinOverride = true;
+    if (c.superArtifact === undefined) c.superArtifact = null;
+    if (c.starShards === undefined) {
+      c.starShards = Math.max(15, (c.maxStageReached || 0) * 5 + (c.wins || 0) * 40);
+    }
+    return c;
+  }
+
   function loadCodex() {
     try {
       const c = JSON.parse(localStorage.getItem(CODEX_KEY)) || { unlockedClasses: [], unlockedEvos: [], artifactsFound: [], wins: 0 };
-      if (!c.astrolabe) c.astrolabe = {};
-      if (c.starShards === undefined) {
-        c.starShards = Math.max(15, (c.maxStageReached || 0) * 5 + (c.wins || 0) * 40);
-      }
-      return c;
+      return ensureCodexFields(c);
     } catch {
-      return { unlockedClasses: [], unlockedEvos: [], artifactsFound: [], wins: 0, starShards: 15, astrolabe: {} };
+      return ensureCodexFields(null);
     }
+  }
+
+  function hasSuperArtifact(codex) {
+    return !!(codex && codex.superArtifact && codex.superArtifact.id);
+  }
+
+  // 整档唯一锁：如果已经拥有任何超神器，绝对拒绝覆写或赋予第二件！
+  function grantSuperArtifact(codex, superId) {
+    if (!codex || !superId) return false;
+    if (hasSuperArtifact(codex)) return false;
+    const tpl = window.Hakimi.getSuperArtifactById ? window.Hakimi.getSuperArtifactById(superId) : null;
+    if (!tpl) return false;
+    codex.superArtifact = { id: tpl.id, name: tpl.name, slot: tpl.slot, equipped: true, foundAt: Date.now() };
+    saveCodex(codex);
+    return true;
+  }
+
+  function unlockSkin(codex, skinId) {
+    if (!codex || !skinId) return false;
+    ensureCodexFields(codex);
+    if (!codex.skins.includes(skinId)) {
+      codex.skins.push(skinId);
+      saveCodex(codex);
+      return true;
+    }
+    return false;
+  }
+
+  function addCustomSkin(codex, customSkinObj) {
+    if (!codex || !customSkinObj || !customSkinObj.id) return false;
+    ensureCodexFields(codex);
+    codex.customSkins.push(customSkinObj);
+    if (!codex.skins.includes(customSkinObj.id)) codex.skins.push(customSkinObj.id);
+    if (customSkinObj.classId) codex.activeSkin[customSkinObj.classId] = customSkinObj.id;
+    saveCodex(codex);
+    return true;
+  }
+
+  function getActiveSkinObj(codex, classId) {
+    if (!codex || !classId) return null;
+    const sid = codex.activeSkin && codex.activeSkin[classId];
+    if (!sid) return null;
+    const unlocked = (Array.isArray(codex.skins) && codex.skins.includes(sid))
+      || (Array.isArray(codex.customSkins) && codex.customSkins.some((cs) => cs && cs.id === sid));
+    if (!unlocked) return null;
+    return window.Hakimi.getSkinById ? window.Hakimi.getSkinById(sid, codex) : null;
   }
 
   function saveCodex(codex) {
@@ -346,6 +467,7 @@ window.Hakimi.PlayerStats = (function () {
     if (data.run && (!data.run.classId || !CLASSES[data.run.classId])) {
       throw new Error('存档职业信息无效');
     }
+    data.codex = ensureCodexFields(data.codex);
     data.codex.wins = Math.max(0, Math.min(999, Math.floor(Number(data.codex.wins) || 0)));
     data.codex.trueWins = Math.max(0, Math.min(999, Math.floor(Number(data.codex.trueWins) || 0)));
     data.codex.starShards = Math.max(0, Math.min(999999, Math.floor(Number(data.codex.starShards) || 0)));
@@ -364,6 +486,12 @@ window.Hakimi.PlayerStats = (function () {
     SKILL_UPGRADE_COSTS,
     loadCodex,
     saveCodex,
+    ensureCodexFields,
+    hasSuperArtifact,
+    grantSuperArtifact,
+    unlockSkin,
+    addCustomSkin,
+    getActiveSkinObj,
     saveRun,
     loadRun,
     clearRun,

@@ -495,14 +495,52 @@ window.Hakimi.createUIModals = function (appCtx) {
       accLbl.textContent = `◆ 饰品圣柜（已佩戴 ${accCnt} / ${MAX_ACC} · 点击可卸下或出售）`;
     }
 
-    // 中央骑士纸娃娃实时绘像（同步穿戴的6槽装备与饰品实时变装！）
+    const activeSkin = comp.activeSkin || null;
+    const skinOverride = comp.skinOverride !== false;
     Renderer.renderPreview($('equip-hero-canvas'), {
       color: cls.color, accent: cls.accent,
       eyeColor: (rs.visual && rs.visual.eyeColor) || cls.eyeColor,
       helmet: cls.helmet, weapon: cls.weapon,
       visual: rs.visual || {}, gearVisual: Renderer.buildGearVisual(rs),
-      tier: rs.tier || 1, setAura: comp.activeSetAura || null, t: 0.6,
+      tier: rs.tier || 1, setAura: comp.activeSetAura || null,
+      skin: activeSkin, skinOverride, t: 0.6,
     });
+    const ovBtn = $('btn-toggle-skin-override');
+    if (ovBtn) {
+      if (activeSkin) {
+        ovBtn.classList.remove('hidden');
+        ovBtn.textContent = skinOverride ? `圣衣：${activeSkin.name}（切回原貌）` : `已切回原貌（恢复：${activeSkin.name}）`;
+        ovBtn.onclick = () => {
+          const codex = PlayerStats.ensureCodexFields(appCtx.getCodex());
+          codex.skinOverride = codex.skinOverride === false;
+          saveCodex();
+          Audio.click();
+          if (appCtx.getBattle() && appCtx.getBattle().syncAppearance) appCtx.getBattle().syncAppearance(rs);
+          renderEquipModal();
+        };
+      } else {
+        ovBtn.classList.add('hidden');
+      }
+    }
+    const supBadge = $('equip-super-badge');
+    if (supBadge) {
+      const codex = PlayerStats.ensureCodexFields(appCtx.getCodex());
+      if (PlayerStats.hasSuperArtifact(codex)) {
+        const sup = window.Hakimi.getSuperArtifactById ? window.Hakimi.getSuperArtifactById(codex.superArtifact.id) : null;
+        const on = codex.superArtifact.equipped !== false;
+        supBadge.classList.remove('hidden');
+        supBadge.textContent = sup ? `唯一超神器：${sup.name}${on ? '（已携入）' : '（已卸下）'}` : '唯一超神器已解锁';
+        supBadge.onclick = () => {
+          codex.superArtifact.equipped = !on;
+          saveCodex();
+          Audio.click();
+          if (appCtx.getBattle() && appCtx.getBattle().syncAppearance) appCtx.getBattle().syncAppearance(rs);
+          renderEquipModal();
+        };
+      } else {
+        supBadge.classList.add('hidden');
+      }
+    }
 
     // 环绕 6 基础装备槽（含背包槽位！）
     document.querySelectorAll('.pd-slot').forEach((slotEl) => {
@@ -790,6 +828,8 @@ window.Hakimi.createUIModals = function (appCtx) {
       renderReforgeTab(chapterIdx);
       return;
     }
+    // 圣衣铸造台已直接合并进首页签下方，打开神炉一眼可见！
+    if (appCtx.renderFurnaceSkinsTab) appCtx.renderFurnaceSkinsTab($('shop-skins-container'));
 
     // 页签1：3 座暗黑铁匠神炉祭坛 + 2x2 炼金药水陈列柜（v25.0 动态递增物价 + 珠宝每章限购 3 件防通胀！）
     const forgeEl = $('shop-forge-list');
@@ -799,14 +839,10 @@ window.Hakimi.createUIModals = function (appCtx) {
     const nCnt = (sc.normalByCh && sc.normalByCh[chKey]) || 0;
     const bCnt = (sc.bossByCh && sc.bossByCh[chKey]) || 0;
     const accChCnt = (sc.accByCh && sc.accByCh[chKey]) || 0;
-    const accTotal = sc.accTotal || 0;
-    const ACC_CH_LIMIT = 3;
-    const accSoldOut = accChCnt >= ACC_CH_LIMIT;
-
     const gearCost = Math.round((70 + chapterIdx * 55) * Math.pow(1.22, nCnt));
     const bossGearCost = Math.round((180 + chapterIdx * 120) * Math.pow(1.28, bCnt));
-    // v28.0 珠宝工坊价格阶梯大幅抬升（支持概率出神话神器饰品，6格精选构筑！）
-    const accCost = Math.round((180 + chapterIdx * 90) * Math.pow(1.62, accTotal));
+    // v29.0 取消饰品限购，价格改为温和按本章递增（1.18^本章次数，封顶 4.5x，新章重置！）
+    const accCost = Math.round((180 + chapterIdx * 90) * Math.min(4.5, Math.pow(1.18, accChCnt)));
     forgeEl.innerHTML = `
       <div class="forge-altar-card">
         <div class="forge-emblem">I</div>
@@ -823,27 +859,43 @@ window.Hakimi.createUIModals = function (appCtx) {
       <div class="forge-altar-card" style="border-color:rgba(212,172,88,0.48)">
         <div class="forge-emblem">III</div>
         <div class="forge-title">珠宝工坊</div>
-        <div class="forge-sub">锻造高阶饰品（概率出神话神器饰品 · 上限 ${MAX_ACC} 格），本章限购 <b>${accChCnt}/${ACC_CH_LIMIT}</b></div>
-        <button id="btn-forge-acc" class="btn ${!accSoldOut && appCtx.getRunState().gold >= accCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${!accSoldOut && appCtx.getRunState().gold >= accCost ? '' : 'disabled'}>${accSoldOut ? '本章已售罄' : `金币 ${accCost}`}</button>
+        <div class="forge-sub">锻造高阶饰品（概率出神话神器饰品 · 上限 ${MAX_ACC} 格 · 无限购），本章已锻 <b>${accChCnt}</b> 次</div>
+        <button id="btn-forge-acc" class="btn ${appCtx.getRunState().gold >= accCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${appCtx.getRunState().gold >= accCost ? '' : 'disabled'}>金币 ${accCost}</button>
       </div>
     `;
 
     $('btn-forge-normal').onclick = () => doForge(gearCost, false, false, chapterIdx, 'normal');
     $('btn-forge-boss').onclick = () => doForge(bossGearCost, true, false, chapterIdx, 'boss');
-    $('btn-forge-acc').onclick = () => { if (!accSoldOut) doForge(accCost, true, true, chapterIdx, 'acc'); };
+    $('btn-forge-acc').onclick = () => doForge(accCost, true, true, chapterIdx, 'acc');
 
     // 2x2 炼金药水玻璃陈列柜
     const potEl = $('shop-potion-list');
     potEl.innerHTML = '';
+    const POTION_SVG_MAP = {
+      heal: '<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 17l-5-9V3"/><path d="M8 15h8"/></svg>',
+      shield: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.2 8.2-7 9.5C8.2 20.2 5 17 5 12V6z"/><path d="M12 7v10"/></svg>',
+      haste: '<svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12"/><path d="M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg>',
+      fury: '<svg viewBox="0 0 24 24"><path d="M12 2c2.5 3.5 6 6.2 6 10.5a6 6 0 0 1-12 0c0-2.8 1.5-5.2 3.2-7 0 2 1 3.3 2.3 3.7-.3-2.5.5-5.1.5-7.2z"/></svg>',
+      venom: '<svg viewBox="0 0 24 24"><path d="M12 2l6 8.5a6 6 0 1 1-12 0z"/><path d="M9.5 14.5h5"/></svg>',
+    };
+    const POTION_COLOR_MAP = {
+      heal: '#6fd39e',
+      shield: '#72d8e8',
+      haste: '#f0cc75',
+      fury: '#f07c56',
+      venom: '#a6e35c',
+    };
     Object.values(POTIONS).forEach((pot) => {
       const cnt = appCtx.getRunState().potions[pot.id] || 0;
       const maxCarry = appCtx.getRunState().classId === 'priest' ? Math.min(6, pot.maxCarry + 2) : pot.maxCarry;
       const full = cnt >= maxCarry;
       const afford = appCtx.getRunState().gold >= pot.cost && !full;
+      const pCol = POTION_COLOR_MAP[pot.id] || '#c8a45c';
       const card = document.createElement('div');
       card.className = 'flask-shelf-card';
+      card.style.setProperty('--fl-col', pCol);
       card.innerHTML = `
-        <div class="flask-orb-lg">${pot.icon}<span class="flask-cnt">${cnt}/${maxCarry}</span></div>
+        <div class="flask-orb-lg" style="color:${pCol};border-color:${pCol}66">${POTION_SVG_MAP[pot.id] || ''}<span class="flask-cnt">${cnt}/${maxCarry}</span></div>
         <div class="shop-item-title">${pot.name}</div>
         <div class="forge-sub">${pot.desc}</div>
         <button class="btn btn-sm ${afford ? 'btn-gold' : 'btn-muted'} buy-btn" style="width:100%" ${afford ? '' : 'disabled'}>${full ? '已满' : `金币 ${pot.cost}`}</button>
@@ -868,7 +920,6 @@ window.Hakimi.createUIModals = function (appCtx) {
     const chKey = String(chapterIdx);
     if (isAcc) {
       sc.accByCh = sc.accByCh || {};
-      if ((sc.accByCh[chKey] || 0) >= 3) return;
       sc.accByCh[chKey] = (sc.accByCh[chKey] || 0) + 1;
       sc.accTotal = (sc.accTotal || 0) + 1;
     } else if (kindTag === 'boss') {
@@ -1037,10 +1088,11 @@ window.Hakimi.createUIModals = function (appCtx) {
 
     // 右侧重铸工作台：自动标出身上这套还缺的部位！
     const r = RARITIES[chosen.rarity];
+    const hasToken = (appCtx.getRunState().reforgeTokens || 0) > 0;
     const cost = Loot.getReforgeCost(chosen);
-    const lackGold = appCtx.getRunState().gold < cost.gold;
-    const lackDust = (appCtx.getRunState().dust || 0) < cost.dust;
-    const canPay = !lackGold && !lackDust;
+    const lackGold = !hasToken && appCtx.getRunState().gold < cost.gold;
+    const lackDust = !hasToken && (appCtx.getRunState().dust || 0) < cost.dust;
+    const canPay = hasToken || (!lackGold && !lackDust);
     const ownedSlotsOfSet = new Set();
     Object.values(appCtx.getRunState().equipped || {}).forEach((eq) => {
       if (eq && eq.setId === chosen.setId) ownedSlotsOfSet.add(eq.slot);
@@ -1052,7 +1104,7 @@ window.Hakimi.createUIModals = function (appCtx) {
         <div class="insp-top-meta">
           <div style="font-size:15px;font-weight:900;color:${r.color}">${chosen.name}</div>
           <div class="muted-txt">系列：<b>${chosen.setName}</b>（${r.name}品质）｜ 保留原强化 +${chosen.enhance || 0}</div>
-          <div class="enh-cost" style="margin-top:4px">重铸消耗：<span class="${lackGold ? 'cost-lack' : ''}">💰${cost.gold} 金币${lackGold ? '(缺)' : ''}</span> + <span class="${lackDust ? 'cost-lack' : ''}">✨${cost.dust} 粉尘${lackDust ? '(缺)' : ''}</span></div>
+          <div class="enh-cost" style="margin-top:4px">${hasToken ? `<span style="color:#c49ef0">拥有定向洗练印记 ×${appCtx.getRunState().reforgeTokens} · 本次免费抵扣</span>` : `重铸消耗：<span class="${lackGold ? 'cost-lack' : ''}">金币 ${cost.gold}${lackGold ? '(缺)' : ''}</span> + <span class="${lackDust ? 'cost-lack' : ''}">粉尘 ${cost.dust}${lackDust ? '(缺)' : ''}</span>`}</div>
         </div>
       </div>
       <div class="pane-label" style="margin:2px 0 0">点击想要重铸成的目标部位（金框高亮为当前未穿齐的缺口部位）：</div>
@@ -1078,8 +1130,12 @@ window.Hakimi.createUIModals = function (appCtx) {
         if (bagIdx < 0) return;
         const fresh = Loot.reforgeSetItem(chosen, slotObj.id, chapterIdx);
         if (!fresh) return;
-        appCtx.getRunState().gold -= cost.gold;
-        appCtx.getRunState().dust = (appCtx.getRunState().dust || 0) - cost.dust;
+        if (hasToken) {
+          appCtx.getRunState().reforgeTokens = Math.max(0, (appCtx.getRunState().reforgeTokens || 0) - 1);
+        } else {
+          appCtx.getRunState().gold -= cost.gold;
+          appCtx.getRunState().dust = (appCtx.getRunState().dust || 0) - cost.dust;
+        }
         appCtx.getRunState().bag[bagIdx] = fresh;
         selectedReforgeUid = fresh.uid;
         Audio.ascend();

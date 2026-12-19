@@ -48,43 +48,27 @@ window.Hakimi.Audio = (function () {
       masterBus.connect(comp);
       comp.connect(ctx.destination);
 
-      // 独立 BGM 音乐厅混响（1.6s 温润空气感，不串入战斗打击音效！）
-      const bgmRev = ctx.createConvolver();
-      bgmRev.buffer = buildCathedralIR(ctx, 1.6, 3.3);
-      const bgmRevLP = ctx.createBiquadFilter();
-      bgmRevLP.type = 'lowpass';
-      bgmRevLP.frequency.value = 1900;
-      const bgmRevGain = ctx.createGain();
-      bgmRevGain.gain.value = 0.2;
-      bgmRev.connect(bgmRevLP);
-      bgmRevLP.connect(bgmRevGain);
-      bgmRevGain.connect(masterBus);
-
-      // 独立 SFX 极短空间泛音（0.42s 仅 6% 湿度，打击音效干脆利落绝不糊！）
-      const sfxRoom = ctx.createConvolver();
-      sfxRoom.buffer = buildCathedralIR(ctx, 0.42, 4.2);
-      const sfxRoomGain = ctx.createGain();
-      sfxRoomGain.gain.value = 0.06;
-      sfxRoom.connect(sfxRoomGain);
-      sfxRoomGain.connect(masterBus);
-
-      // SFX 总线：前沿清晰、高通滤除 65Hz 以下淤泥
+      // v29.1 轻量暖声总线：移除高 CPU 双重实时卷积 ConvolverNode（根治低配机/网页端爆音与卡顿！）
+      // SFX 总线：独立前沿清晰、高通滤除 70Hz 以下浑浊低频，不与背景音乐打架
       sfxBus = ctx.createGain();
-      sfxBus.gain.value = 0.78;
+      sfxBus.gain.value = 0.72;
       const sfxHP = ctx.createBiquadFilter();
       sfxHP.type = 'highpass';
-      sfxHP.frequency.value = 65;
+      sfxHP.frequency.value = 70;
+      const sfxLP = ctx.createBiquadFilter();
+      sfxLP.type = 'lowpass';
+      sfxLP.frequency.value = 7200;
       sfxBus.connect(sfxHP);
-      sfxHP.connect(masterBus);
-      sfxHP.connect(sfxRoom);
+      sfxHP.connect(sfxLP);
+      sfxLP.connect(masterBus);
 
-      // BGM 总线：分频让路（2.1kHz 中频凹槽 -6.5dB 让位给音效）+ 温润低通 + 自动侧链闪避节点！
+      // BGM 总线（仅合成兜底模式下使用）：分频让路（2.1kHz 中频凹槽 -6.5dB）+ 温润低通
       bgmBus = ctx.createGain();
       bgmBus.gain.value = 1.0;
 
       const bgmHP = ctx.createBiquadFilter();
       bgmHP.type = 'highpass';
-      bgmHP.frequency.value = 48;
+      bgmHP.frequency.value = 50;
 
       const bgmPocket = ctx.createBiquadFilter();
       bgmPocket.type = 'peaking';
@@ -94,13 +78,13 @@ window.Hakimi.Audio = (function () {
 
       const bgmLP = ctx.createBiquadFilter();
       bgmLP.type = 'lowpass';
-      bgmLP.frequency.value = 2350;
+      bgmLP.frequency.value = 2300;
 
       bgmDuckGain = ctx.createGain();
       bgmDuckGain.gain.value = 1.0;
 
       bgmVolGain = ctx.createGain();
-      bgmVolGain.gain.value = bgmEnabled ? 0.28 : 0.0001;
+      bgmVolGain.gain.value = bgmEnabled ? 0.24 : 0.0001;
 
       bgmBus.connect(bgmHP);
       bgmHP.connect(bgmPocket);
@@ -108,7 +92,6 @@ window.Hakimi.Audio = (function () {
       bgmLP.connect(bgmDuckGain);
       bgmDuckGain.connect(bgmVolGain);
       bgmVolGain.connect(masterBus);
-      bgmVolGain.connect(bgmRev);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -185,28 +168,16 @@ window.Hakimi.Audio = (function () {
     }, 35);
   }
 
-  // 🎚️ 侧链闪避：仅对重击/破防/大招等重音效温和压低真 MP3（杜绝轻点击导致音乐忽大忽小！）
+  // v29.1 侧链闪避：仅对合成器兜底节点做平滑衰减；真实 MP3 播放期间保持恒定温润音量，彻底杜绝音效与音乐互抢抽搐！
   function duckBGM(holdMs = 240, depth = 0.36) {
     if (!bgmEnabled || muted) return;
-    const clampedDepth = Math.max(0.22, Math.min(0.85, depth));
-    if (ctx && bgmDuckGain) {
+    const clampedDepth = Math.max(0.28, Math.min(0.88, depth));
+    if (ctx && bgmDuckGain && bgmTimer) {
       const now = ctx.currentTime;
       const g = bgmDuckGain.gain;
       g.cancelScheduledValues(now);
-      g.setTargetAtTime(clampedDepth, now, 0.018);
-      g.setTargetAtTime(1.0, now + Math.max(0.08, holdMs / 1000), 0.16);
-    }
-    // 真实交响 MP3 仅在明显重音效（depth <= 0.34 且持续 >= 260ms）时温和压低至 0.62，避免频繁抽搐
-    if (activeRealAudio && !activeRealAudio.paused && clampedDepth <= 0.34 && holdMs >= 260) {
-      realDuckFactor = Math.max(0.58, clampedDepth + 0.34);
-      fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 110, false);
-      if (realDuckTimer) clearTimeout(realDuckTimer);
-      realDuckTimer = setTimeout(() => {
-        realDuckFactor = 1.0;
-        if (activeRealAudio && !activeRealAudio.paused) {
-          fadeAudioElement(activeRealAudio, getRealTargetVol(), 360, false);
-        }
-      }, Math.max(180, holdMs));
+      g.setTargetAtTime(clampedDepth, now, 0.02);
+      g.setTargetAtTime(1.0, now + Math.max(0.1, holdMs / 1000), 0.2);
     }
   }
 
@@ -864,13 +835,7 @@ window.Hakimi.Audio = (function () {
       activeRealUrl = url;
       if (el.paused) el.volume = 0;
       clearBufferWatchdog();
-      // ⏱️ 弱网防静音看门狗：若 2.8 秒内真实 MP3 仍在远程缓冲未出声，先自动响起内置交响合成器；待 MP3 缓冲就绪触发 playing 后无缝切回真交响！
-      bufferWatchdog = setTimeout(() => {
-        if (activeRealAudio === el && bgmEnabled && !muted && (el.paused || el.readyState < 2 || el.currentTime === 0)) {
-          if (!bgmTimer) startSynthFallback();
-        }
-      }, 2800);
-
+      // v29.1 不再强行用 2.8s 看门狗拉起合成器与真实 MP3 互相打架；仅在真实 MP3 error（加载失败）时回退合成器！
       const playPromise = el.play();
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise.then(() => {
@@ -880,14 +845,10 @@ window.Hakimi.Audio = (function () {
           }
           clearBufferWatchdog();
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-          if (prevEl) fadeAudioElement(prevEl, 0, 750, true);
-          fadeAudioElement(el, getRealTargetVol() * realDuckFactor, 750, false);
+          if (prevEl) fadeAudioElement(prevEl, 0, 520, true);
+          fadeAudioElement(el, getRealTargetVol(), 580, false);
         }).catch(() => {
-          // 浏览器策略拦截自动播放时：保持轨道引用，等待下一次真实点击（click/touchend）立刻唤醒！
-          if (activeRealAudio === el && !el.paused) return;
-          if (!missingTrackUrls.has(url) && !bgmTimer && ctx && ctx.state === 'running') {
-            startSynthFallback();
-          }
+          // 浏览器策略拦截自动播放时：保持轨道引用，等用户下一次交互时静默唤醒，绝不叠加合成器杂音
         });
       }
       return;
@@ -929,17 +890,14 @@ window.Hakimi.Audio = (function () {
       if (!bgmEnabled || muted) return;
       const desired = getDesiredTrackUrl();
       if (activeRealAudio && activeRealUrl === desired) {
-        if (activeRealAudio.paused) {
-          activeRealAudio.play().then(() => {
-            if (activeRealAudio && activeRealUrl === desired && bgmEnabled && !muted) {
-              clearBufferWatchdog();
-              if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-              fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 380, false);
-            }
-          }).catch(() => {});
-        } else if (activeRealAudio.volume < 0.05) {
-          fadeAudioElement(activeRealAudio, getRealTargetVol() * realDuckFactor, 350, false);
-        }
+        if (!activeRealAudio.paused) return; // 已流畅播放中：绝不重复调用 play()/fade() 引起卡顿！
+        activeRealAudio.play().then(() => {
+          if (activeRealAudio && activeRealUrl === desired && bgmEnabled && !muted) {
+            clearBufferWatchdog();
+            if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+            fadeAudioElement(activeRealAudio, getRealTargetVol(), 320, false);
+          }
+        }).catch(() => {});
         return;
       }
       if (c || desired) {
@@ -1226,9 +1184,13 @@ window.Hakimi.Audio = (function () {
   };
 })();
 
-// 📱 全端持久音频激活（click/touchend/keydown + iOS/微信切后台自动唤醒，彻底根治刷新后打几关都无声！）
+// v29.1 全端持久音频激活（增加 450ms 节流与状态判重，避免每次点击/按键反复抢占音频线程）
 (function bindAudioResumeLifecycle() {
+  let lastWake = 0;
   const wake = () => {
+    const now = Date.now();
+    if (now - lastWake < 450) return;
+    lastWake = now;
     if (document.visibilityState && document.visibilityState !== 'visible') return;
     if (window.Hakimi && window.Hakimi.Audio && !window.Hakimi.Audio.isMuted() && window.Hakimi.Audio.isBgmOn()) {
       try {
@@ -1238,7 +1200,6 @@ window.Hakimi.Audio = (function () {
   };
   document.addEventListener('visibilitychange', wake);
   window.addEventListener('pageshow', wake);
-  window.addEventListener('focus', wake);
   window.addEventListener('click', wake, { passive: true });
   window.addEventListener('touchend', wake, { passive: true });
   window.addEventListener('keydown', wake, { passive: true });

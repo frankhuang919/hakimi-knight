@@ -886,7 +886,16 @@ window.Hakimi.Loot = (function () {
 
   function getBagCapacity(runState) {
     const bp = runState && runState.equipped && runState.equipped.backpack;
-    return getBackpackSlots(bp);
+    let cap = getBackpackSlots(bp);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const rawCodex = JSON.parse(localStorage.getItem('hakimi_knight_v2_codex') || '{}') || {};
+        if (rawCodex.superArtifact && rawCodex.superArtifact.id === 'sup_backpack' && rawCodex.superArtifact.equipped !== false) {
+          cap += 40;
+        }
+      }
+    } catch {}
+    return cap;
   }
 
   function createStarterBackpack() {

@@ -57,32 +57,35 @@ window.Hakimi.BgRenderer = (function () {
         dy = (h - dh) / 2;
       }
       ctx.drawImage(customImg, dx, dy, dw, dh);
-      const blend = ctx.createLinearGradient(0, h * 0.58, 0, h);
-      blend.addColorStop(0, 'rgba(6,4,10,0)');
-      blend.addColorStop(1, chapterKey === 'altar' ? 'rgba(6,4,10,0.62)' : chapterKey === 'title' ? 'rgba(5,3,10,0.48)' : 'rgba(6,4,10,0.44)');
-      ctx.fillStyle = blend;
+      const cacheKey = `${chapterKey}:${Math.round(w)}:${Math.round(h)}`;
+      if (!cache[cacheKey]) {
+        const b1 = ctx.createLinearGradient(0, h * 0.58, 0, h);
+        b1.addColorStop(0, 'rgba(6,4,10,0)');
+        b1.addColorStop(1, chapterKey === 'altar' ? 'rgba(6,4,10,0.62)' : chapterKey === 'title' ? 'rgba(5,3,10,0.48)' : 'rgba(6,4,10,0.44)');
+        const b2 = ctx.createLinearGradient(0, 0, 0, h * 0.16);
+        b2.addColorStop(0, chapterKey === 'title' ? 'rgba(6,4,10,0.22)' : 'rgba(6,4,10,0.45)');
+        b2.addColorStop(1, 'rgba(6,4,10,0)');
+        cache[cacheKey] = { b1, b2 };
+      }
+      ctx.fillStyle = cache[cacheKey].b1;
       ctx.fillRect(0, h * 0.58, w, h * 0.42);
-      // 顶部轻压暗保证 HUD 清晰
-      const topShade = ctx.createLinearGradient(0, 0, 0, h * 0.16);
-      topShade.addColorStop(0, chapterKey === 'title' ? 'rgba(6,4,10,0.22)' : 'rgba(6,4,10,0.45)');
-      topShade.addColorStop(1, 'rgba(6,4,10,0)');
-      ctx.fillStyle = topShade;
+      ctx.fillStyle = cache[cacheKey].b2;
       ctx.fillRect(0, 0, w, h * 0.16);
     } else {
       drawFallbackBackdrop(ctx, w, h, chapterKey);
     }
 
-    // 首页封面专属：大教堂烛火暖金余烬缓慢升腾（不遮挡上方日蚀玫瑰花窗！）
+    // 首页封面专属：大教堂烛火暖金余烬缓慢升腾（克制 24 颗，轻盈不卡）
     if (chapterKey === 'title') {
       ctx.save();
-      for (let i = 0; i < 42; i++) {
-        const px = ((i * 73 + Math.sin(t * 0.7 + i * 1.3) * 26 + t * (i % 2 ? 7 : -5) + w * 2) % w);
-        const py = h - ((i * 53 + t * (16 + (i % 4) * 7)) % (h * 0.85));
-        const alpha = (0.2 + 0.55 * Math.abs(Math.sin(t * 1.9 + i))) * Math.min(1, py / (h * 0.35));
+      for (let i = 0; i < 24; i++) {
+        const px = ((i * 97 + Math.sin(t * 0.7 + i * 1.3) * 24 + t * (i % 2 ? 7 : -5) + w * 2) % w);
+        const py = h - ((i * 71 + t * (16 + (i % 4) * 6)) % (h * 0.85));
+        const alpha = (0.18 + 0.52 * Math.abs(Math.sin(t * 1.8 + i))) * Math.min(1, py / (h * 0.35));
         const col = i % 3 === 0 ? '255,120,70' : '255,214,112';
         ctx.fillStyle = `rgba(${col},${alpha.toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(px, py, 1.2 + (i % 3) * 0.8, 0, Math.PI * 2);
+        ctx.arc(px, py, 1.1 + (i % 3) * 0.7, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();

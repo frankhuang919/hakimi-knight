@@ -6,8 +6,8 @@ window.Hakimi.CHAPTERS = [
     id: 1,
     key: 'swarm',
     name: '第一章 · 虫族入侵',
-    subtitle: '虫卵孵化 · 每2回合产卵 · BOSS产3枚BOSS卵 · 拍卵引爆酸爆！',
-    mechanicHint: '🥚 虫卵链式生态：普虫/幼虫每 2 回合产 1 卵，BOSS 每 2 回合产 3 枚 BOSS 卵（1 回合破壳）；拍碎虫卵立即触发【碎卵酸爆】溅射全场，暴击/控制破卵伤害翻倍并破韧！',
+    subtitle: '虫卵孵化 · 每回合产卵 · BOSS产3枚BOSS卵 · 拍卵引爆酸爆！',
+    mechanicHint: '虫卵链式生态：普虫/幼虫每回合产 1 卵，BOSS 每回合产 3 枚 BOSS 卵（1 回合破壳）；拍碎虫卵立即触发【碎卵酸爆】溅射全场，暴击/控制破卵伤害翻倍并破韧！单场前 12 颗虫卵全额给金。',
     groups: [
       {
         name: '第 1 组 · 孢子前线',
@@ -162,7 +162,7 @@ window.Hakimi.CHAPTERS = [
 // 全新 5 章纯球体怪物与 Boss 模板（彻底无手脚，靠甲壳/幽火/触须/血翼/王冠做极高辨识度）
 // =====================================================================
 window.Hakimi.ENEMIES = {
-  // ===== 第一章：虫族入侵（重塑平衡：每 2 回合产卵防前期卡死 + 1 回合孵化 + 拍卵引爆连锁酸爆！）=====
+  // ===== 第一章：虫族入侵（v29.0 改回每回合产卵 + 1 回合孵化 + 方案 A 前 12 卵给金软上限！）=====
   swarm_egg: {
     name: '虫族虫卵', hp: 38, atk: 0, def: 1, gold: 8, isEgg: true, hatchInto: 'swarm_larva', hatchTurns: 1,
     color: '#6a994e', eyeColor: '#ccff33', style: 'egg', helmet: 'carapace', weapon: 'mandible', size: 0.72,
@@ -176,12 +176,12 @@ window.Hakimi.ENEMIES = {
   swarm_larva: {
     name: '孵化幼体虫', hp: 52, atk: 14, def: 2, gold: 12,
     color: '#70a832', eyeColor: '#d9ff4d', style: 'swarm', helmet: 'carapace', weapon: 'mandible', size: 0.78,
-    traits: { swarm: true, eggPerTurn: 1, eggEvery: 2, eggId: 'swarm_egg' }, intents: ['attack', 'heavy'],
+    traits: { swarm: true, eggPerTurn: 1, eggId: 'swarm_egg' }, intents: ['attack', 'heavy'],
   },
   swarm_adv_larva: {
     name: '高级虫族幼虫', hp: 128, atk: 25, def: 7, gold: 28,
     color: '#2d6a4f', eyeColor: '#ffea00', style: 'swarm', helmet: 'beetlehorn', weapon: 'scythe', size: 0.96,
-    traits: { swarm: true, eggPerTurn: 2, eggEvery: 2, eggId: 'swarm_egg' }, intents: ['bleed', 'heavy'],
+    traits: { swarm: true, eggPerTurn: 2, eggId: 'swarm_egg' }, intents: ['bleed', 'heavy'],
   },
   vamp_thrall: {
     name: '血族眷族', hp: 1120, atk: 165, def: 46, gold: 55, isThrall: true,
@@ -561,7 +561,7 @@ window.Hakimi.ENEMY_SKILLS = {
         tpl.traits.eggPerTurn = tpl.isBoss ? 3 : 1;
         tpl.traits.eggId = tpl.isBoss ? 'swarm_boss_egg' : 'swarm_egg';
       }
-      if (!tpl.traits.eggEvery) tpl.traits.eggEvery = 2;
+      if (!tpl.traits.eggEvery) tpl.traits.eggEvery = 1;
     }
 
     // 2. 全局「由易到难」单调递增曲线（第 1~2 章沿用轻柔校准；第 3~6 章已在模板中按暴雪递减护甲曲线精确标定，防止二次翻倍失控！）

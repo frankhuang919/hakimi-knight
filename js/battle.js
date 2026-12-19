@@ -58,6 +58,20 @@ window.Hakimi.Battle = (function () {
       cheatDeathUsed: false,
       finalPhase2: false,
       lastAttacker: null,
+      eggsGoldGranted: 0,
+      extraTurns: computed.passive.superFirstExtraTurn ? 1 : 0,
+      critFlashAlpha: 0,
+      critFlashColor: '#fff2c2',
+      goldAlchemyActive: false,
+      godslayerActive: false,
+      godslayerPierceUsed: false,
+      reviveElixirUsed: false,
+      skinFirstCritUsed: false,
+      superCritShockUsed: false,
+      superCritSoulUsed: false,
+      noExecuteHitUsed: false,
+      lastSkillIdx: null,
+      bonusGoldBattlePct: 0,
       player: {
         name: runState.currentTitle || cls.name,
         classId: cls.id,
@@ -69,6 +83,8 @@ window.Hakimi.Battle = (function () {
         tier: runState.tier,
         visual: Object.assign({}, runState.visual),
         gearVisual: Renderer.buildGearVisual(runState),
+        skin: computed.activeSkin || null,
+        skinOverride: computed.skinOverride !== false,
         setAura: computed.activeSetAura || null,
         maxHp: computed.maxHp,
         hp: initHp,
@@ -95,10 +111,12 @@ window.Hakimi.Battle = (function () {
         exprTimer: 0,
         cooldowns: [0, 0, 0],
         gearCooldowns: computed.gearActiveSkills.map(() => 0),
-        statuses: { vuln: 0, burn: 0, bleed: 0, poison: evBuff.startPoison || 0, curse: 0, stun: 0, stunType: '', sleep: 0, grievous: 0, thorns: 0, evade: 0, fury: evBuff.startFury || 0 },
+        superCooldowns: (computed.superActiveSkills || []).map(() => 0),
+        statuses: { vuln: 0, burn: 0, bleed: 0, poison: evBuff.startPoison || 0, curse: 0, stun: 0, stunType: '', sleep: 0, grievous: 0, thorns: 0, evade: 0, invuln: 0, fury: evBuff.startFury || 0 },
         passive: computed.passive,
         skills: computed.skills,
         gearActiveSkills: computed.gearActiveSkills,
+        superActiveSkills: computed.superActiveSkills || [],
         basic: cls.basic,
       },
       enemies: [],
@@ -929,7 +947,16 @@ window.Hakimi.Battle = (function () {
       const goldMult = (1 + (state.player.passive.goldBonus || 0)) * (runState && runState.rushMode ? 1.8 : 1) * (mut && mut.goldMult ? mut.goldMult : 1);
       const xpRushMult = (runState && runState.rushMode ? 2.5 : 1) * (1 + (state.player.passive.xpBonus || 0));
       const isMinorSummon = !!(enemy.isEgg || enemy.isThrall || enemy.isSummoned);
-      const gGain = Math.round((enemy.isSummoned ? enemy.gold * 0.35 : enemy.gold) * goldMult);
+      const EGG_GOLD_CAP = 12;
+      let eggCapReached = false;
+      if (enemy.isEgg) {
+        if ((state.eggsGoldGranted || 0) < EGG_GOLD_CAP) {
+          state.eggsGoldGranted = (state.eggsGoldGranted || 0) + 1;
+        } else {
+          eggCapReached = true;
+        }
+      }
+      const gGain = eggCapReached ? 0 : Math.round((enemy.isSummoned ? enemy.gold * 0.35 : enemy.gold) * goldMult);
       const xpGain = Math.round((enemy.isEgg
         ? 6
         : enemy.isSummoned
@@ -942,9 +969,11 @@ window.Hakimi.Battle = (function () {
 
       // 虫卵/眷族/孵化幼虫/鬼兵被击杀不刷满屏装备与神器，只给少量金币与经验（防刷无限装备与经验漏洞！）
       if (isMinorSummon) {
-        const killFloat = enemy.isEgg ? '💥 虫卵已拍碎!' : enemy.isThrall ? '🦇 眷族伏诛!' : enemy.isGhostSoldier ? '👻 鬼兵消散!' : '🐛 孵化幼虫清除!';
+        const killFloat = enemy.isEgg ? (eggCapReached ? '💥 酸爆!(赏金已满)' : '💥 虫卵已拍碎!') : enemy.isThrall ? '🦇 眷族伏诛!' : enemy.isGhostSoldier ? '👻 鬼兵消散!' : '🐛 孵化幼虫清除!';
         const killLog = enemy.isEgg
-          ? `💥 你成功拍碎了【${enemy.name}】，阻止了虫群孵化！`
+          ? (eggCapReached
+            ? `💥 拍碎了【${enemy.name}】（单场前 12 颗虫卵赏金已领满，仍触发碎卵酸爆！）。`
+            : `💥 你成功拍碎了【${enemy.name}】（${state.eggsGoldGranted}/${EGG_GOLD_CAP} 卵赏金 +${gGain}金），阻止了虫群孵化！`)
           : enemy.isThrall
             ? `🦇 击杀【血族眷族】！血族主人的护卫与吸血增幅已削弱！`
             : enemy.isGhostSoldier
@@ -975,7 +1004,11 @@ window.Hakimi.Battle = (function () {
         if (bd.death) addLog(`🕯️ 【${enemy.name} 临终遗言】${bd.death}`);
       }
 
-      const rawDrops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss, state.dropBuff, runState);
+      let rawDrops = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss, state.dropBuff, runState);
+      if (state.player.passive && state.player.passive.superDropMult > 1) {
+        const extra = Loot.rollDropsForEnemy(chapterIdx, enemy.isBoss, state.dropBuff, runState);
+        rawDrops = rawDrops.concat(extra);
+      }
       if (state.dropBuff) state.dropBuff.extraGoldItem = false;
 
       // 🔥 斩杀宿敌终极复仇赏金：清除宿敌印记 + 立即回血 35% + 必爆额外 1 件高阶装备！
@@ -1048,7 +1081,7 @@ window.Hakimi.Battle = (function () {
       if (opts.shieldToDmg) raw += p.shield * opts.shieldToDmg;
       if (ps.hpToDmgPct) raw += p.maxHp * ps.hpToDmgPct;
 
-      let dmgMult = 1 + (ps.allDmgBonus || 0) + (computed.skillDmgBonus || 0);
+      let dmgMult = 1 + (ps.allDmgBonus || 0) + (computed.skillDmgBonus || 0) + (state.godslayerActive ? 0.45 : 0);
       if (p.classId === 'heavy' && p.hp / p.maxHp < 0.6) {
         dmgMult += 0.24 + (ps.bonusLowHpDmg || 0);
       }
@@ -1085,10 +1118,13 @@ window.Hakimi.Battle = (function () {
 
       raw *= dmgMult;
 
-      // 🗡️ 【无妄骑士绝对独占】真实伤害：仅无妄骑士可触发，无视防御/护盾/眷族代伤/Boss半血锁血/形态转换，强制扣血！
+      // 🗡️ 【无妄骑士绝对独占】真实伤害 + 超神器专属终焉破防真伤（独立标识，不改动无妄独占规则）
       const isWuwang = p.classId === 'wuwang';
       const baseTruePct = isWuwang ? (0.35 + (ps.trueDmgBonus || 0)) : 0;
-      const truePct = isWuwang ? Math.min(1, Math.max(Math.min(1, baseTruePct), opts.trueDmgPct || 0)) : 0;
+      const superTruePct = Math.min(1, (ps.superTrueDmgPct || 0) + (opts.superTrue ? 0.45 : 0));
+      const truePct = isWuwang
+        ? Math.min(1, Math.max(Math.min(1, baseTruePct), opts.trueDmgPct || 0, superTruePct))
+        : Math.min(1, superTruePct);
       const basePen = p.classId === 'spear' ? 0.34 : 0;
       const pen = Math.min(1, Math.max(basePen, opts.armorPen || 0, ps.armorPen || 0));
 
@@ -1112,6 +1148,28 @@ window.Hakimi.Battle = (function () {
           p.cooldowns = [0, 0, 0];
           p.gearCooldowns = p.gearCooldowns.map(() => 0);
           spawnFloat(p.x, p.y - 90, '✨冷却全清!', '#ffd166', 16);
+        }
+        if (ps.superCritCdReduce && Math.random() < ps.superCritCdReduce) {
+          p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
+          p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 1));
+        }
+        if (ps.superCritSoul && !state.superCritSoulUsed) {
+          state.superCritSoulUsed = true;
+          gainSoul(1);
+        }
+        if (ps.skinFirstCritBreak && !state.skinFirstCritUsed && enemy.brokenTurns <= 0 && enemy.maxStagger > 0) {
+          state.skinFirstCritUsed = true;
+          chipEnemyStagger(enemy, 1);
+          spawnFloat(enemy.x, enemy.y - 84, '圣衣震荡 · 削韧!', '#00f5d4', 17);
+        }
+        if (ps.superCritShock && !state.superCritShockUsed && enemy.brokenTurns <= 0 && enemy.maxStagger > 0) {
+          state.superCritShockUsed = true;
+          chipEnemyStagger(enemy, 1);
+        }
+        // 特级及以上皮肤：暴击全屏微闪帧
+        if (p.skin && p.skinOverride !== false && p.skin.hasCritFlash) {
+          state.critFlashAlpha = Math.max(state.critFlashAlpha || 0, 0.28);
+          state.critFlashColor = (p.skin.palette && p.skin.palette.eyeColor) || '#fff2c2';
         }
       }
 
@@ -1195,12 +1253,19 @@ window.Hakimi.Battle = (function () {
           }
         }
         if (enemy.isBoss && !enemy._phaseGateTriggered && enemy.maxHp > 0 && enemy.hp > enemy.maxHp * 0.5 && (enemy.hp - totalHpHit) < enemy.maxHp * 0.5) {
-          const halfHp = Math.ceil(enemy.maxHp * 0.5);
-          totalHpHit = Math.max(1, enemy.hp - halfHp);
-          enemy._phaseGateTriggered = true;
-          phaseGated = true;
-          if (!enemy.isFinal) {
-            enemy.shield += Math.round(enemy.maxHp * 0.12);
+          if (state.godslayerActive && !state.godslayerPierceUsed) {
+            state.godslayerPierceUsed = true;
+            enemy._phaseGateTriggered = true;
+            spawnFloat(enemy.x, enemy.y - 98, '弑神赤髓 · 无视锁血!', '#e85a6a', 19);
+            addLog(`【弑神赤髓露】强制无视 ${enemy.name} 的 50% 锁血护壁！`);
+          } else {
+            const halfHp = Math.ceil(enemy.maxHp * 0.5);
+            totalHpHit = Math.max(1, enemy.hp - halfHp);
+            enemy._phaseGateTriggered = true;
+            phaseGated = true;
+            if (!enemy.isFinal) {
+              enemy.shield += Math.round(enemy.maxHp * 0.12);
+            }
           }
         }
       }
@@ -1224,11 +1289,12 @@ window.Hakimi.Battle = (function () {
       } else if (hitCapped) {
         spawnFloat(enemy.x, enemy.y - 84, '🛡️首领韧壁限伤!', '#ffd166', 16);
       }
+      const skinFloatCol = (p.skin && p.skinOverride !== false && p.skin.rank >= 5 && p.skin.palette && p.skin.palette.floatColor) || '#ffd166';
       if (trueToHp > 0) {
         const trueLabel = dmgToHp > 0 ? `${isCrit ? '💥' : ''}${totalHpHit} (真伤${Math.min(trueToHp, totalHpHit)})` : `💠真伤 ${totalHpHit}!`;
         spawnFloat(enemy.x, enemy.y - 34, trueLabel, '#00f5d4', isCrit ? 24 : 21);
       } else {
-        spawnFloat(enemy.x, enemy.y - 34, isCrit ? `💥${totalHpHit}!` : `${totalHpHit}`, isCrit ? '#ffd166' : '#ffffff', isCrit ? 26 : 21);
+        spawnFloat(enemy.x, enemy.y - 34, isCrit ? `💥${totalHpHit}!` : `${totalHpHit}`, isCrit ? skinFloatCol : '#ffffff', isCrit ? 26 : 21);
       }
 
       // 第六章星庭圣盾反伤 / v26.1 棘甲精英词缀反伤（保底留 1 血，护盾优先抵挡）
@@ -1290,7 +1356,8 @@ window.Hakimi.Battle = (function () {
         const isCritEgg = isEggKill && (isCrit || opts.hasStun);
         handleEnemyDeathCheck(enemy, { usedOvercharge: !!opts.usedOvercharge });
         if (isEggKill) {
-          const splash = Math.max(isCritEgg ? 24 : 12, Math.round(enemy.maxHp * (isCritEgg ? 0.55 : 0.28)));
+          const stackMult = 1 + ((enemy.eggStack || 1) - 1) * 0.25;
+          const splash = Math.max(isCritEgg ? 24 : 12, Math.round(enemy.maxHp * (isCritEgg ? 0.55 : 0.28) * stackMult));
           const others = aliveEnemies().filter((u) => u !== enemy && u.hp > 0);
           if (others.length > 0) {
             spawnBurst(enemy.x, enemy.y, '#9ef01a', isCritEgg ? 26 : 16, 'ring');
@@ -1502,8 +1569,19 @@ window.Hakimi.Battle = (function () {
         }
       } else {
         const isGear = actionType === 'gearSkill';
-        const sk = isGear ? p.gearActiveSkills[skillIdx] : p.skills[skillIdx];
-        const eff = sk.effect;
+        const isSuper = actionType === 'superSkill';
+        let sk = isSuper ? p.superActiveSkills[skillIdx] : isGear ? p.gearActiveSkills[skillIdx] : p.skills[skillIdx];
+        if (!sk) { state.phase = 'player'; return; }
+        let eff = Object.assign({}, sk.effect || {});
+        if (eff.echoLastSkill) {
+          const prevIdx = state.lastSkillIdx !== null && p.skills[state.lastSkillIdx] ? state.lastSkillIdx : 0;
+          const prevSk = p.skills[prevIdx];
+          if (prevSk && prevSk.effect) {
+            eff = Object.assign({}, prevSk.effect, { dmgMult: (prevSk.effect.dmgMult || 0) * 1.15 });
+            sk = Object.assign({}, sk, { name: `回响·${prevSk.name}` });
+          }
+        }
+        if (!isGear && !isSuper) state.lastSkillIdx = skillIdx;
         const useOC = !!p.overcharged;
         let abyssBonus = 0;
         if (useOC) {
@@ -1517,8 +1595,28 @@ window.Hakimi.Battle = (function () {
           }
         }
         const baseCd = Math.max(1, sk.cd - (ps.cdReduce || 0) - (mut && mut.cdReduce ? mut.cdReduce : 0));
-        if (isGear) p.gearCooldowns[skillIdx] = baseCd;
+        if (isSuper) p.superCooldowns[skillIdx] = baseCd;
+        else if (isGear) p.gearCooldowns[skillIdx] = baseCd;
         else p.cooldowns[skillIdx] = baseCd + (skillIdx === 2 && mut && mut.ultCdIncrease ? mut.ultCdIncrease : 0);
+
+        if (eff.reduceAllCd) {
+          p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - eff.reduceAllCd));
+          p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - eff.reduceAllCd));
+        }
+        if (eff.resetAllCd) {
+          p.cooldowns = [0, 0, 0];
+          p.gearCooldowns = p.gearCooldowns.map(() => 0);
+        }
+        if (eff.invulnTurns) {
+          p.statuses.invuln = Math.max(p.statuses.invuln || 0, eff.invulnTurns);
+          spawnFloat(p.x, p.y - 96, '无敌圣域!', '#ffe6a3', 19);
+        }
+        if (eff.grantExtraTurn) {
+          state.extraTurns = (state.extraTurns || 0) + 1;
+          spawnFloat(p.x, p.y - 108, '额外回合 +1!', '#63d2ff', 20);
+        }
+        if (eff.gainSoul) gainSoul(eff.gainSoul);
+        if (eff.bonusGoldBattlePct) state.bonusGoldBattlePct = (state.bonusGoldBattlePct || 0) + eff.bonusGoldBattlePct;
 
         // 1. 史诗技能起手演出：战场微暗聚光 + 招式名横幅 + 蓄力光环（超载时全面升格为全屏爆发！）
         setExpr(p, eff.dmgMult ? 'attack' : 'cast', 1.15);
@@ -1658,6 +1756,7 @@ window.Hakimi.Battle = (function () {
                 forceCrit: !!eff.forceCrit || useOC,
                 bonusCrit: eff.bonusCrit || 0,
                 trueDmgPct: eff.trueDmgPct || 0,
+                superTrue: !!eff.superTrue,
                 judgement: !!eff.judgement,
                 sinBonusPerStack: eff.sinBonusPerStack || 0.26,
                 consumeSin: !!eff.consumeSin && h === hits - 1,
@@ -1737,7 +1836,41 @@ window.Hakimi.Battle = (function () {
       }
       if (ps.autoSummon && p.classId === 'commander') spawnMinions(1);
 
+      // 虚空追击 & 原初双生回响
+      if (ps.superChasePct && Math.random() < ps.superChasePct && aliveEnemies().length > 0 && p.hp > 0) {
+        const ct = ensureValidTarget();
+        if (ct && ct.hp > 0) {
+          await wait(140);
+          const cd = dealPlayerDamage(ct, { mult: 0.85, armorPen: 0.4 });
+          spawnFloat(ct.x, ct.y - 72, `虚空追击 ${cd}!`, '#b692f6', 18);
+        }
+      }
+      if (actionType === 'skill' && ps.superEchoChance && Math.random() < ps.superEchoChance && aliveEnemies().length > 0 && p.hp > 0) {
+        const et = ensureValidTarget();
+        if (et && et.hp > 0) {
+          await wait(160);
+          const ed = dealPlayerDamage(et, { mult: 1.15, armorPen: 0.5 });
+          spawnFloat(et.x, et.y - 82, `双生回响 ${ed}!`, '#ff9e5c', 18);
+        }
+      }
+
       if (checkVictory()) return;
+      // 额外回合（来自「时间凝固琥珀」或「时停陨星战靴/虚空跨步胫甲」）
+      if ((state.extraTurns || 0) > 0) {
+        state.extraTurns--;
+        state.turn++;
+        p.guarding = false;
+        p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
+        p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 1));
+        p.superCooldowns = (p.superCooldowns || []).map((c) => Math.max(0, c - 1));
+        state.superCritShockUsed = false;
+        state.superCritSoulUsed = false;
+        state.phase = 'player';
+        showBanner('时停额外回合 · 再次出手！', '#63d2ff', false, false);
+        addLog('【时间凝固 / 先手双动】跳过敌方回合，立即再次行动！');
+        if (callbacks.onUpdate) callbacks.onUpdate(state);
+        return;
+      }
       await wait(360);
       await executeEnemyTurn();
     }
@@ -1991,8 +2124,8 @@ window.Hakimi.Battle = (function () {
           }
         }
 
-        // 🥚 第一章/第五章虫族核心生态：每 2 回合产卵（普虫/幼虫产 1 卵、高级幼虫产 2 卵、虫族 BOSS 产 3 枚 BOSS 卵），保留紧张感且彻底避免前期无解卵海！
-        const eggPeriod = (e.traits && e.traits.eggEvery) || 2;
+        // 🥚 第一章/第五章虫族核心生态（v29.0 方案 A）：默认每回合产卵（单场前 12 颗全额给金，超出仅触发酸爆）
+        const eggPeriod = (e.traits && e.traits.eggEvery) || 1;
         if (e.hp > 0 && !e.isEgg && e.traits && e.traits.swarm && e.traits.eggPerTurn && e.turnsAlive % eggPeriod === 0) {
           await wait(150);
           laySwarmEggs(e, e.traits.eggPerTurn, e.traits.eggId || 'swarm_egg');
@@ -2055,9 +2188,14 @@ window.Hakimi.Battle = (function () {
       if (p.statuses.grievous > 0) p.statuses.grievous--;
       if (p.statuses.thorns > 0) p.statuses.thorns--;
       if (p.statuses.evade > 0) p.statuses.evade--;
+      if (p.statuses.invuln > 0) p.statuses.invuln--;
       p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 1));
       p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 1));
+      p.superCooldowns = (p.superCooldowns || []).map((c) => Math.max(0, c - 1));
       p.guardCd = Math.max(0, (p.guardCd || 0) - 1);
+      state.noExecuteHitUsed = false;
+      state.superCritShockUsed = false;
+      state.superCritSoulUsed = false;
 
       const turnSh = (p.classId === 'shield' ? 0.14 : 0) + (ps.turnShieldPct || 0);
       if (turnSh > 0) {
@@ -2163,6 +2301,15 @@ window.Hakimi.Battle = (function () {
         }
       }
 
+      if (p.statuses.invuln > 0) {
+        Audio.shield();
+        spawnFloat(p.x, p.y - 52, '无敌免疫!', '#ffe6a3', 22);
+        addLog(`你处于无敌状态，完全免疫了 ${e.name} 的攻击！`);
+        e.lungeTarget = 0;
+        e.weaponSwingTarget = 0;
+        return;
+      }
+
       const dodgeChance = Math.min(72, p.dodge + (ps.dodgeBonus || 0) + (p.statuses.evade > 0 ? 32 : 0));
       if (Math.random() * 100 < dodgeChance) {
         Audio.pierce();
@@ -2187,7 +2334,7 @@ window.Hakimi.Battle = (function () {
       if (p.classId === 'commander' && state.minions.length > 0) {
         dmg *= 1 - Math.min(0.4, state.minions.length * 0.1);
       }
-      const didGuard = !!p.guarding;
+      const didGuard = !!p.guarding || (ps.superAutoParryChance && Math.random() < ps.superAutoParryChance);
       if (didGuard) {
         dmg *= 0.45; // 🛡️ 精准架势减伤 55%（同时暴降血族吸血量！）
       }
@@ -2196,6 +2343,14 @@ window.Hakimi.Battle = (function () {
       const effDef = Math.max(0, p.def * (1 - enemyPen));
       const defMit = Math.min(0.62, effDef / (effDef + 85 + chapterIdx * 55));
       dmg = Math.max(8, Math.round(dmg * (1 - defMit)));
+      if (ps.superNoExecute && !state.noExecuteHitUsed) {
+        state.noExecuteHitUsed = true;
+        const cap = Math.round(p.maxHp * 0.35);
+        if (dmg > cap) {
+          dmg = cap;
+          spawnFloat(p.x, p.y - 72, '圣壁限伤!', '#72efdd', 18);
+        }
+      }
 
       let remain = dmg;
       if (p.shield > 0) {
@@ -2404,7 +2559,21 @@ window.Hakimi.Battle = (function () {
 
     function tryRevivePlayer() {
       const p = state.player;
-      // 15 层深渊侵蚀强制无视一切复活！
+      // 携带即生效：深渊回魂凝霜（每场限 1 次，满血复活 + 清空负面 + 无敌 1 回合）
+      if (runState && runState.specialPotions && (runState.specialPotions.elixir_revive || 0) > 0 && !state.reviveElixirUsed) {
+        state.reviveElixirUsed = true;
+        runState.specialPotions.elixir_revive = Math.max(0, runState.specialPotions.elixir_revive - 1);
+        p.hp = p.maxHp;
+        p.statuses.vuln = 0; p.statuses.burn = 0; p.statuses.bleed = 0;
+        p.statuses.poison = 0; p.statuses.curse = 0; p.statuses.sleep = 0; p.statuses.grievous = 0;
+        p.statuses.invuln = 1;
+        Audio.heal();
+        spawnFloat(p.x, p.y - 68, '回魂凝霜 · 满血复活无敌!', '#b692f6', 23);
+        spawnBurst(p.x, p.y, '#b692f6', 28, 'ring');
+        addLog('【深渊回魂凝霜】生效！原地满血复活、清空负面并获得 1 回合无敌！');
+        return true;
+      }
+      // 15 层深渊侵蚀强制无视普通复活！
       if (state.erosionStacks >= 15) return false;
       if (p.passive.cheatDeath && !state.cheatDeathUsed) {
         state.cheatDeathUsed = true;
@@ -2421,10 +2590,47 @@ window.Hakimi.Battle = (function () {
 
     function usePotion(potionId) {
       if (!state.running || state.phase !== 'player') return false;
-      if (!runState.potions[potionId] || runState.potions[potionId] <= 0) return false;
       const p = state.player;
+      // v29.0 支持 4 种秘商特殊药水
+      if (potionId && potionId.startsWith('elixir_')) {
+        if (!runState.specialPotions || !runState.specialPotions[potionId] || runState.specialPotions[potionId] <= 0) return false;
+        if (potionId === 'elixir_revive') {
+          addLog('【深渊回魂凝霜】携带即自动生效，阵亡时将自动触发满血复活。');
+          return false;
+        }
+        state.usedPotionInBattle = true;
+        const refunded = p.passive && p.passive.superPotionRefund && Math.random() < p.passive.superPotionRefund;
+        if (!refunded) runState.specialPotions[potionId]--;
+        if (potionId === 'elixir_gold') {
+          state.goldAlchemyActive = true;
+          Audio.ascend();
+          spawnFloat(p.x, p.y - 58, '黄金炼成 · 战利品升阶+2!', '#e6b85c', 19);
+          addLog('饮用【黄金炼成圣液】：本关胜利后战利品品质整体 +1 档，并额外多爆 2 件！');
+        } else if (potionId === 'elixir_godslayer') {
+          state.godslayerActive = true;
+          const cost = Math.round(p.hp * 0.2);
+          p.hp = Math.max(1, p.hp - cost);
+          Audio.horn();
+          spawnFloat(p.x, p.y - 58, '弑神赤髓 · 伤+45%破锁血!', '#e85a6a', 19);
+          addLog(`饮用【弑神赤髓露】：扣除 ${cost} 当前生命，本场伤害 +45% 且无视首领锁血前置 1 次！`);
+        } else if (potionId === 'elixir_chrono') {
+          state.extraTurns = (state.extraTurns || 0) + 1;
+          p.cooldowns = p.cooldowns.map((c) => Math.max(0, c - 2));
+          p.gearCooldowns = p.gearCooldowns.map((c) => Math.max(0, c - 2));
+          p.superCooldowns = (p.superCooldowns || []).map((c) => Math.max(0, c - 2));
+          Audio.magic();
+          spawnFloat(p.x, p.y - 58, '时间凝固 · 额外回合+冷却-2!', '#63d2ff', 19);
+          addLog('捏碎【时间凝固琥珀】：额外获得 1 个完整回合，并使全部技能冷却 -2！');
+        }
+        if (refunded) addLog('【万象乾坤圣匣】触发药水返还，本次未消耗瓶数！');
+        if (callbacks.onUpdate) callbacks.onUpdate(state);
+        return true;
+      }
+      if (!runState.potions[potionId] || runState.potions[potionId] <= 0) return false;
       state.usedPotionInBattle = true;
-      runState.potions[potionId]--;
+      const refundedNormal = p.passive && p.passive.superPotionRefund && Math.random() < p.passive.superPotionRefund;
+      if (!refundedNormal) runState.potions[potionId]--;
+      else addLog('【万象乾坤圣匣】触发药水返还，本次未消耗瓶数！');
 
       const potBoost = 1 + ((p.passive && p.passive.potionPowerBonus) || 0);
       if (potionId === 'heal') {
@@ -2535,36 +2741,35 @@ window.Hakimi.Battle = (function () {
         Audio.victory();
         spawnBurst(state.player.x, state.player.y, '#ffd166', 26);
 
-        // 保底至少掉落 1 件装备（绝不空手而归），并执行“少而精”精选上限（最多保留最高品质 4 件，多余低品自动折算金币+星魂粉尘！）
+        // 保底至少掉落 1 件装备（v29.0 取消 MAX_DISPLAY_DROPS 掉落上限，爆几件全部展示！）
         if (state.stageDrops.length === 0) {
           state.stageDrops.push(Loot.rollBaseItem(chapterIdx, !!state.isBossStage, runState));
         }
-        const MAX_DISPLAY_DROPS = 4;
-        if (state.stageDrops.length > MAX_DISPLAY_DROPS) {
-          state.stageDrops.sort((a, b) => {
-            const ra = a.isArtifact ? 99 : ((RARITIES[a.rarity] && RARITIES[a.rarity].rank) || 0);
-            const rb = b.isArtifact ? 99 : ((RARITIES[b.rarity] && RARITIES[b.rarity].rank) || 0);
-            if (rb !== ra) return rb - ra;
-            return Loot.calcGearScore(b) - Loot.calcGearScore(a);
+        if (state.bonusGoldBattlePct > 0) {
+          state.totalGoldEarned = Math.round(state.totalGoldEarned * (1 + state.bonusGoldBattlePct));
+        }
+        // 黄金炼成圣液：全体非神器战利品品质整体 +1 档，额外多爆 2 件
+        if (state.goldAlchemyActive) {
+          const order = ['iron', 'bronze', 'silver', 'gold', 'diamond', 'star'];
+          state.stageDrops.forEach((it) => {
+            if (!it || it.isArtifact) return;
+            const ci = order.indexOf(it.rarity);
+            if (ci >= 0 && ci < order.length - 1) {
+              const nextR = order[ci + 1];
+              it.rarity = nextR;
+              const mult = (RARITIES[nextR].mult || 1) / (RARITIES[order[ci]].mult || 1);
+              if (it.stats) {
+                Object.keys(it.stats).forEach((k) => { it.stats[k] = Math.round(it.stats[k] * mult); });
+              }
+              it.sell = RARITIES[nextR].sell || it.sell;
+            }
           });
-          // 绝不丢弃任何神器或星辰品质
-          const keepCount = Math.max(
-            MAX_DISPLAY_DROPS,
-            state.stageDrops.filter((d) => d.isArtifact || d.rarity === 'star').length
-          );
-          const overflow = state.stageDrops.splice(keepCount);
-          let extraGold = 0;
-          let extraDust = 0;
-          overflow.forEach((it) => {
-            extraGold += it.sell || 18;
-            extraDust += Math.round((Loot.getDustYield ? Loot.getDustYield(it) : 12) * 0.6);
-          });
-          state.totalGoldEarned += extraGold;
-          if (runState) runState.dust = (runState.dust || 0) + extraDust;
-          addLog(`♻️ 多余的 ${overflow.length} 件低阶战利品已自动熔炼为 💰+${extraGold} 金币、✨+${extraDust} 星魂粉尘！`);
+          state.stageDrops.push(Loot.rollBaseItem(chapterIdx, true, runState));
+          state.stageDrops.push(Loot.rollBaseItem(chapterIdx, true, runState));
+          addLog('【黄金炼成圣液】结算生效：全部非神器战利品品质整体 +1 档，并额外多爆 2 件！');
         }
 
-        addLog(`🏆 关卡胜利！缴获金币 +${state.totalGoldEarned}，精选战利品 ${state.stageDrops.length} 件！`);
+        addLog(`🏆 关卡胜利！缴获金币 +${state.totalGoldEarned}，全部战利品 ${state.stageDrops.length} 件已展示！`);
         if (callbacks.onUpdate) callbacks.onUpdate(state);
         const p = state.player;
         const hpRatio = p.maxHp > 0 ? p.hp / p.maxHp : 1;
@@ -2645,6 +2850,7 @@ window.Hakimi.Battle = (function () {
 
       if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 3.2);
       if (state.screenDim > 0) state.screenDim = Math.max(0, state.screenDim - dt * 1.45);
+      if (state.critFlashAlpha > 0) state.critFlashAlpha = Math.max(0, state.critFlashAlpha - dt * 2.1);
       if (state.skillBanner && state.skillBanner.life > 0) {
         state.skillBanner.life -= dt;
         if (state.skillBanner.life <= 0) state.skillBanner = null;
@@ -2735,6 +2941,8 @@ window.Hakimi.Battle = (function () {
       const p = state.player;
       const oldMax = p.maxHp;
       p.gearVisual = Renderer.buildGearVisual(latestRun);
+      p.skin = comp.activeSkin || null;
+      p.skinOverride = comp.skinOverride !== false;
       p.setAura = comp.activeSetAura || null;
       p.maxHp = comp.maxHp;
       if (comp.maxHp > oldMax) p.hp = Math.min(comp.maxHp, p.hp + (comp.maxHp - oldMax));
@@ -2747,6 +2955,11 @@ window.Hakimi.Battle = (function () {
       p.skills = comp.skills;
       p.gearActiveSkills = comp.gearActiveSkills;
       while (p.gearCooldowns.length < p.gearActiveSkills.length) p.gearCooldowns.push(0);
+      p.superActiveSkills = comp.superActiveSkills || [];
+      while ((p.superCooldowns || []).length < p.superActiveSkills.length) {
+        if (!p.superCooldowns) p.superCooldowns = [];
+        p.superCooldowns.push(0);
+      }
       if (callbacks.onUpdate) callbacks.onUpdate(state);
     }
 
