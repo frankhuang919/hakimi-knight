@@ -4093,18 +4093,33 @@ html, body {
 }
 
 .gothic-select {
-  background: #0b0910;
-  color: #ebe2cd;
-  border: 1px solid rgba(200, 164, 92, 0.45);
-  border-radius: 3px;
-  padding: 5px 10px;
-  font-size: 12px;
-  font-family: "STZhongsong", "Microsoft YaHei", serif;
+  color-scheme: dark;
+  appearance: none;
+  -webkit-appearance: none;
+  background: linear-gradient(180deg, #1b1525 0%, #0d0a13 100%) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23e8c776' d='M2.5 4.2 6 8l3.5-3.8z'/%3E%3C/svg%3E") no-repeat right 10px center;
+  background-size: 100% 100%, 11px 11px;
+  color: #f3ece0;
+  border: 1px solid rgba(200, 164, 92, 0.52);
+  border-radius: 6px;
+  padding: 6px 28px 6px 12px;
+  font-size: 12.5px;
+  font-family: "Noto Serif SC", "STZhongsong", "Microsoft YaHei", serif;
   outline: none;
   cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.gothic-select:hover {
+  border-color: #e8c776;
 }
 .gothic-select:focus {
-  border-color: #c8a45c;
+  border-color: #f8e3a8;
+  box-shadow: 0 0 0 2px rgba(232, 199, 118, 0.2);
+}
+.gothic-select option {
+  background: #120e1a;
+  color: #f3ece0;
+  padding: 6px 10px;
 }
 
 .melt-bar {
@@ -4434,6 +4449,45 @@ html, body {
 }
 
 /* 圣衣铸造台 & 自选皮肤卡片 */
+.furnace-class-pills {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 720px) {
+  .furnace-class-pills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.furnace-class-pill {
+  position: relative;
+  padding: 7px 10px;
+  background: linear-gradient(180deg, #171220 0%, #0e0a14 100%);
+  color: #b4a9bf;
+  border: 1px solid rgba(130, 112, 152, 0.36);
+  border-radius: 6px;
+  font-family: "Noto Serif SC", "STZhongsong", "Microsoft YaHei", serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+.furnace-class-pill:hover {
+  color: #f3ece0;
+  border-color: rgba(216, 182, 108, 0.68);
+  transform: translateY(-1px);
+}
+.furnace-class-pill.is-active {
+  color: #1a1104;
+  background: linear-gradient(180deg, #f8e3a8 0%, #d4a442 58%, #9b6f1e 100%);
+  border-color: #ffefc2;
+  box-shadow: 0 3px 14px rgba(216, 168, 62, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.52);
+}
 .furnace-skin-toolbar {
   display: flex;
   align-items: center;

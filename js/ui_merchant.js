@@ -1141,13 +1141,27 @@ window.Hakimi.createMerchantController = function (appCtx) {
 
     container.innerHTML = '';
 
-    // 顶部控制条：职业筛选 + 装备覆盖开关
+    // 顶部控制条：10 职业暗黑黄铜徽章切换排（彻底告别丑陋系统原生白底下拉框） + 操作按钮栏
+    const classBar = document.createElement('div');
+    classBar.className = 'furnace-class-pills';
+    CLASS_ORDER.forEach((cid) => {
+      const btn = document.createElement('button');
+      const active = cid === skinShopFilter;
+      btn.type = 'button';
+      btn.className = 'furnace-class-pill' + (active ? ' is-active' : '');
+      btn.textContent = CLASSES[cid].name;
+      btn.onclick = () => {
+        if (skinShopFilter === cid) return;
+        Audio.click();
+        skinShopFilter = cid;
+        renderFurnaceSkinsTab(container);
+      };
+      classBar.appendChild(btn);
+    });
+    container.appendChild(classBar);
+
     const topBar = document.createElement('div');
     topBar.className = 'furnace-skin-toolbar';
-    const sel = document.createElement('select');
-    sel.className = 'gothic-select';
-    sel.innerHTML = CLASS_ORDER.map((cid) => `<option value="${cid}" ${cid === skinShopFilter ? 'selected' : ''}>${CLASSES[cid].name}</option>`).join('');
-    sel.onchange = () => { skinShopFilter = sel.value; renderFurnaceSkinsTab(container); };
 
     const toggleBtn = document.createElement('button');
     toggleBtn.className = 'btn btn-sm ' + (codex.skinOverride !== false ? 'btn-gold' : 'btn-outline');
@@ -1167,7 +1181,6 @@ window.Hakimi.createMerchantController = function (appCtx) {
       openMerchantModal('wheel');
     };
 
-    topBar.appendChild(sel);
     topBar.appendChild(toggleBtn);
     topBar.appendChild(goMerc);
     container.appendChild(topBar);
