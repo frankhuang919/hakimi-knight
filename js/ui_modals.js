@@ -1450,10 +1450,16 @@ window.Hakimi.createUIModals = function (appCtx) {
     const rsNow = appCtx.getRunState();
     const isEndlessWin = !!(rsNow && rsNow.endlessFloor > 0);
     const eFloor = isEndlessWin ? rsNow.endlessFloor : 0;
-    const eAffix = (isEndlessWin && rsNow.endlessAffix) ? rsNow.endlessAffix : null;
+    const eAffixes = isEndlessWin
+      ? (Array.isArray(rsNow.endlessAffixes) && rsNow.endlessAffixes.length > 0
+        ? rsNow.endlessAffixes
+        : (rsNow.endlessAffix ? [rsNow.endlessAffix] : []))
+      : [];
+    const eAffixLabel = eAffixes.map((a) => a.name).join(' + ');
     const eShard = (isEndlessWin && rsNow.lastEndlessReward) ? rsNow.lastEndlessReward : (10 + eFloor * 2);
+    const eMilestone = (isEndlessWin && rsNow.endlessMilestoneReward) ? rsNow.endlessMilestoneReward : null;
     const kicker = isEndlessWin
-      ? `ENDLESS RIFT · 第 ${eFloor} 层突破${eAffix ? `（词缀：${eAffix.name}）` : ''}`
+      ? `ENDLESS RIFT · 第 ${eFloor} 层突破${eAffixLabel ? `（词缀：${eAffixLabel}）` : ''}`
       : isTrueEnding
       ? trueObj.kicker
       : 'ACT V CLEAR · 表结局反转 · 隐藏第六章解封';
@@ -1464,8 +1470,32 @@ window.Hakimi.createUIModals = function (appCtx) {
       ? '真 结 局 · 弑 神 破 晓'
       : '终 焉 王 座 已 破 · 隐 藏 境 开 启';
 
+    const milestoneHtml = eMilestone
+      ? `<div style="margin:8px 0;padding:8px 12px;border:1px solid rgba(255,209,102,0.55);border-radius:8px;background:rgba(68,45,14,0.35);font-size:13px;color:#f5d782;">
+          <b>${eMilestone.floor} 层里程碑${eMilestone.isFirst ? '首通' : '奖励'}：</b>额外星辰碎片 +${eMilestone.bonusShards}${eMilestone.accessoryName ? `，并获赠高阶饰品「${eMilestone.accessoryRarity ? `${eMilestone.accessoryRarity}·` : ''}${eMilestone.accessoryName}」` : ''}
+        </div>`
+      : '';
+
+    const boonCount = (isEndlessWin && Array.isArray(rsNow.endlessBoons)) ? rsNow.endlessBoons.length : 0;
+    const boonChoices = (isEndlessWin && Array.isArray(rsNow.pendingEndlessBoonChoices)) ? rsNow.pendingEndlessBoonChoices : [];
+    const boonsHtml = (isEndlessWin && boonChoices.length > 0)
+      ? `<div id="endless-boon-wrap" style="margin-top:10px;text-align:left;">
+          <div style="font-size:12px;color:#e8c973;font-weight:700;margin-bottom:6px;">
+            裂隙赐福（3 选 1，仅本轮裂隙生效 · 当前已叠加 ${boonCount} 层）
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+            ${boonChoices.map((b, idx) => `
+              <button type="button" class="endless-boon-card" data-boon-idx="${idx}" style="text-align:left;padding:9px 10px;border-radius:8px;border:1px solid rgba(212,160,23,0.42);background:rgba(24,17,36,0.92);color:#f3ecf8;cursor:pointer;">
+                <div style="font-size:13px;font-weight:800;color:#ffd166;">${b.name}</div>
+                <div style="font-size:11px;color:#c9bce0;margin-top:3px;">${b.short}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>`
+      : '';
+
     const beatsHtml = isEndlessWin
-      ? `<p class="ending-beat">裂隙震颤，第 <b>${eFloor}</b> 层强敌已在你剑下溃散。本层奖励：<b>星辰碎片 +${eShard}</b> ｜ <b>金币 +${goldEarned}</b>。</p>`
+      ? `<p class="ending-beat">裂隙震颤，第 <b>${eFloor}</b> 层强敌已在你剑下溃散。本层奖励：<b>星辰碎片 +${eShard}</b>，<b>金币 +${goldEarned}</b>。</p>${milestoneHtml}${boonsHtml}`
       : beats.map((b) => `<p class="ending-beat">${b}</p>`).join('');
     $('final-summary').innerHTML = `
       <div class="ending-kicker">${kicker}</div>
@@ -1475,6 +1505,37 @@ window.Hakimi.createUIModals = function (appCtx) {
         <div><b>通关耗时：</b>${m}分${s}秒 ｜ <b>无上限饰品：</b>${appCtx.getRunState().accessories.length} 件 ｜ <b>终战赏金：</b>+${goldEarned} 金</div>
       </div>
     `;
+    if (isEndlessWin && boonChoices.length > 0) {
+      const wrap = $('endless-boon-wrap');
+      const cards = wrap ? wrap.querySelectorAll('.endless-boon-card') : [];
+      cards.forEach((btn) => {
+        btn.onclick = () => {
+          const rs = appCtx.getRunState();
+          if (!rs || rs.endlessBoonPickedThisFloor) return;
+          const idx = Number(btn.getAttribute('data-boon-idx'));
+          const picked = boonChoices[idx];
+          if (!picked) return;
+          if (!Array.isArray(rs.endlessBoons)) rs.endlessBoons = [];
+          rs.endlessBoons.push(picked);
+          rs.endlessBoonPickedThisFloor = true;
+          appCtx.saveRun();
+          Audio.click();
+          cards.forEach((other, oi) => {
+            other.disabled = true;
+            if (oi === idx) {
+              other.style.borderColor = '#ffd166';
+              other.style.background = 'rgba(84,54,14,0.68)';
+            } else {
+              other.style.opacity = '0.45';
+            }
+          });
+          const titleEl = wrap.querySelector('div');
+          if (titleEl) {
+            titleEl.textContent = `已选定「${picked.name}」（当前已叠加 ${rs.endlessBoons.length} 层）`;
+          }
+        };
+      });
+    }
     const cls = CLASSES[appCtx.getRunState().classId];
     Renderer.renderHeroPortrait($('final-knight-canvas'), appCtx.getRunState().classId, {
       t: 0.6,
@@ -1493,7 +1554,17 @@ window.Hakimi.createUIModals = function (appCtx) {
       sanctumBtn.onclick = () => {
         Audio.horn();
         closeAllModals();
-        if (appCtx.getRunState()) appCtx.getRunState().endlessFloor = 0;
+        const rsClr = appCtx.getRunState();
+        if (rsClr) {
+          rsClr.endlessFloor = 0;
+          rsClr.endlessAffix = null;
+          rsClr.endlessAffixes = [];
+          rsClr.endlessBoons = [];
+          rsClr.endlessBonusBossId = null;
+          rsClr.endlessMilestoneReward = null;
+          rsClr.pendingEndlessBoonChoices = null;
+          rsClr.endlessBoonPickedThisFloor = false;
+        }
         startStage(40);
       };
     }

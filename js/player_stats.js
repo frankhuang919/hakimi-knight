@@ -227,6 +227,29 @@ window.Hakimi.computePlayerStats = function (runState) {
     stats.def = Math.round(stats.def * mult);
   }
 
+  // v30.1 无尽裂隙专属：局内临时【裂隙赐福】叠加（退出裂隙即清零，绝不影响主线）
+  if (runState.endlessFloor > 0 && Array.isArray(runState.endlessBoons) && runState.endlessBoons.length > 0) {
+    let boonHpPct = 0, boonAtkPct = 0, boonDefPct = 0, boonShieldPct = 0;
+    runState.endlessBoons.forEach((b) => {
+      if (!b || !b.effect) return;
+      const ef = b.effect;
+      if (ef.hpPct) boonHpPct += ef.hpPct;
+      if (ef.atkPct) boonAtkPct += ef.atkPct;
+      if (ef.defPct) boonDefPct += ef.defPct;
+      if (ef.crit) stats.crit += ef.crit;
+      if (ef.dodge) stats.dodge += ef.dodge;
+      if (ef.skillDmgBonus) stats.skillDmgBonus += ef.skillDmgBonus;
+      if (ef.gearLifesteal) stats.gearLifesteal += ef.gearLifesteal;
+      if (ef.armorPen) passive.armorPen = Math.min(1, (passive.armorPen || 0) + ef.armorPen);
+      if (ef.startShieldPct) boonShieldPct += ef.startShieldPct;
+    });
+    if (boonHpPct > 0) stats.maxHp = Math.round(stats.maxHp * (1 + boonHpPct));
+    if (boonAtkPct > 0) stats.atk = Math.round(stats.atk * (1 + boonAtkPct));
+    if (boonDefPct > 0) stats.def = Math.round(stats.def * (1 + boonDefPct));
+    if (boonShieldPct > 0) stats.startShield += Math.round(stats.maxHp * boonShieldPct);
+    stats.dodge = Math.min(65, stats.dodge);
+  }
+
   return {
     maxHp: Math.round(stats.maxHp),
     atk: Math.round(stats.atk),
