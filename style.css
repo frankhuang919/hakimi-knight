@@ -5123,3 +5123,25 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- 位面秘商 · 裂隙降临落位动效 ---- */
+@keyframes merchantRevealIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.955) translateY(8px);
+    filter: brightness(1.32);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.008) translateY(0);
+    filter: brightness(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: brightness(1);
+  }
+}
+#modal-merchant.merchant-reveal .merchant-modal {
+  animation: merchantRevealIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

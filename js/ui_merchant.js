@@ -119,12 +119,748 @@ window.Hakimi.createMerchantController = function (appCtx) {
     return rs ? (rs.gold || 0) : 0;
   }
 
-  function openMerchantModal(defaultTab) {
+  let activeIntroCleanup = null;
+  let crowImgCache = null;
+  let crowImgLoading = false;
+
+  function ensureCrowPortraitLoaded() {
+    if (crowImgCache || crowImgLoading) return crowImgCache;
+    crowImgLoading = true;
+    const img = new Image();
+    img.onload = () => {
+      crowImgCache = img;
+      crowImgLoading = false;
+    };
+    img.onerror = () => {
+      crowImgLoading = false;
+    };
+    img.src = 'assets/merchant_crow.webp';
+    return null;
+  }
+  // 控制器启动时静默预加载，点击时零闪烁秒显
+  try { ensureCrowPortraitLoaded(); } catch {}
+
+  function playMerchantIntroSfx() {
+    try {
+      if (Audio && typeof Audio.isMuted === 'function' && Audio.isMuted()) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ac = new AC();
+      const now = ac.currentTime;
+
+      // 低沉暗金钟鸣
+      const osc = ac.createOscillator();
+      const osc2 = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc2.type = 'sine';
+      osc.frequency.setValueAtTime(112, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 1.35);
+      osc2.frequency.setValueAtTime(224, now);
+      osc2.frequency.exponentialRampToValueAtTime(136, now + 1.35);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
+      osc.connect(gain);
+      osc2.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc2.start(now);
+      osc.stop(now + 2.0);
+      osc2.stop(now + 2.0);
+
+      // 裂隙撕开 + 鸦翼掠过的滤波噪声
+      const dur = 1.15;
+      const bufSize = Math.floor(ac.sampleRate * dur);
+      const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+      }
+      const noise = ac.createBufferSource();
+      noise.buffer = buf;
+      const filter = ac.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(280, now);
+      filter.frequency.exponentialRampToValueAtTime(1600, now + dur * 0.45);
+      filter.frequency.exponentialRampToValueAtTime(380, now + dur);
+      filter.Q.value = 1.3;
+      const nGain = ac.createGain();
+      nGain.gain.setValueAtTime(0.001, now);
+      nGain.gain.linearRampToValueAtTime(0.065, now + 0.12);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ac.destination);
+      noise.start(now);
+      setTimeout(() => { try { ac.close(); } catch {} }, 2300);
+    } catch {}
+  }
+
+  function playMerchantRiftIntro(onPickTab) {
+    if (activeIntroCleanup) {
+      activeIntroCleanup();
+      activeIntroCleanup = null;
+    }
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      if (onPickTab) onPickTab('wheel');
+      return;
+    }
+
+    playMerchantIntroSfx();
+    const introDur = 1950; // 从容有节奏的 1.95s 裂隙降临动画，随后定格在交互舞台
+
+    const overlay = document.createElement('div');
+    overlay.id = 'merchant-intro-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;pointer-events:auto;background:transparent;overflow:hidden;';
+
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'display:block;width:100%;height:100%;';
+    overlay.appendChild(canvas);
+
+    // 三个精准透明交互按钮（随尾帧天秤/悬赏牌位置实时同步）
+    const hotWheel = document.createElement('button');
+    const hotBag = document.createElement('button');
+    const hotBounty = document.createElement('button');
+    const hotStyle = 'position:fixed;background:transparent;border:none;cursor:pointer;padding:0;margin:0;opacity:0;pointer-events:none;outline:none;';
+    hotWheel.type = 'button';
+    hotBag.type = 'button';
+    hotBounty.type = 'button';
+    hotWheel.style.cssText = hotStyle;
+    hotBag.style.cssText = hotStyle;
+    hotBounty.style.cssText = hotStyle;
+    hotWheel.setAttribute('aria-label', '进入命运奖盘');
+    hotBag.setAttribute('aria-label', '进入百宝袋');
+    hotBounty.setAttribute('aria-label', '进入悬赏榜');
+    overlay.appendChild(hotWheel);
+    overlay.appendChild(hotBag);
+    overlay.appendChild(hotBounty);
+
+    // 顶部暗金引语（随悬停切换低语）与右上角离开按钮
+    const HOVER_QUOTES = {
+      default: '“黄铜天平从不偏心——请择一而入。”',
+      wheel: '“放下金币，看看今晚天平偏向哪一边。”',
+      bag: '“好货都在袋底，掏钱吧，骑士。”',
+      bounty: '“替我跑一趟，赏金与星尘少不了你。”',
+    };
+    const caption = document.createElement('div');
+    caption.textContent = HOVER_QUOTES.default;
+    caption.style.cssText = 'position:fixed;bottom:26px;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:2px;color:#f0d48a;font-family:"STZhongsong","Microsoft YaHei",serif;pointer-events:none;opacity:0;transition:opacity 0.35s ease;text-shadow:0 2px 14px rgba(0,0,0,0.95);white-space:nowrap;padding:6px 18px;border-radius:6px;background:rgba(10,6,18,0.58);border:1px solid rgba(212,160,23,0.28);';
+    overlay.appendChild(caption);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = '离开';
+    closeBtn.style.cssText = 'position:fixed;top:20px;right:24px;padding:6px 16px;font-size:13px;letter-spacing:1.5px;color:#e8c973;background:rgba(16,11,24,0.82);border:1px solid rgba(212,160,23,0.48);border-radius:4px;cursor:pointer;opacity:0;transition:opacity 0.35s ease;font-family:"Microsoft YaHei",sans-serif;';
+    overlay.appendChild(closeBtn);
+
+    document.body.appendChild(overlay);
+    ensureCrowPortraitLoaded();
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.max(1, Math.floor(W * dpr));
+      canvas.height = Math.max(1, Math.floor(H * dpr));
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    const ctx = canvas.getContext('2d');
+
+    // 预生成裂隙锯齿折线
+    const riftSegs = 18;
+    const riftJitter = [];
+    for (let i = 0; i <= riftSegs; i++) {
+      const edgeFade = Math.sin((i / riftSegs) * Math.PI);
+      riftJitter.push((Math.random() - 0.5) * 28 * edgeFade);
+    }
+
+    // 预生成乌鸦群
+    const crows = [];
+    for (let i = 0; i < 14; i++) {
+      const ang = (Math.random() - 0.5) * Math.PI * 1.45 + (i % 2 === 0 ? 0 : Math.PI);
+      const speed = 210 + Math.random() * 440;
+      crows.push({
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed * 0.62 - 40 - Math.random() * 130,
+        size: 13 + Math.random() * 20,
+        flapSpeed: 9 + Math.random() * 6,
+        phase: Math.random() * Math.PI * 2,
+        delay: Math.random() * 0.16,
+      });
+    }
+
+    // 预生成漂浮黑羽与金色余烬（尾帧持续慢飘）
+    const ambientFeathers = [];
+    for (let i = 0; i < 18; i++) {
+      ambientFeathers.push({
+        x: Math.random(),
+        y: Math.random(),
+        vy: 0.018 + Math.random() * 0.025,
+        sway: 0.012 + Math.random() * 0.02,
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        len: 7 + Math.random() * 12,
+      });
+    }
+    const burstSparks = [];
+    for (let i = 0; i < 46; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      burstSparks.push({
+        vx: Math.cos(ang) * (70 + Math.random() * 340),
+        vy: Math.sin(ang) * (70 + Math.random() * 260),
+        r: 1.2 + Math.random() * 2.6,
+        hue: Math.random() > 0.3 ? '#ffd166' : '#fff3c4',
+        delay: Math.random() * 0.18,
+      });
+    }
+
+    let hovered = null; // 'wheel' | 'bag' | 'bounty' | null
+    let tiltCurrent = 0;
+    let interactive = false;
+    let rafId = null;
+    let closed = false;
+    let exiting = false;
+    let exitStart = 0;
+    const startTs = performance.now();
+
+    function updateHoverQuote() {
+      caption.textContent = (hovered && HOVER_QUOTES[hovered]) || HOVER_QUOTES.default;
+    }
+
+    function bindHot(el, key) {
+      el.addEventListener('mouseenter', () => { hovered = key; updateHoverQuote(); });
+      el.addEventListener('mouseleave', () => { if (hovered === key) { hovered = null; updateHoverQuote(); } });
+      el.addEventListener('focus', () => { hovered = key; updateHoverQuote(); });
+      el.addEventListener('blur', () => { if (hovered === key) { hovered = null; updateHoverQuote(); } });
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!interactive || exiting) return;
+        Audio.click();
+        exiting = true;
+        exitStart = performance.now();
+        setTimeout(() => {
+          finish();
+          if (onPickTab) onPickTab(key);
+        }, 210);
+      });
+    }
+    bindHot(hotWheel, 'wheel');
+    bindHot(hotBag, 'bag');
+    bindHot(hotBounty, 'bounty');
+
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      Audio.click();
+      finish();
+    });
+
+    function finish() {
+      if (closed) return;
+      closed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      if (activeIntroCleanup === finish) activeIntroCleanup = null;
+    }
+    activeIntroCleanup = finish;
+
+    function easeOutCubic(x) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3); }
+    function easeInCubic(x) { const c = Math.max(0, Math.min(1, x)); return c * c * c; }
+
+    function drawCrowSilhouette(x, y, size, flap, angle, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = '#08050d';
+      ctx.strokeStyle = 'rgba(218, 175, 72, 0.34)';
+      ctx.lineWidth = 1;
+      const wy = Math.sin(flap) * size * 0.72;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(-size * 0.55, -size * 0.65 + wy, -size * 1.35, -size * 0.1 + wy * 1.25);
+      ctx.quadraticCurveTo(-size * 0.55, size * 0.12, -size * 0.2, size * 0.18);
+      ctx.lineTo(0, size * 0.42);
+      ctx.lineTo(size * 0.2, size * 0.18);
+      ctx.quadraticCurveTo(size * 0.55, size * 0.12, size * 1.35, -size * 0.1 + wy * 1.25);
+      ctx.quadraticCurveTo(size * 0.55, -size * 0.65 + wy, 0, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHangingSign(x, y, w, h, title, isActive, accentKind) {
+      ctx.save();
+      ctx.translate(x, y);
+      const sc = isActive ? 1.07 : 1;
+      ctx.scale(sc, sc);
+
+      if (isActive) {
+        ctx.shadowColor = '#ffd166';
+        ctx.shadowBlur = 22;
+      } else {
+        ctx.shadowColor = 'rgba(0,0,0,0.65)';
+        ctx.shadowBlur = 12;
+      }
+
+      // 暗金铭牌底板
+      const bg = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+      if (isActive) {
+        bg.addColorStop(0, '#3a2912');
+        bg.addColorStop(1, '#1c1208');
+      } else {
+        bg.addColorStop(0, '#1e1629');
+        bg.addColorStop(1, '#0e0916');
+      }
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = isActive ? '#ffe082' : '#c8a14c';
+      ctx.lineWidth = isActive ? 2.4 : 1.7;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2, w, h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // 内细蚀刻线
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = isActive ? 'rgba(255, 224, 130, 0.55)' : 'rgba(200, 161, 76, 0.34)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2 + 5, -h / 2 + 5, w - 10, h - 10, 5);
+      ctx.stroke();
+
+      // 顶部装饰菱形或红漆蜡封
+      if (accentKind === 'seal') {
+        ctx.fillStyle = '#9e2a2b';
+        ctx.strokeStyle = '#e0a96d';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, -h / 2 + 1, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = isActive ? '#ffe082' : '#d6b05c';
+        ctx.beginPath();
+        ctx.moveTo(0, -h / 2 - 4);
+        ctx.lineTo(4.5, -h / 2);
+        ctx.lineTo(0, -h / 2 + 4);
+        ctx.lineTo(-4.5, -h / 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 标题文字
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isActive ? '#fff4cf' : '#efd48f';
+      ctx.font = `800 ${Math.max(14, Math.round(h * 0.34))}px "STZhongsong","Microsoft YaHei",serif`;
+      ctx.fillText(title, 0, 1);
+
+      ctx.restore();
+    }
+
+    function placeHotButton(el, cx, cy, w, h, enable) {
+      el.style.left = `${Math.round(cx - w / 2)}px`;
+      el.style.top = `${Math.round(cy - h / 2)}px`;
+      el.style.width = `${Math.round(w)}px`;
+      el.style.height = `${Math.round(h)}px`;
+      el.style.pointerEvents = enable ? 'auto' : 'none';
+    }
+
+    function drawCrowMerchantStage(cx, cy, s, timeSec, alpha) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const breath = Math.sin(timeSec * 1.9) * 3.5 * s;
+
+      // 背景缓慢旋转的暗金大星盘光环
+      ctx.save();
+      ctx.translate(cx, cy - 30 * s);
+      ctx.rotate(timeSec * 0.14);
+      const rAst = Math.min(W, H) * 0.34;
+      ctx.strokeStyle = 'rgba(218, 175, 72, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, rAst, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(218, 175, 72, 0.11)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, rAst * 0.8, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * rAst * 0.8, Math.sin(a) * rAst * 0.8);
+        ctx.lineTo(Math.cos(a) * rAst, Math.sin(a) * rAst);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 计算精绘立绘的自适应居中尺寸（兼顾宽屏桌面与窄屏手机）
+      const drawH = Math.min(H * 0.86, W * 0.68);
+      const drawW = drawH * (4 / 3);
+      const imgX = cx - drawW / 2;
+      const imgY = cy - drawH * 0.50 + breath * 0.7;
+
+      // 角色背后柔和金紫背光
+      const backGlow = ctx.createRadialGradient(cx, cy - drawH * 0.08, drawH * 0.05, cx, cy - drawH * 0.02, drawH * 0.52);
+      backGlow.addColorStop(0, 'rgba(218, 175, 72, 0.18)');
+      backGlow.addColorStop(0.55, 'rgba(84, 48, 128, 0.14)');
+      backGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = backGlow;
+      ctx.fillRect(cx - drawW * 0.65, cy - drawH * 0.6, drawW * 1.3, drawH * 1.2);
+
+      // 精绘「乌鸦执秤者」透明羽化立绘
+      const portrait = crowImgCache;
+      if (portrait) {
+        ctx.drawImage(portrait, imgX, imgY, drawW, drawH);
+
+        // 帽檐下呼吸微亮的幽金双瞳光晕
+        const eyePulse = 0.55 + 0.45 * Math.sin(timeSec * 2.4);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = `rgba(255, 214, 102, ${0.42 * eyePulse * alpha})`;
+        ctx.shadowColor = '#ffb703';
+        ctx.shadowBlur = 12;
+        const exL = imgX + drawW * 0.493;
+        const eyL = imgY + drawH * 0.214;
+        const exR = imgX + drawW * 0.520;
+        const eyR = imgY + drawH * 0.210;
+        ctx.beginPath();
+        ctx.arc(exL, eyL, Math.max(2.5, drawW * 0.0052), 0, Math.PI * 2);
+        ctx.arc(exR, eyR, Math.max(2.2, drawW * 0.0046), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        // 立绘未加载完成时的优雅暗金光晕兜底
+        const ph = ctx.createRadialGradient(cx, cy, 18, cx, cy, 140 * s);
+        ph.addColorStop(0, 'rgba(218,175,72,0.28)');
+        ph.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = ph;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 140 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 精准对齐原图左右手掌心挂点
+      const scaleHandX = imgX + drawW * 0.275;
+      const scaleHandY = imgY + drawH * 0.455;
+      const signHandX = imgX + drawW * 0.725;
+      const signHandY = imgY + drawH * 0.455;
+
+      // ========== 1. 左手黄铜天秤（左盘：命运奖盘 / 右盘：百宝袋） ==========
+      const targetTilt = hovered === 'wheel' ? -0.15 : (hovered === 'bag' ? 0.15 : Math.sin(timeSec * 1.1) * 0.025);
+      tiltCurrent += (targetTilt - tiltCurrent) * 0.12;
+
+      const uScale = Math.max(0.68, Math.min(1.18, drawH / 540));
+      const pivotX = scaleHandX - 18 * uScale;
+      const pivotY = scaleHandY - 58 * uScale;
+      const halfBeam = 84 * uScale;
+
+      // 掌心承托光环 + 暗金立柱
+      ctx.save();
+      ctx.strokeStyle = '#e8c775';
+      ctx.lineWidth = 3.2 * uScale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(scaleHandX, scaleHandY + 4 * uScale);
+      ctx.quadraticCurveTo(scaleHandX - 16 * uScale, scaleHandY - 18 * uScale, pivotX, pivotY);
+      ctx.stroke();
+
+      // 立柱底座宝珠
+      ctx.fillStyle = '#ffe599';
+      ctx.shadowColor = '#ffb703';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(scaleHandX, scaleHandY + 2 * uScale, 4.5 * uScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 倾斜横梁
+      const lx = pivotX - Math.cos(tiltCurrent) * halfBeam;
+      const ly = pivotY - Math.sin(tiltCurrent) * halfBeam;
+      const rx = pivotX + Math.cos(tiltCurrent) * halfBeam;
+      const ry = pivotY + Math.sin(tiltCurrent) * halfBeam;
+
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3.6 * uScale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(rx, ry);
+      ctx.stroke();
+
+      // 中心支点宝石
+      ctx.fillStyle = '#ffe599';
+      ctx.beginPath();
+      ctx.arc(pivotX, pivotY, 5.5 * uScale, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 左秤盘 + 挂牌「命运奖盘」
+      const panDrop = 54 * uScale;
+      const lPanX = lx;
+      const lPanY = ly + panDrop;
+      ctx.strokeStyle = 'rgba(232, 198, 114, 0.78)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lPanX - 24 * uScale, lPanY);
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lPanX + 24 * uScale, lPanY);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2.6 * uScale;
+      ctx.beginPath();
+      ctx.moveTo(lPanX - 28 * uScale, lPanY);
+      ctx.quadraticCurveTo(lPanX, lPanY + 14 * uScale, lPanX + 28 * uScale, lPanY);
+      ctx.stroke();
+
+      const signW = Math.max(106, 116 * uScale);
+      const signH = Math.max(40, 44 * uScale);
+      const lSignY = lPanY + 34 * uScale;
+      ctx.strokeStyle = 'rgba(232, 198, 114, 0.58)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(lPanX, lPanY + 7 * uScale);
+      ctx.lineTo(lPanX, lSignY - signH / 2);
+      ctx.stroke();
+      drawHangingSign(lPanX, lSignY, signW, signH, '命运奖盘', hovered === 'wheel', 'diamond');
+
+      // 右秤盘 + 挂牌「百宝袋」
+      const rPanX = rx;
+      const rPanY = ry + panDrop;
+      ctx.strokeStyle = 'rgba(232, 198, 114, 0.78)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rPanX - 24 * uScale, rPanY);
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rPanX + 24 * uScale, rPanY);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2.6 * uScale;
+      ctx.beginPath();
+      ctx.moveTo(rPanX - 28 * uScale, rPanY);
+      ctx.quadraticCurveTo(rPanX, rPanY + 14 * uScale, rPanX + 28 * uScale, rPanY);
+      ctx.stroke();
+
+      const rSignY = rPanY + 34 * uScale;
+      ctx.strokeStyle = 'rgba(232, 198, 114, 0.58)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(rPanX, rPanY + 7 * uScale);
+      ctx.lineTo(rPanX, rSignY - signH / 2);
+      ctx.stroke();
+      drawHangingSign(rPanX, rSignY, signW, signH, '百宝袋', hovered === 'bag', 'diamond');
+
+      // ========== 2. 右手悬垂牌子「悬赏榜」 ==========
+      const bountySway = hovered === 'bounty' ? Math.sin(timeSec * 8) * 0.036 : Math.sin(timeSec * 1.4 + 1) * 0.018;
+      const bSignW = Math.max(116, 128 * uScale);
+      const bSignH = Math.max(54, 60 * uScale);
+      const bSignX = signHandX + 18 * uScale;
+      const bSignY = signHandY + 66 * uScale;
+
+      // 掌心托起的暗金横杆 + 双挂链
+      ctx.save();
+      ctx.strokeStyle = '#e8c775';
+      ctx.lineWidth = 2.8 * uScale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(signHandX - 10 * uScale, signHandY + 2 * uScale);
+      ctx.lineTo(bSignX + 46 * uScale, signHandY + 2 * uScale);
+      ctx.stroke();
+      ctx.fillStyle = '#ffe599';
+      ctx.shadowColor = '#ffb703';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(signHandX, signHandY + 2 * uScale, 4.5 * uScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(bSignX, signHandY + 2 * uScale);
+      ctx.rotate(bountySway);
+      ctx.strokeStyle = 'rgba(232, 198, 114, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-24 * uScale, 0);
+      ctx.lineTo(-24 * uScale, bSignY - (signHandY + 2 * uScale) - bSignH / 2);
+      ctx.moveTo(24 * uScale, 0);
+      ctx.lineTo(24 * uScale, bSignY - (signHandY + 2 * uScale) - bSignH / 2);
+      ctx.stroke();
+      drawHangingSign(0, bSignY - (signHandY + 2 * uScale), bSignW, bSignH, '悬赏榜', hovered === 'bounty', 'seal');
+      ctx.restore();
+
+      // 同步透明点击热区
+      placeHotButton(hotWheel, lPanX, lSignY, signW + 16, signH + 18, interactive && !exiting);
+      placeHotButton(hotBag, rPanX, rSignY, signW + 16, signH + 18, interactive && !exiting);
+      placeHotButton(hotBounty, bSignX, bSignY, bSignW + 16, bSignH + 18, interactive && !exiting);
+
+      ctx.restore();
+    }
+
+    function frame(now) {
+      if (closed) return;
+      const elapsed = now - startTs;
+      const timeSec = elapsed * 0.001;
+      const t = Math.min(1, elapsed / introDur);
+      const cx = W / 2;
+      const cy = H / 2;
+      const s = Math.max(0.62, Math.min(1.12, Math.min(W / 760, H / 560)));
+
+      // 退出淡出系数
+      let exitAlpha = 1;
+      if (exiting) {
+        exitAlpha = Math.max(0, 1 - (now - exitStart) / 210);
+      }
+
+      if (!interactive && t >= 0.88) {
+        interactive = true;
+        caption.style.opacity = '1';
+        closeBtn.style.opacity = '1';
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalAlpha = exitAlpha;
+
+      // 1. 深渊暗紫黑背景帷幕（始终保底衬托尾帧角色）
+      const bgGrad = ctx.createRadialGradient(cx, cy - 30 * s, 40, cx, cy, Math.max(W, H) * 0.72);
+      bgGrad.addColorStop(0, '#1a1128');
+      bgGrad.addColorStop(0.58, '#0c0715');
+      bgGrad.addColorStop(1, '#050309');
+      const curtainAlpha = t < 0.14 ? easeOutCubic(t / 0.14) : 1;
+      ctx.save();
+      ctx.globalAlpha = curtainAlpha * 0.96 * exitAlpha;
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+
+      // 2. 裂隙撕开与推开光幕（0.0 ~ 0.68）
+      if (t < 0.78) {
+        const openStart = 0.36;
+        const splitP = t < 0.14 ? 0 : (t < openStart ? easeOutCubic((t - 0.14) / (openStart - 0.14)) * 0.12 : 0.12 + easeInCubic((t - openStart) / (0.78 - openStart)) * 1.1);
+        const halfW = splitP * Math.max(W * 0.56, 320);
+        const seamLen = easeOutCubic(Math.min(1, t / 0.24));
+        const seamAlpha = t < openStart ? 1 : Math.max(0, 1 - (t - openStart) / (0.78 - openStart));
+        ctx.save();
+        ctx.globalAlpha = seamAlpha * exitAlpha;
+        ctx.shadowColor = '#ffb703';
+        ctx.shadowBlur = 24;
+        const y0 = cy - H * 0.52 * seamLen;
+        const y1 = cy + H * 0.52 * seamLen;
+        [-1, 1].forEach((side) => {
+          ctx.strokeStyle = '#ffd166';
+          ctx.lineWidth = t < openStart ? 3.4 : 4.2;
+          ctx.beginPath();
+          for (let i = 0; i <= riftSegs; i++) {
+            const py = y0 + (y1 - y0) * (i / riftSegs);
+            const px = cx + side * halfW + riftJitter[i] * Math.max(0.25, seamAlpha);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = '#fff9df';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      // 3. 持续缓慢飘落的黑羽（营造神秘氛围）
+      ambientFeathers.forEach((ft) => {
+        const py = ((ft.y + timeSec * ft.vy) % 1.12) - 0.06;
+        const px = ft.x + Math.sin(timeSec * 0.9 + ft.phase) * ft.sway;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, t * 2) * 0.42 * exitAlpha;
+        ctx.translate(px * W, py * H);
+        ctx.rotate(ft.rot + Math.sin(timeSec + ft.phase) * 0.4);
+        ctx.fillStyle = '#120b1c';
+        ctx.strokeStyle = 'rgba(218, 175, 72, 0.28)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, ft.len, ft.len * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 4. 乌鸦执秤者定格舞台（0.34 起从暗金迷雾中缓缓显现）
+      if (t >= 0.34) {
+        const stageAlpha = easeOutCubic((t - 0.34) / 0.42);
+        drawCrowMerchantStage(cx, cy + 16 * s, s, timeSec, stageAlpha * exitAlpha);
+      }
+
+      // 5. 鸦群惊飞与余烬爆发（0.36 ~ 0.96）
+      if (t >= 0.36 && t <= 0.98) {
+        const bt = (t - 0.36) / 0.62;
+        burstSparks.forEach((sp) => {
+          const p = Math.max(0, (bt - sp.delay) / (1 - sp.delay));
+          if (p <= 0 || p >= 1) return;
+          const e = easeOutCubic(p);
+          ctx.save();
+          ctx.globalAlpha = (1 - p) * 0.88 * exitAlpha;
+          ctx.fillStyle = sp.hue;
+          ctx.beginPath();
+          ctx.arc(cx + sp.vx * e * 1.15, cy + sp.vy * e * 1.15, sp.r * (1 - p * 0.45), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+        crows.forEach((cr) => {
+          const p = Math.max(0, (bt - cr.delay) / (1 - cr.delay));
+          if (p <= 0 || p >= 1) return;
+          const e = easeOutCubic(p);
+          drawCrowSilhouette(
+            cx + cr.vx * e * 1.25,
+            cy + cr.vy * e * 1.25,
+            cr.size * (0.75 + p * 0.95),
+            cr.phase + timeSec * cr.flapSpeed,
+            Math.atan2(cr.vy, cr.vx) * 0.22,
+            Math.min(1, p * 4) * (1 - p * 0.8) * exitAlpha
+          );
+        });
+      }
+
+      ctx.restore();
+      rafId = requestAnimationFrame(frame);
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function openMerchantModal(defaultTab, skipIntro) {
     ensureMerchantState();
     if (defaultTab) merchantTab = defaultTab;
     Audio.click();
-    renderMerchantModal();
-    $('modal-merchant').classList.remove('hidden');
+    if (skipIntro) {
+      renderMerchantModal();
+      const modalEl = $('modal-merchant');
+      if (modalEl) {
+        modalEl.classList.remove('hidden');
+        modalEl.classList.remove('merchant-reveal');
+        void modalEl.offsetWidth;
+        modalEl.classList.add('merchant-reveal');
+      }
+      return;
+    }
+    // 播完裂隙撕开动画后，定格在「乌鸦执秤者」三选一舞台，点到哪个进哪个页签
+    playMerchantRiftIntro((pickedTab) => {
+      merchantTab = pickedTab || 'wheel';
+      renderMerchantModal();
+      const modalEl = $('modal-merchant');
+      if (modalEl) {
+        modalEl.classList.remove('hidden');
+        modalEl.classList.remove('merchant-reveal');
+        void modalEl.offsetWidth;
+        modalEl.classList.add('merchant-reveal');
+      }
+    });
   }
 
   function renderMerchantModal() {
@@ -165,12 +901,6 @@ window.Hakimi.createMerchantController = function (appCtx) {
     if (merchantTab === 'wheel') {
       drawWheelCanvas(wheelAngle);
       startWheelIdleLoop();
-      const pityEl = $('merchant-pity-hint');
-      if (pityEl) {
-        const hi = codex.wheelPityHigh || 0;
-        const sp = codex.wheelPitySuper || 0;
-        pityEl.textContent = `保底进度：稀缺 ${hi}/10 · 超神器 ${sp}/50`;
-      }
       const spinBtn = $('btn-wheel-spin');
       if (spinBtn) {
         const cost = getEffectiveWheelCost(rs);
