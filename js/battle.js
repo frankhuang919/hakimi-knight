@@ -2348,7 +2348,7 @@ window.Hakimi.Battle = (function () {
         return;
       }
 
-      const dodgeChance = Math.min(72, p.dodge + (ps.dodgeBonus || 0) + (p.statuses.evade > 0 ? 32 : 0));
+      const dodgeChance = Math.min(65, p.dodge + (ps.dodgeBonus || 0) + (p.statuses.evade > 0 ? 32 : 0));
       if (Math.random() * 100 < dodgeChance) {
         Audio.pierce();
         spawnFloat(p.x, p.y - 46, '💨闪避!', '#90e0ef', 22);

@@ -571,9 +571,9 @@ window.Hakimi.ENEMY_SKILLS = {
         // 6-3 永夜三灾化身已自带终局面板，不再吃二次缩放
       } else if (tpl.style === 'swarm' || tpl.style === 'ghost') {
         const hpScale = tpl.style === 'swarm' ? (tpl.isBoss ? 1.45 : 1.35) : (tpl.isBoss ? 1.48 : 1.42);
-        const atkScale = tpl.style === 'swarm' ? (tpl.isBoss ? 1.25 : 1.28) : (tpl.isBoss ? 1.32 : 1.3);
+        const atkScale = tpl.style === 'swarm' ? (tpl.isBoss ? 1.25 : 1.28) : (tpl.isBoss ? 2.15 : 2.12);
         const defScale = tpl.style === 'swarm' ? 1.05 : 1.18;
-        tpl.armorPen = tpl.style === 'swarm' ? 0 : 0.1;
+        tpl.armorPen = tpl.style === 'swarm' ? 0 : 0.15;
         tpl.hp = Math.round(tpl.hp * hpScale);
         tpl.atk = Math.round(tpl.atk * atkScale);
         tpl.def = Math.round(tpl.def * defScale);
@@ -589,8 +589,8 @@ window.Hakimi.ENEMY_SKILLS = {
         const lateAtk =
           tpl.style === 'abyss' ? 1.62 :
           tpl.style === 'demon' || tpl.style === 'vampire' ? 1.48 :
-          tpl.style === 'finale' ? 1.35 :
-          1.32; // sanctum
+          tpl.style === 'finale' ? 1.75 :
+          1.85; // sanctum
         tpl.hp = Math.round(tpl.hp * lateHp);
         tpl.atk = Math.round(tpl.atk * lateAtk);
         // v29.2 金币再平衡：略微抬高第 3 章（×1.15），收紧第 5~6 章（×0.75）缓解后期溢出
