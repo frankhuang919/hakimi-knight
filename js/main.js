@@ -595,7 +595,7 @@ window.Hakimi.App = (function () {
       ? `无尽裂隙 · 裂界第 ${runState.endlessFloor} 层`
       : `${chapter.name} · ${group.name}`;
     $('hud-stage').textContent = runState.endlessFloor > 0
-      ? `裂隙首领 · ${stage.name}（强敌 ×${(1 + (runState.endlessFloor - 1) * 0.22).toFixed(2)}）`
+      ? `第 ${runState.endlessFloor} 层 · ${stage.name}`
       : `第 ${stageNum + 1}/${isSanctumUnlocked() ? 44 : 40} 关 · ${stage.name}`;
     const mechPill = $('hud-mechanic-pill');
     if (mechPill) {
