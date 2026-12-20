@@ -60,8 +60,45 @@ window.Hakimi.createMerchantController = function (appCtx) {
       }
       if (rs.merchantRefreshCount === undefined) rs.merchantRefreshCount = 0;
       if (rs.reforgeTokens === undefined) rs.reforgeTokens = 0;
+      if (rs.merchantCoupons === undefined) rs.merchantCoupons = 0;
+      if (rs.bountyRefreshCount === undefined) rs.bountyRefreshCount = 0;
+      if (!Array.isArray(rs.merchantBounties) || rs.merchantBounties.length !== 3) {
+        rs.merchantBounties = rollMerchantBounties();
+      }
     }
     return { rs, codex };
+  }
+
+  function rollMerchantBounties() {
+    const pool = (window.Hakimi.UNIQUE_GEAR || []).slice();
+    const picks = [];
+    const used = new Set();
+    while (picks.length < 3 && used.size < pool.length) {
+      const tpl = pool[Math.floor(Math.random() * pool.length)];
+      if (!tpl || used.has(tpl.name)) continue;
+      used.add(tpl.name);
+      const rRank = (RARITIES[tpl.rarity] && RARITIES[tpl.rarity].rank) || 1;
+      const rewardGold = Math.round(900 * rRank + Math.random() * 600);
+      const rewardDust = Math.round(120 * rRank + Math.random() * 80);
+      const rewardCoupon = rRank >= 4 ? 2 : rRank >= 3 ? 1 : (Math.random() < 0.5 ? 1 : 0);
+      picks.push({
+        id: 'bounty_' + Date.now() + '_' + picks.length + '_' + Math.floor(Math.random() * 999),
+        targetName: tpl.name,
+        rarity: tpl.rarity,
+        slot: tpl.slot,
+        rewardGold,
+        rewardDust,
+        rewardCoupon,
+        accepted: false,
+        completed: false,
+      });
+    }
+    return picks;
+  }
+
+  function getEffectiveWheelCost(rs) {
+    if (!rs) return WHEEL_COST;
+    return (rs.merchantCoupons || 0) > 0 ? Math.round(WHEEL_COST * 0.8) : WHEEL_COST;
   }
 
   function getRefreshCost(count) {
@@ -100,10 +137,13 @@ window.Hakimi.createMerchantController = function (appCtx) {
 
     const tWheel = $('tab-merchant-wheel');
     const tBag = $('tab-merchant-bag');
+    const tBounty = $('tab-merchant-bounty');
     if (tWheel) tWheel.className = 'btn btn-sm ' + (merchantTab === 'wheel' ? 'btn-gold' : 'btn-outline');
     if (tBag) tBag.className = 'btn btn-sm ' + (merchantTab === 'bag' ? 'btn-gold' : 'btn-outline');
+    if (tBounty) tBounty.className = 'btn btn-sm ' + (merchantTab === 'bounty' ? 'btn-gold' : 'btn-outline');
     $('merchant-pane-wheel').classList.toggle('hidden', merchantTab !== 'wheel');
     $('merchant-pane-bag').classList.toggle('hidden', merchantTab !== 'bag');
+    if ($('merchant-pane-bounty')) $('merchant-pane-bounty').classList.toggle('hidden', merchantTab !== 'bounty');
 
     const quoteEl = $('merchant-quote');
     if (quoteEl && !quoteEl.dataset.locked) {
@@ -125,21 +165,24 @@ window.Hakimi.createMerchantController = function (appCtx) {
     if (merchantTab === 'wheel') {
       drawWheelCanvas(wheelAngle);
       startWheelIdleLoop();
-      renderWheelOdds();
       const spinBtn = $('btn-wheel-spin');
       if (spinBtn) {
-        const afford = hasRun && rs.gold >= WHEEL_COST;
+        const cost = getEffectiveWheelCost(rs);
+        const hasCoupon = hasRun && (rs.merchantCoupons || 0) > 0;
+        const afford = hasRun && rs.gold >= cost;
         spinBtn.disabled = spinning || !afford;
         spinBtn.textContent = spinning
           ? '天平倾斜中…'
           : !hasRun
           ? '请先踏入征途'
           : afford
-          ? `转动奖盘  ·  ${WHEEL_COST} 金`
-          : `金币不足  ·  需 ${WHEEL_COST} 金`;
+          ? (hasCoupon ? `转动奖盘  ·  ${cost} 金（8折券）` : `转动奖盘  ·  ${cost} 金`)
+          : `金币不足  ·  需 ${cost} 金`;
       }
-    } else {
+    } else if (merchantTab === 'bag') {
       renderMerchantBagPane();
+    } else if (merchantTab === 'bounty') {
+      renderMerchantBountyPane();
     }
   }
 
@@ -704,8 +747,10 @@ window.Hakimi.createMerchantController = function (appCtx) {
     const { rs, codex } = ensureMerchantState();
     if (!rs) return;
     if (!isFree) {
-      if (rs.gold < WHEEL_COST) return;
-      rs.gold -= WHEEL_COST;
+      const cost = getEffectiveWheelCost(rs);
+      if (rs.gold < cost) return;
+      rs.gold -= cost;
+      if ((rs.merchantCoupons || 0) > 0) rs.merchantCoupons -= 1;
       syncPlayerAndUi();
     }
     spinning = true;
@@ -767,6 +812,7 @@ window.Hakimi.createMerchantController = function (appCtx) {
       Audio.click();
       if (quoteEl) quoteEl.textContent = pickQuote(CROW_QUOTES_MISS);
       setMerchantResult('祝你下次好运——这一万金币化作黑曜炉里的青烟。', '#a89f91');
+      syncPlayerAndUi(); // P0：确保 10/50 保底计数落盘不丢失！
       renderMerchantModal();
       return;
     }
@@ -784,6 +830,7 @@ window.Hakimi.createMerchantController = function (appCtx) {
     } else if (prize.id === 'free_spin') {
       Audio.ascend();
       setMerchantResult('再抽一次。黄铜天平立即为你免费重转。', '#9be0b5');
+      syncPlayerAndUi(); // P0：免费重转前同样持久化保底计数
       renderMerchantModal();
       setTimeout(() => spinWheel(true), 650);
       return;
@@ -910,6 +957,20 @@ window.Hakimi.createMerchantController = function (appCtx) {
 
     const refCost = getRefreshCost(rs.merchantRefreshCount || 0);
     const refBtn = $('btn-merchant-refresh');
+    const sh1Btn = $('btn-buy-shard-1');
+    const sh5Btn = $('btn-buy-shard-5');
+    const chIdx = PlayerStats.stageIndexToCoords(rs.currentStage || 0).chapterIdx;
+    const boughtMap = (rs.shardBoughtByCh && typeof rs.shardBoughtByCh === 'object') ? rs.shardBoughtByCh : {};
+    const boughtThisCh = boughtMap[chIdx] || 0;
+    const remainShard = Math.max(0, 10 - boughtThisCh);
+    if (sh1Btn) {
+      sh1Btn.disabled = !rs || rs.gold < 2000 || remainShard < 1;
+      sh1Btn.textContent = remainShard < 1 ? '本章已兑满(10)' : `2000 金 → +1 碎片（余${remainShard}）`;
+    }
+    if (sh5Btn) {
+      sh5Btn.disabled = !rs || rs.gold < 8000 || remainShard < 5;
+      sh5Btn.textContent = remainShard < 5 ? '本章余额不足5' : `8000 金 → +5 碎片（余${remainShard}）`;
+    }
     if (refBtn) {
       refBtn.disabled = rs.gold < refCost;
       refBtn.textContent = `手动刷新百宝袋（金币 ${refCost}）`;
@@ -1338,11 +1399,112 @@ window.Hakimi.createMerchantController = function (appCtx) {
     skinPreviewRaf = requestAnimationFrame(tick);
   }
 
+  function renderMerchantBountyPane() {
+    const { rs } = ensureMerchantState();
+    const grid = $('merchant-bounty-grid');
+    const badge = $('merchant-coupon-badge');
+    const refBtn = $('btn-bounty-refresh');
+    if (badge) badge.textContent = `秘商折扣券 ×${rs ? (rs.merchantCoupons || 0) : 0}（奖盘单次 8 折）`;
+    if (refBtn) {
+      const refCost = 600 + (rs ? (rs.bountyRefreshCount || 0) * 300 : 0);
+      refBtn.disabled = !rs || rs.gold < refCost;
+      refBtn.textContent = rs ? `刷新悬赏榜（${refCost} 金）` : '需先出征';
+    }
+    if (!grid) return;
+    if (!rs) {
+      grid.innerHTML = '<div class="merchant-result-box">请先踏入征途，乌鸦执秤者才会摊开悬赏令。</div>';
+      return;
+    }
+    const inv = Array.isArray(rs.bag) ? rs.bag : [];
+    grid.innerHTML = '';
+    rs.merchantBounties.forEach((b) => {
+      const rInfo = RARITIES[b.rarity] || { name: b.rarity, color: '#e8c776' };
+      const matchIdx = inv.findIndex((it) => it && it.name === b.targetName);
+      const hasItem = matchIdx >= 0;
+      const card = document.createElement('div');
+      card.className = 'bounty-card'
+        + (b.completed ? ' is-done' : b.accepted && hasItem ? ' is-ready' : b.accepted ? ' is-accepted' : '');
+      const iconHtml = window.Hakimi.ItemIcons
+        ? window.Hakimi.ItemIcons.renderImgHtml({ name: b.targetName, slot: b.slot, rarity: b.rarity }, 'item-art-icon', 40)
+        : '';
+      let btnText = '揭榜接取';
+      let btnCls = 'btn-gold';
+      let disabled = false;
+      if (b.completed) {
+        btnText = '已兑奖完成';
+        btnCls = 'btn-muted';
+        disabled = true;
+      } else if (b.accepted && hasItem) {
+        btnText = '提交装备换奖';
+        btnCls = 'btn-gold';
+      } else if (b.accepted) {
+        btnText = '追寻中（爆率降低）';
+        btnCls = 'btn-muted';
+        disabled = true;
+      }
+      card.innerHTML = `
+        <div class="bounty-card-head">
+          <div class="bounty-icon-box">${iconHtml}</div>
+          <div>
+            <div class="bounty-title" style="color:${rInfo.color}">${b.targetName}</div>
+            <div class="bounty-meta">${rInfo.name} · ${b.accepted ? (b.completed ? '已结案' : '已揭榜 · 掉落 -65%') : '待揭榜'}</div>
+          </div>
+        </div>
+        <div class="bounty-rewards">悬赏：金币 +${b.rewardGold} ｜ 粉尘 +${b.rewardDust} ｜ 折扣券 ×${b.rewardCoupon}</div>
+        <button class="btn btn-sm ${btnCls}" style="width:100%" ${disabled ? 'disabled' : ''}>${btnText}</button>
+      `;
+      card.querySelector('button').onclick = () => {
+        if (b.completed) return;
+        const msgEl = $('merchant-bounty-msg');
+        if (!b.accepted) {
+          b.accepted = true;
+          Audio.click();
+          if (msgEl) msgEl.textContent = `已揭榜【${b.targetName}】！从此它在裂隙中的掉落变得更加稀有。`;
+          syncPlayerAndUi();
+          renderMerchantBountyPane();
+        } else if (hasItem) {
+          const idxNow = rs.bag.findIndex((it) => it && it.name === b.targetName);
+          if (idxNow < 0) return;
+          rs.bag.splice(idxNow, 1);
+          rs.gold += b.rewardGold;
+          rs.dust = (rs.dust || 0) + b.rewardDust;
+          rs.merchantCoupons = (rs.merchantCoupons || 0) + b.rewardCoupon;
+          b.completed = true;
+          Audio.coin();
+          if (msgEl) msgEl.textContent = `提交【${b.targetName}】成功！获得金币 +${b.rewardGold}、星尘 +${b.rewardDust}、折扣券 ×${b.rewardCoupon}。`;
+          syncPlayerAndUi();
+          if ($('merchant-gold')) $('merchant-gold').textContent = `金币 ${rs.gold}`;
+          if ($('merchant-dust')) $('merchant-dust').textContent = `星尘 ${rs.dust}`;
+          renderMerchantBountyPane();
+        }
+      };
+      grid.appendChild(card);
+    });
+  }
+
+  function refreshMerchantBounties() {
+    const { rs } = ensureMerchantState();
+    if (!rs) return;
+    const cost = 600 + (rs.bountyRefreshCount || 0) * 300;
+    if (rs.gold < cost) return;
+    rs.gold -= cost;
+    rs.bountyRefreshCount = (rs.bountyRefreshCount || 0) + 1;
+    rs.merchantBounties = rollMerchantBounties();
+    Audio.coin();
+    const msgEl = $('merchant-bounty-msg');
+    if (msgEl) msgEl.textContent = '乌鸦抖了抖披风，换上了一批新的悬赏令。';
+    syncPlayerAndUi();
+    if ($('merchant-gold')) $('merchant-gold').textContent = `金币 ${rs.gold}`;
+    renderMerchantBountyPane();
+  }
+
   function bindEvents() {
     const tW = $('tab-merchant-wheel');
     const tB = $('tab-merchant-bag');
+    const tBn = $('tab-merchant-bounty');
     if (tW) tW.addEventListener('click', () => { Audio.click(); merchantTab = 'wheel'; renderMerchantModal(); });
     if (tB) tB.addEventListener('click', () => { Audio.click(); merchantTab = 'bag'; renderMerchantModal(); });
+    if (tBn) tBn.addEventListener('click', () => { Audio.click(); merchantTab = 'bounty'; renderMerchantModal(); });
     const spinBtn = $('btn-wheel-spin');
     if (spinBtn) spinBtn.addEventListener('click', () => spinWheel(false));
     const wheelCvs = $('merchant-wheel-canvas');
@@ -1352,17 +1514,31 @@ window.Hakimi.createMerchantController = function (appCtx) {
         if (!spinning) spinWheel(false);
       });
     }
-    const oddsToggle = $('btn-toggle-odds');
-    if (oddsToggle) {
-      oddsToggle.addEventListener('click', () => {
-        const drawer = $('merchant-odds-drawer');
-        if (!drawer) return;
-        const hidden = drawer.classList.toggle('hidden');
-        oddsToggle.textContent = hidden ? '查看奖池明细' : '收起奖池明细';
-      });
-    }
+    const buyShards = (cost, gain) => {
+      const { rs, codex } = ensureMerchantState();
+      if (!rs || rs.gold < cost) return;
+      const chIdx = PlayerStats.stageIndexToCoords(rs.currentStage || 0).chapterIdx;
+      if (!rs.shardBoughtByCh || typeof rs.shardBoughtByCh !== 'object') rs.shardBoughtByCh = {};
+      const used = rs.shardBoughtByCh[chIdx] || 0;
+      if (used + gain > 10) return;
+      rs.gold -= cost;
+      rs.shardBoughtByCh[chIdx] = used + gain;
+      codex.starShards = (codex.starShards || 0) + gain;
+      Audio.coin();
+      const msgEl = $('merchant-bag-msg');
+      if (msgEl) msgEl.textContent = `星盘共鸣！消耗 ${cost} 金币，永久获得 ★ 星辰碎片 +${gain}（当前总计 ${codex.starShards}，本章还可兑 ${10 - rs.shardBoughtByCh[chIdx]} 片）。`;
+      syncPlayerAndUi();
+      if ($('merchant-gold')) $('merchant-gold').textContent = `金币 ${rs.gold}`;
+      renderMerchantBagPane();
+    };
+    const sh1 = $('btn-buy-shard-1');
+    const sh5 = $('btn-buy-shard-5');
+    if (sh1) sh1.addEventListener('click', () => buyShards(2000, 1));
+    if (sh5) sh5.addEventListener('click', () => buyShards(8000, 5));
     const refBtn = $('btn-merchant-refresh');
     if (refBtn) refBtn.addEventListener('click', refreshMerchantBag);
+    const refBnBtn = $('btn-bounty-refresh');
+    if (refBnBtn) refBnBtn.addEventListener('click', refreshMerchantBounties);
     const csOk = $('btn-custom-skin-confirm');
     if (csOk) csOk.addEventListener('click', confirmCustomSkin);
   }

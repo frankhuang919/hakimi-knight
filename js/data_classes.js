@@ -322,7 +322,7 @@ window.Hakimi.CLASSES = {
     eyeColor: '#90e0ef',
     helmet: 'hounskull',
     weapon: 'lance',
-    stats: { hp: 126, atk: 30, def: 7, crit: 26, dodge: 15 },
+    stats: { hp: 126, atk: 30, def: 7, crit: 20, dodge: 15 },
     passive: {
       name: '破阵枪意',
       desc: '全攻击无视 34% 防御；暴击时全部主动技能冷却 -1 回合（每回合限 1 次）！',
@@ -481,7 +481,7 @@ window.Hakimi.CLASSES = {
       name: '炼金萃取',
       desc: '仅本职业击杀敌人必掉专属炼金素材，并在胜利结算开启【⚗️炼金熔炉】随机刷新配方融出强力道具与秘药！',
     },
-    basic: { name: '酸蚀投掷', icon: '🧪', desc: '掷出腐蚀魔药瓶造成 104% 伤害，40% 概率附加 2 回合【中毒】。', mult: 1.04, dotChance: 0.4, dot: { type: 'poison', turns: 2, mult: 0.36 }, sfx: 'magic' },
+    basic: { name: '酸蚀投掷', icon: '🧪', desc: '掷出腐蚀魔药瓶造成 104% 伤害，75% 概率附加 2 回合【中毒】。', mult: 1.04, dotChance: 0.75, dot: { type: 'poison', turns: 2, mult: 0.36 }, sfx: 'magic' },
     skills: [
       {
         id: 'alc_s1', name: '腐蚀炼金瓶', icon: '⚗️', cd: 2, target: 'single',
@@ -894,7 +894,7 @@ window.Hakimi.getEvolutionChoices = function (classId, pathIndices) {
       t5: [
         ['焚城·断铁咏叹', '崩星·孤剑回响', '饮烬·赤钢誓词'],
         ['眠岳·永夜铁碑', '棘冠·回锋挽歌', '燃灰·残阳重甲'],
-        ['踏潮·瞬影巨刃', '霜夜·折钢行者', '裂风·无尽回斩'],
+        ['踏潮·瞬影巨刃', '霜夜·折钢遗刃', '裂风·无尽回斩'],
       ],
     },
     magic: {
@@ -917,7 +917,7 @@ window.Hakimi.getEvolutionChoices = function (classId, pathIndices) {
       t4: ['镇岳', '古藤', '折光'],
       t5: [
         ['崩山·铁犀冲角', '熔岩·裂地石碑', '雷鼓·撼世重壁'],
-        ['沉睡·青苔孤堡', '千棘·镜渊回声', '不倒·钟楼守夜'],
+        ['沉睡·青苔孤堡', '千棘·镜渊回声', '不倒·钟楼长鸣'],
         ['碎镜·回芒铁壁', '浮岛·风雷护幕', '霜晶·永冻重盾'],
       ],
     },
@@ -1001,7 +1001,20 @@ window.Hakimi.getEvolutionChoices = function (classId, pathIndices) {
 
   if (depth === 2) {
     const coreWord = b2.name.slice(0, 2);
-    const t4Roles = ['执锋', '守夜', '行者'];
+    // v29.2：每职业独立 3 词收尾，「执锋/守夜/行者」仅自然穿插在最贴合气质的职业中，告别全员复制粘贴
+    const t4RoleMap = {
+      heavy: ['执锋', '渊甲', '风斩'],
+      magic: ['星吟', '霜镜', '雷契'],
+      commander: ['旌帅', '垒主', '骑侯'],
+      shield: ['城垣', '藤垒', '守夜'],
+      spear: ['羽锋', '晷矛', '鸦骑'],
+      paladin: ['祷师', '灯祝', '烛卫'],
+      alchemist: ['炉匠', '药师', '衡徒'],
+      priest: ['司烛', '聆铃', '祷灵'],
+      wuwang: ['断客', '蜃刃', '行者'],
+      pope: ['判官', '牧座', '帷卿'],
+    };
+    const t4Roles = t4RoleMap[classId] || ['铁誓', '灯祝', '风斩'];
     return t4Templates.map((tpl, idx) => ({
       id: `${classId}:${pathIndices[0]}-${pathIndices[1]}-${idx}`,
       branchIndex: idx,

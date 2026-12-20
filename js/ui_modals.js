@@ -275,17 +275,7 @@ window.Hakimi.createUIModals = function (appCtx) {
     if (idx < 0) return;
     const item = rs.bag.splice(idx, 1)[0];
     if (!rs.accessories) rs.accessories = [];
-    if (rs.accessories.length >= MAX_ACC) {
-      // 满 6 格时自动替换当前评分最低的一件饰品，并将被替换件退回背包
-      let minIdx = 0;
-      let minScore = Loot.calcGearScore(rs.accessories[0]);
-      for (let k = 1; k < rs.accessories.length; k++) {
-        const sc = Loot.calcGearScore(rs.accessories[k]);
-        if (sc < minScore) { minScore = sc; minIdx = k; }
-      }
-      const replaced = rs.accessories.splice(minIdx, 1)[0];
-      if (replaced) rs.bag.unshift(replaced);
-    }
+    // v29.2：饰品佩戴无上限（∞）
     rs.accessories.push(item);
     Audio.shield();
     saveRun();
@@ -482,7 +472,7 @@ window.Hakimi.createUIModals = function (appCtx) {
     const bagCap = Loot.getBagCapacity(rs);
     const bagUsed = (rs.bag || []).length;
     const accCnt = (rs.accessories || []).length;
-    $('equip-summary-bar').textContent = `总战力：生命 ${comp.maxHp} · 攻击 ${comp.atk} · 防御 ${comp.def} · 暴击 ${comp.crit}% · 闪避 ${comp.dodge}% ｜ 星尘 ${rs.dust || 0} ｜ 背包 ${bagUsed}/${bagCap} 格 ｜ 饰品 ${accCnt}/${MAX_ACC}`;
+    $('equip-summary-bar').textContent = `总战力：生命 ${comp.maxHp} · 攻击 ${comp.atk} · 防御 ${comp.def} · 暴击 ${comp.crit}% · 闪避 ${comp.dodge}% ｜ 星尘 ${rs.dust || 0} ｜ 背包 ${bagUsed}/${bagCap} 格 ｜ 饰品 ${accCnt} 件（∞）`;
     $('pd-hero-name').textContent = `${rs.currentTitle}（Lv.${rs.level || 1}）`;
     const bagLbl = $('equip-bag-label');
     if (bagLbl) {
@@ -492,7 +482,7 @@ window.Hakimi.createUIModals = function (appCtx) {
     }
     const accLbl = $('equip-acc-label');
     if (accLbl) {
-      accLbl.textContent = `◆ 饰品圣柜（已佩戴 ${accCnt} / ${MAX_ACC} · 点击可卸下或出售）`;
+      accLbl.textContent = `◆ 饰品圣柜（已佩戴 ${accCnt} 件 · 无限佩戴 ∞ · 点击可卸下或出售）`;
     }
 
     const activeSkin = comp.activeSkin || null;
@@ -621,7 +611,7 @@ window.Hakimi.createUIModals = function (appCtx) {
     if (appCtx.getRunState().accessories.length === 0) {
       accGrid.innerHTML = `
         <div class="muted-txt" style="grid-column:1/-1;text-align:center;padding:22px 10px;line-height:1.7">
-          击败敌人概率爆出独立饰品（上限 ${MAX_ACC} 格 · 含神话神器饰品）<br>也可在 <b>暗黑神炉 · 珠宝工坊</b> 锻造高阶饰品。<br>
+          击败敌人概率爆出独立饰品（<b>无限佩戴 ∞</b> · 含神话神器饰品）<br>也可在 <b>暗黑神炉 · 珠宝工坊</b> 锻造高阶饰品。<br>
           <button id="btn-acc-go-forge" class="btn btn-outline btn-sm" style="margin-top:10px">前往神炉打造饰品</button>
         </div>`;
       const goForge = $('btn-acc-go-forge');
@@ -660,7 +650,7 @@ window.Hakimi.createUIModals = function (appCtx) {
     const sellGold = item.sell || 18;
     const enhTag = item.enhance > 0 ? ` +${item.enhance}` : '';
     const bpCapTag = (!isAcc && item.slot === 'backpack') ? ` · 背包容量 ${Loot.getBackpackSlots(item)} 格` : '';
-    const accFull = (appCtx.getRunState().accessories || []).length >= MAX_ACC;
+    const accFull = false;
     const box = $('equip-inspector');
     box.style.borderColor = r.color;
     box.innerHTML = `
@@ -669,7 +659,7 @@ window.Hakimi.createUIModals = function (appCtx) {
         <div class="insp-top-meta">
           <div class="lc-head">
             <span style="color:${r.color}">[${r.name}] ${item.name}${enhTag}</span>
-            <span class="lc-set">${slotInfo.name}${isAcc ? `（上限 ${MAX_ACC} 格）` : ` · ${item.setName || '独立名器'}`}${bpCapTag}</span>
+            <span class="lc-set">${slotInfo.name}${isAcc ? `（无限佩戴 ∞）` : ` · ${item.setName || '独立名器'}`}${bpCapTag}</span>
           </div>
           <div class="lc-stats">${formatStatBrief(effStats)}</div>
           ${!isEquipped && !isAcc ? formatStatDeltaHtml(item, curEq) : ''}
@@ -859,7 +849,7 @@ window.Hakimi.createUIModals = function (appCtx) {
       <div class="forge-altar-card" style="border-color:rgba(212,172,88,0.48)">
         <div class="forge-emblem">III</div>
         <div class="forge-title">珠宝工坊</div>
-        <div class="forge-sub">锻造高阶饰品（概率出神话神器饰品 · 上限 ${MAX_ACC} 格 · 无限购），本章已锻 <b>${accChCnt}</b> 次</div>
+        <div class="forge-sub">锻造高阶饰品（概率出神话神器饰品 · <b>无限佩戴 ∞</b> · 无限购），本章已锻 <b>${accChCnt}</b> 次</div>
         <button id="btn-forge-acc" class="btn ${appCtx.getRunState().gold >= accCost ? 'btn-gold' : 'btn-muted'}" style="width:100%" ${appCtx.getRunState().gold >= accCost ? '' : 'disabled'}>金币 ${accCost}</button>
       </div>
     `;
@@ -889,7 +879,8 @@ window.Hakimi.createUIModals = function (appCtx) {
       const cnt = appCtx.getRunState().potions[pot.id] || 0;
       const maxCarry = appCtx.getRunState().classId === 'priest' ? Math.min(6, pot.maxCarry + 2) : pot.maxCarry;
       const full = cnt >= maxCarry;
-      const afford = appCtx.getRunState().gold >= pot.cost && !full;
+      const dynCost = Math.round(pot.cost * (1 + chapterIdx * 0.45));
+      const afford = appCtx.getRunState().gold >= dynCost && !full;
       const pCol = POTION_COLOR_MAP[pot.id] || '#c8a45c';
       const card = document.createElement('div');
       card.className = 'flask-shelf-card';
@@ -898,11 +889,11 @@ window.Hakimi.createUIModals = function (appCtx) {
         <div class="flask-orb-lg" style="color:${pCol};border-color:${pCol}66">${POTION_SVG_MAP[pot.id] || ''}<span class="flask-cnt">${cnt}/${maxCarry}</span></div>
         <div class="shop-item-title">${pot.name}</div>
         <div class="forge-sub">${pot.desc}</div>
-        <button class="btn btn-sm ${afford ? 'btn-gold' : 'btn-muted'} buy-btn" style="width:100%" ${afford ? '' : 'disabled'}>${full ? '已满' : `金币 ${pot.cost}`}</button>
+        <button class="btn btn-sm ${afford ? 'btn-gold' : 'btn-muted'} buy-btn" style="width:100%" ${afford ? '' : 'disabled'}>${full ? '已满' : `金币 ${dynCost}`}</button>
       `;
       card.querySelector('.buy-btn').addEventListener('click', () => {
         if (!afford) return;
-        appCtx.getRunState().gold -= pot.cost;
+        appCtx.getRunState().gold -= dynCost;
         appCtx.getRunState().potions[pot.id] = cnt + 1;
         Audio.coin();
         saveRun();
@@ -934,13 +925,9 @@ window.Hakimi.createUIModals = function (appCtx) {
     const item = isAcc ? Loot.rollAccessory(chapterIdx, true, rs) : Loot.rollBaseItem(chapterIdx, isBossPool, rs);
     let placeNote = ' — 已收入背包';
     if (isAcc) {
-      if ((rs.accessories || []).length < MAX_ACC) {
-        rs.accessories.push(item);
-        placeNote = ` — 已佩戴（${rs.accessories.length}/${MAX_ACC}）`;
-      } else {
-        rs.bag.unshift(item);
-        placeNote = ` — 饰品位已满 ${MAX_ACC}/${MAX_ACC}，已收入背包`;
-      }
+      if (!rs.accessories) rs.accessories = [];
+      rs.accessories.push(item);
+      placeNote = ` — 已佩戴（第 ${rs.accessories.length} 件 · ∞）`;
       if (item.isArtifact) Audio.artifact();
       else Audio.loot();
     } else {

@@ -365,7 +365,7 @@
     <div class="modal-card modal-xl aaa-panel">
       <div class="modal-head">
         <div>
-          <h2><svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.2 8.2-7 9.5C8.2 20.2 5 17 5 12V6z"/></svg>骑士军械库 · 6 槽神装、品质背包与 6 格饰品圣柜</h2>
+          <h2><svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.2 8.2-7 9.5C8.2 20.2 5 17 5 12V6z"/></svg>骑士军械库 · 6 槽神装、品质背包与无限饰品圣柜</h2>
           <div id="equip-summary-bar" class="equip-summary-bar"></div>
         </div>
         <div class="modal-head-right">
@@ -411,7 +411,7 @@
 
         <!-- 右：6 格独立饰品圣柜（含神话神器饰品，可自由卸下与替换） -->
         <div class="trophy-pane">
-          <div id="equip-acc-label" class="pane-label">◆ 饰品圣柜（已佩戴 0 / 6 · 点击可卸下或出售）</div>
+          <div id="equip-acc-label" class="pane-label">◆ 饰品圣柜（已佩戴 0 件 · 无限佩戴 ∞ · 点击可卸下或出售）</div>
           <div id="equip-acc-grid" class="trophy-grid"></div>
         </div>
       </div>
@@ -735,6 +735,7 @@
       <div class="shop-tabs merchant-tabs">
         <button id="tab-merchant-wheel" class="btn btn-gold btn-sm">命运奖盘</button>
         <button id="tab-merchant-bag" class="btn btn-outline btn-sm">行商百宝袋</button>
+        <button id="tab-merchant-bounty" class="btn btn-outline btn-sm">悬赏榜</button>
         <span id="merchant-super-status" class="merchant-super-tag">唯一超神器：尚未现世</span>
       </div>
       <div id="merchant-pane-wheel" class="merchant-wheel-centerpiece">
@@ -744,22 +745,27 @@
         <div class="wheel-action-dock">
           <button id="btn-wheel-spin" class="btn btn-gold wheel-spin-btn">转动命运奖盘</button>
           <div id="merchant-wheel-result" class="merchant-result-box">放下金币，看看黄铜天平今晚偏向哪一边。</div>
-          <div class="wheel-meta-row">
-            <button id="btn-toggle-odds" type="button" class="wheel-odds-toggle">查看奖池明细</button>
-          </div>
-          <div id="merchant-odds-drawer" class="wheel-odds-drawer hidden">
-            <div id="merchant-odds-list" class="odds-list"></div>
-            <div class="wheel-footnote">每盘纯随机，无保底机制。整档仅限 1 件超神器；若已拥有，命中该格时自动转为自选神器。</div>
-          </div>
         </div>
       </div>
       <div id="merchant-pane-bag" class="hidden">
         <div class="merchant-bag-top">
           <div id="merchant-owned-elixirs" class="elixir-owned-row"></div>
-          <button id="btn-merchant-refresh" class="btn btn-outline btn-sm">刷新百宝袋</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button id="btn-buy-shard-1" class="btn btn-outline btn-sm">2000 金 → +1 星辰碎片</button>
+            <button id="btn-buy-shard-5" class="btn btn-gold btn-sm">8000 金 → +5 星辰碎片</button>
+            <button id="btn-merchant-refresh" class="btn btn-outline btn-sm">刷新百宝袋</button>
+          </div>
         </div>
         <div id="merchant-bag-grid" class="merchant-bag-grid"></div>
         <div id="merchant-bag-msg" class="merchant-result-box">乌鸦执秤者每次只摊五件好货，多出的都塞回裂隙底了。</div>
+      </div>
+      <div id="merchant-pane-bounty" class="hidden">
+        <div class="bounty-top-bar">
+          <span id="merchant-coupon-badge" class="bounty-coupon-badge">秘商折扣券 ×0（奖盘单次 8 折）</span>
+          <button id="btn-bounty-refresh" class="btn btn-outline btn-sm">刷新悬赏榜</button>
+        </div>
+        <div id="merchant-bounty-grid" class="bounty-grid"></div>
+        <div id="merchant-bounty-msg" class="merchant-result-box">揭榜后，对应装备的掉落会变得更为稀有；若你侥幸寻得，带来提交即可换取厚赏。</div>
       </div>
     </div>
   </div>

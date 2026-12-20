@@ -289,7 +289,7 @@ window.Hakimi.ENEMIES = {
   boss_phantom_duke: {
     name: '永夜冥皇·幽灵大公', hp: 1240, atk: 86, def: 28, gold: 360, isBoss: true,
     color: '#0b132b', eyeColor: '#00f5d4', style: 'ghost', helmet: 'spiritcrown', weapon: 'ghostblade', size: 1.54,
-    traits: { ghost: true, reviveChance: 0.7, maxRevives: 5, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
+    traits: { ghost: true, reviveChance: 0.7, maxRevives: 3, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
     intents: ['shield', 'heavy', 'vuln', 'heavy'],
   },
 
@@ -564,33 +564,40 @@ window.Hakimi.ENEMY_SKILLS = {
       if (!tpl.traits.eggEvery) tpl.traits.eggEvery = 1;
     }
 
-    // 2. 全局「由易到难」单调递增曲线（第 1~2 章沿用轻柔校准；第 3~6 章已在模板中按暴雪递减护甲曲线精确标定，防止二次翻倍失控！）
+    // 2. 全局「方案 A · 暗黑压迫感」递增曲线（v29.2：修平 2 章断崖 + 修复 6-3 血魔二次放大 Bug）
     if (!tpl.isEgg && !tpl.isThrall && !tpl.isGhostSoldier) {
-      if (tpl.style === 'swarm' || tpl.style === 'ghost') {
-        const isTri = id.startsWith('boss_tri_');
-        if (!isTri) {
-          const hpScale = tpl.style === 'swarm' ? (tpl.isBoss ? 1.05 : 0.9) : 1.78;
-          const atkScale = tpl.style === 'swarm' ? (tpl.isBoss ? 0.95 : 0.86) : 1.48;
-          const defScale = tpl.style === 'swarm' ? 0.9 : 1.35;
-          tpl.armorPen = tpl.style === 'swarm' ? 0 : 0.1;
-          tpl.hp = Math.round(tpl.hp * hpScale);
-          tpl.atk = Math.round(tpl.atk * atkScale);
-          tpl.def = Math.round(tpl.def * defScale);
-        }
+      const isTri = id.startsWith('boss_tri_');
+      if (isTri) {
+        // 6-3 永夜三灾化身已自带终局面板，不再吃二次缩放
+      } else if (tpl.style === 'swarm' || tpl.style === 'ghost') {
+        const hpScale = tpl.style === 'swarm' ? (tpl.isBoss ? 1.45 : 1.35) : (tpl.isBoss ? 1.48 : 1.42);
+        const atkScale = tpl.style === 'swarm' ? (tpl.isBoss ? 1.25 : 1.28) : (tpl.isBoss ? 1.32 : 1.3);
+        const defScale = tpl.style === 'swarm' ? 1.05 : 1.18;
+        tpl.armorPen = tpl.style === 'swarm' ? 0 : 0.1;
+        tpl.hp = Math.round(tpl.hp * hpScale);
+        tpl.atk = Math.round(tpl.atk * atkScale);
+        tpl.def = Math.round(tpl.def * defScale);
+        // v29.2 金币再平衡：略微抬高第 1~2 章基础金币
+        if (tpl.gold) tpl.gold = Math.round(tpl.gold * (tpl.style === 'swarm' ? 1.35 : 1.25));
       } else {
-        // 第 3~6 章按精确实战 DPS 曲线微调（保证后期 6~12 回合硬核策略博弈，既不会 3 回合秒杀也不会 10 万血刮痧！）
+        // 第 3~6 章按硬核压迫感微调（避免玩家 2~3 刀秒怪，鼓励 G 弹反与破韧）
         const lateHp =
-          tpl.style === 'abyss' ? 1.55 :
-          tpl.style === 'demon' || tpl.style === 'vampire' ? 1.48 :
-          tpl.style === 'finale' ? 1.22 :
-          1.18; // sanctum
+          tpl.style === 'abyss' ? 1.88 :
+          tpl.style === 'demon' || tpl.style === 'vampire' ? 1.78 :
+          tpl.style === 'finale' ? 1.48 :
+          1.45; // sanctum
         const lateAtk =
-          tpl.style === 'abyss' ? 1.45 :
-          tpl.style === 'demon' || tpl.style === 'vampire' ? 1.32 :
-          tpl.style === 'finale' ? 1.2 :
-          1.15; // sanctum
+          tpl.style === 'abyss' ? 1.62 :
+          tpl.style === 'demon' || tpl.style === 'vampire' ? 1.48 :
+          tpl.style === 'finale' ? 1.35 :
+          1.32; // sanctum
         tpl.hp = Math.round(tpl.hp * lateHp);
         tpl.atk = Math.round(tpl.atk * lateAtk);
+        // v29.2 金币再平衡：略微抬高第 3 章（×1.15），收紧第 5~6 章（×0.75）缓解后期溢出
+        if (tpl.gold) {
+          if (tpl.style === 'abyss') tpl.gold = Math.round(tpl.gold * 1.15);
+          else if (tpl.style === 'finale' || tpl.style === 'sanctum') tpl.gold = Math.round(tpl.gold * 0.75);
+        }
       }
     }
 
@@ -650,7 +657,7 @@ window.Hakimi.BOSS_QUOTES = {
   boss_broodmother: '“铁壳的旅人啊，来成为吾巢第一批幼体的温床吧！”',
   boss_hive_queen: '“吾乃虫巢女皇！千军万马不过吾一念分裂！”',
   boss_grave_lord: '“踏入坟场者，皆须以亡魂之姿永镇石碑之下！”',
-  boss_phantom_duke: '“死亡不过是起点——即便斩落吾五次，永夜仍将归来！”',
+  boss_phantom_duke: '“死亡不过是起点——即便斩落吾三次，永夜仍将归来！”',
   boss_abyss_herald: '“听见侵蚀的低语了吗？你的招式，正逐一归于虚无……”',
   boss_abyss_god: '“十五层深渊降临之时，神明亦将化作尘埃！”',
   boss_blood_duke: '“多么甘甜的骑士鲜血……你砍得越狠，吾愈发不朽！”',
@@ -665,9 +672,9 @@ window.Hakimi.BOSS_QUOTES = {
 
 // 炼金药水（严格遵守：无净化圣水！5 款经典战斗药水，使用不占回合）
 window.Hakimi.POTIONS = {
-  heal: { id: 'heal', name: '生命药水', icon: '🧪', cost: 35, maxCarry: 5, desc: '立即回复 48% 最大生命（不消耗回合）。' },
-  shield: { id: 'shield', name: '铁壁合剂', icon: '🛡️', cost: 40, maxCarry: 5, desc: '立即获得 42% 最大生命护盾（不消耗回合）。' },
-  haste: { id: 'haste', name: '迅捷沙漏', icon: '⏳', cost: 50, maxCarry: 3, desc: '全部主动技能冷却立即 -2 回合（不消耗回合）。' },
-  fury: { id: 'fury', name: '狂战药剂', icon: '🔥', cost: 50, maxCarry: 3, desc: '本回合所有伤害 +70% 且必定暴击（不消耗回合）。' },
-  venom: { id: 'venom', name: '蚀血毒油', icon: '☠️', cost: 40, maxCarry: 3, desc: '给全场敌人挂 3 回合【中毒】，专破血族吸血触发【🧪蚀血反噬】！（不占回合）' },
+  heal: { id: 'heal', name: '生命药水', icon: '🧪', cost: 60, maxCarry: 5, desc: '立即回复 48% 最大生命（不消耗回合）。' },
+  shield: { id: 'shield', name: '铁壁合剂', icon: '🛡️', cost: 70, maxCarry: 5, desc: '立即获得 42% 最大生命护盾（不消耗回合）。' },
+  haste: { id: 'haste', name: '迅捷沙漏', icon: '⏳', cost: 95, maxCarry: 3, desc: '全部主动技能冷却立即 -2 回合（不消耗回合）。' },
+  fury: { id: 'fury', name: '狂战药剂', icon: '🔥', cost: 95, maxCarry: 3, desc: '本回合所有伤害 +70% 且必定暴击（不消耗回合）。' },
+  venom: { id: 'venom', name: '蚀血毒油', icon: '☠️', cost: 70, maxCarry: 3, desc: '给全场敌人挂 3 回合【中毒】，专破血族吸血触发【🧪蚀血反噬】！（不占回合）' },
 };

@@ -1074,8 +1074,8 @@ html, body {
   color: #fff; border-color: #ff4d6d; box-shadow: 0 0 22px rgba(255,77,109,0.5);
 }
 @keyframes sealStamp {
-  0% { transform: scale(2.1) rotate(-14deg); opacity: 0; }
-  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  0% { transform: scale(2.1) rotate(31deg); opacity: 0; }
+  100% { transform: scale(1) rotate(45deg); opacity: 1; }
 }
 
 .victory-title-block { flex: 1; min-width: 0; }
@@ -4914,4 +4914,200 @@ html, body {
   .merchant-bag-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ==================== v29.2 暗黑哥特鎏金统一精修（对齐 01·Foundations 规范） ==================== */
+/* 1. 封面主标题：增强菜单刃对比度与弱化项可读性，告别禁用灰感 */
+.title-blade-item.is-primary {
+  text-shadow: 0 0 18px rgba(232, 199, 118, 0.34), 0 2px 6px rgba(0, 0, 0, 0.82);
+}
+.title-blade-item.is-continue {
+  text-shadow: 0 0 14px rgba(200, 155, 60, 0.24), 0 2px 6px rgba(0, 0, 0, 0.78);
+}
+.title-blade-item.is-quiet {
+  color: rgba(215, 201, 174, 0.78);
+}
+.title-foot-left,
+.title-foot-right {
+  color: rgba(186, 172, 148, 0.8);
+}
+
+/* 2. 战斗 HUD：曜石双层细金描边、更克制的阴影景深与战报层次 */
+.hud-hero-frame {
+  background: linear-gradient(90deg, rgba(17, 13, 24, 0.94) 0%, rgba(15, 11, 22, 0.8) 100%);
+  border: 1px solid rgba(182, 141, 58, 0.64);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.74), inset 0 1px 0 rgba(248, 227, 168, 0.14);
+}
+.boss-epic-bar {
+  background: rgba(15, 8, 14, 0.92);
+  border: 1px solid rgba(182, 141, 58, 0.68);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(248, 227, 168, 0.12);
+}
+.log-line {
+  background: rgba(13, 10, 18, 0.76);
+  border-left-width: 2px;
+}
+.hotbar-shell {
+  border: 1.5px solid rgba(182, 141, 58, 0.72);
+  background: linear-gradient(180deg, rgba(23, 18, 32, 0.95) 0%, rgba(11, 8, 16, 0.97) 100%);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(248, 227, 168, 0.18);
+}
+
+/* 3. 暗黑神炉 & 圣衣展柜：克制稀有度发光不外溢，强化卡片呼吸感 */
+.aaa-panel {
+  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.86), inset 0 0 0 1px rgba(232, 199, 118, 0.16);
+}
+.forge-altar-card {
+  border-color: rgba(182, 141, 58, 0.42);
+  box-shadow: inset 0 1px 0 rgba(248, 227, 168, 0.08);
+}
+.flask-shelf-card {
+  border-color: rgba(182, 141, 58, 0.34);
+  box-shadow: inset 0 1px 0 rgba(248, 227, 168, 0.06);
+}
+.skin-card.tier-mythic {
+  box-shadow: inset 0 0 24px rgba(235, 100, 117, 0.2), 0 0 12px rgba(235, 100, 117, 0.14);
+}
+.skin-card.tier-epic {
+  box-shadow: inset 0 0 20px rgba(223, 164, 79, 0.18), 0 0 10px rgba(223, 164, 79, 0.12);
+}
+.skin-card.tier-special {
+  box-shadow: inset 0 0 18px rgba(190, 149, 236, 0.16), 0 0 9px rgba(190, 149, 236, 0.1);
+}
+
+/* 4. 裂隙行脚命运奖盘：祭坛凹井暗光与明细抽屉呼吸留白 */
+.wheel-altar-ring {
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 50%, rgba(28, 20, 34, 0.65) 0%, rgba(8, 6, 12, 0) 72%);
+}
+.wheel-odds-drawer {
+  padding: 12px 16px 14px;
+  border-color: rgba(182, 141, 58, 0.36);
+  width: min(760px, 92vw);
+  max-width: 92vw;
+}
+.wheel-action-dock:has(.wheel-odds-drawer:not(.hidden)) {
+  width: min(780px, 100%);
+}
+.wheel-action-dock:has(.wheel-odds-drawer:not(.hidden)) .wheel-spin-btn,
+.wheel-action-dock:has(.wheel-odds-drawer:not(.hidden)) .merchant-result-box {
+  max-width: 460px;
+}
+.wheel-odds-drawer .odds-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.wheel-odds-drawer .odds-row {
+  background: rgba(24, 18, 34, 0.56);
+  border-radius: 3px;
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+.wheel-odds-drawer .odds-name,
+.wheel-odds-drawer .odds-pct {
+  white-space: nowrap;
+}
+.merchant-wheel-centerpiece {
+  gap: 10px;
+  padding: 8px 12px 10px;
+}
+.skin-card .btn:disabled {
+  background: rgba(28, 22, 36, 0.88) !important;
+  border: 1px solid rgba(182, 141, 58, 0.36) !important;
+  color: #cec2aa !important;
+  opacity: 0.92 !important;
+}
+
+/* v29.2 位面秘商：悬赏榜 & 折扣券标签 */
+.bounty-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.bounty-coupon-badge {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(42, 30, 14, 0.86);
+  border: 1px solid rgba(232, 199, 118, 0.62);
+  color: #f8e3a8;
+}
+.bounty-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+@media (max-width: 820px) {
+  .bounty-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.bounty-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 14px 12px;
+  background: linear-gradient(180deg, rgba(24, 18, 34, 0.94), rgba(11, 8, 16, 0.98));
+  border: 1px solid rgba(182, 141, 58, 0.42);
+  border-radius: 6px;
+}
+.bounty-card.is-accepted {
+  border-color: rgba(235, 100, 117, 0.58);
+  box-shadow: inset 0 0 18px rgba(235, 100, 117, 0.12);
+}
+.bounty-card.is-ready {
+  border-color: #f8e3a8;
+  box-shadow: 0 0 16px rgba(232, 199, 118, 0.24), inset 0 0 20px rgba(232, 199, 118, 0.14);
+}
+.bounty-card.is-done {
+  opacity: 0.65;
+  border-color: rgba(126, 168, 160, 0.45);
+}
+.bounty-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bounty-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  background: rgba(8, 6, 12, 0.9);
+  border: 1px solid rgba(182, 141, 58, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.bounty-icon-box img {
+  width: 40px;
+  height: 40px;
+}
+.bounty-title {
+  font-family: "STZhongsong", serif;
+  font-size: 14.5px;
+  color: #f3ece0;
+  font-weight: 700;
+}
+.bounty-meta {
+  font-size: 11px;
+  color: #b4a9bf;
+  margin-top: 2px;
+}
+.bounty-status-line {
+  font-size: 11px;
+  color: #f3a4af;
+}
+.bounty-rewards {
+  font-size: 12px;
+  color: #e8c776;
+  padding: 6px 8px;
+  background: rgba(10, 8, 15, 0.72);
+  border: 1px solid rgba(182, 141, 58, 0.22);
+  border-radius: 4px;
+  line-height: 1.5;
 }

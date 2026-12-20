@@ -63,11 +63,15 @@ window.Hakimi.ItemIcons = (function () {
     const slot = item.slot || 'weapon';
     let sub = 'default';
     if (slot === 'weapon') {
-      if (/斧/.test(name)) sub = 'axe';
+      if (/瓶|壶|杯|樽|药|露|炉|坩埚/.test(name)) sub = 'flask';
+      else if (/盾|壁垒/.test(name)) sub = 'shield';
+      else if (/天平|秤/.test(name)) sub = 'scale';
+      else if (/法典|卷轴|经书|圣书/.test(name)) sub = 'tome';
+      else if (/斧/.test(name)) sub = 'axe';
       else if (/锤|链枷|破城|晨星/.test(name)) sub = 'hammer';
       else if (/枪|戟|矛/.test(name)) sub = 'spear';
       else if (/镰/.test(name)) sub = 'scythe';
-      else if (/杖|法典|权杖/.test(name)) sub = 'staff';
+      else if (/杖|权杖/.test(name)) sub = 'staff';
       else if (/细剑|刺剑|轻剑/.test(name)) sub = 'rapier';
       else sub = 'greatsword';
     } else if (slot === 'helmet') {
@@ -124,7 +128,111 @@ window.Hakimi.ItemIcons = (function () {
     ctx.save();
     ctx.translate(32, 32);
 
-    if (sub === 'axe') {
+    if (sub === 'flask') {
+      // 炼金秘瓶 / 熔炉药壶
+      ctx.fillStyle = '#3c2a1d';
+      ctx.strokeStyle = '#140c06';
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(-5, -23, 10, 6);
+      ctx.strokeRect(-5, -23, 10, 6);
+      ctx.fillStyle = drawMetalPath(ctx, pal, -6, -18, 6, -10);
+      ctx.fillRect(-6, -18, 12, 9);
+      ctx.strokeRect(-6, -18, 12, 9);
+      ctx.fillStyle = '#181322';
+      ctx.beginPath();
+      ctx.moveTo(-6, -9);
+      ctx.lineTo(-17, 13);
+      ctx.quadraticCurveTo(-18, 22, -8, 23);
+      ctx.lineTo(8, 23);
+      ctx.quadraticCurveTo(18, 22, 17, 13);
+      ctx.lineTo(6, -9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = pal.hi;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      // 瓶内发光秘液
+      ctx.fillStyle = pal.gem || '#72efdd';
+      ctx.beginPath();
+      ctx.moveTo(-11, 5);
+      ctx.lineTo(-14, 14);
+      ctx.quadraticCurveTo(-14, 19, -7, 20);
+      ctx.lineTo(7, 20);
+      ctx.quadraticCurveTo(14, 19, 14, 14);
+      ctx.lineTo(11, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(-7, 11, 2.2, 5.5, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      drawGem(ctx, 0, 12, 3.6, '#fff3c4');
+    } else if (sub === 'shield') {
+      // 重装塔盾
+      ctx.fillStyle = drawMetalPath(ctx, pal, -19, -22, 19, 22);
+      ctx.strokeStyle = '#140c06';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -23);
+      ctx.lineTo(18, -16);
+      ctx.lineTo(16, 4);
+      ctx.quadraticCurveTo(12, 17, 0, 24);
+      ctx.quadraticCurveTo(-12, 17, -16, 4);
+      ctx.lineTo(-18, -16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = pal.hi;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.lineTo(13, -12);
+      ctx.lineTo(11, 3);
+      ctx.quadraticCurveTo(8, 13, 0, 18);
+      ctx.quadraticCurveTo(-8, 13, -11, 3);
+      ctx.lineTo(-13, -12);
+      ctx.closePath();
+      ctx.stroke();
+      drawGem(ctx, 0, -2, 5, pal.gem);
+    } else if (sub === 'scale') {
+      // 帝国圣座天秤
+      ctx.strokeStyle = pal.hi || '#f3d28f';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -21);
+      ctx.lineTo(0, 21);
+      ctx.moveTo(-12, 21);
+      ctx.lineTo(12, 21);
+      ctx.moveTo(-19, -12);
+      ctx.lineTo(19, -12);
+      ctx.stroke();
+      ctx.lineWidth = 1.4;
+      [-17, 17].forEach((sx) => {
+        ctx.beginPath();
+        ctx.moveTo(sx, -12);
+        ctx.lineTo(sx - 6, 4);
+        ctx.moveTo(sx, -12);
+        ctx.lineTo(sx + 6, 4);
+        ctx.stroke();
+        ctx.fillStyle = pal.mid;
+        ctx.beginPath();
+        ctx.arc(sx, 4, 6.5, 0, Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      });
+      drawGem(ctx, 0, -21, 3.6, pal.gem);
+    } else if (sub === 'tome') {
+      // 圣典卷册
+      ctx.fillStyle = pal.dark;
+      ctx.strokeStyle = pal.hi;
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(-16, -20, 32, 40);
+      ctx.strokeRect(-16, -20, 32, 40);
+      ctx.fillStyle = pal.mid;
+      ctx.fillRect(-11, -16, 23, 32);
+      drawGem(ctx, 0, 0, 5.5, pal.gem);
+    } else if (sub === 'axe') {
       ctx.rotate(-Math.PI / 5);
       // 战斧长柄
       ctx.fillStyle = '#5c3a21';

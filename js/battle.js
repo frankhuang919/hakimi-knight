@@ -1104,7 +1104,7 @@ window.Hakimi.Battle = (function () {
         if (opts.judgement) {
           sinTriggered = enemy.statuses.sin || 0;
           if (sinTriggered > 0) {
-            dmgMult += sinTriggered * (opts.sinBonusPerStack ? Math.min(opts.sinBonusPerStack, 0.22) : 0.18);
+            dmgMult += sinTriggered * (opts.sinBonusPerStack ? Math.min(opts.sinBonusPerStack, 0.38) : 0.24);
             if (opts.consumeSin) enemy.statuses.sin = 0;
           }
         }
@@ -1212,7 +1212,7 @@ window.Hakimi.Battle = (function () {
             state.stats.dmgDealt += finalDmg;
             if (finalDmg > state.stats.maxHit) state.stats.maxHit = finalDmg;
             spawnFloat(enemy.x, enemy.y - 38, '🩸眷族代伤!', '#ff758f', 18);
-            const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0);
+            const ls = Math.min(0.55, (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0));
             if (ls > 0 && finalDmg > 0) healPlayer(Math.max(2, Math.round(finalDmg * ls)));
             return finalDmg;
           }
@@ -1233,13 +1233,15 @@ window.Hakimi.Battle = (function () {
       let truePiercedLock = false;
 
       if (trueToHp > 0) {
-        // 普通伤害部分仍受首领韧壁与半血门限制，但真伤部分 100% 强制穿透，绝不被锁血或形态转换拦截！
-        let cappedNormal = dmgToHp;
+        // v29.2 P1：无妄混伤改为总和统一封顶 1.5× hitCap（杜绝 1.0+1.5=2.5× 穿透）
         if (enemy.maxSingleHitPct > 0 && enemy.maxHp > 0) {
           const hitCap = Math.max(120, Math.round(enemy.maxHp * enemy.maxSingleHitPct));
-          if (cappedNormal > hitCap) cappedNormal = hitCap;
+          const combinedCap = Math.round(hitCap * 1.5);
+          if (totalHpHit > combinedCap) {
+            totalHpHit = combinedCap;
+            hitCapped = true;
+          }
         }
-        totalHpHit = cappedNormal + trueToHp;
         if (enemy.isBoss && !enemy._phaseGateTriggered && enemy.maxHp > 0 && enemy.hp > enemy.maxHp * 0.5 && (enemy.hp - totalHpHit) < enemy.maxHp * 0.5) {
           enemy._phaseGateTriggered = true;
           truePiercedLock = true;
@@ -1323,9 +1325,9 @@ window.Hakimi.Battle = (function () {
         enemy.statuses.sin = Math.min(5, (enemy.statuses.sin || 0) + addSin);
       }
 
-      const ls = (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0);
-      if (ls > 0 && finalDmg > 0) {
-        healPlayer(Math.max(2, Math.round(finalDmg * ls)));
+      const ls = Math.min(0.55, (opts.lifesteal || 0) + (ps.lifesteal || 0) + (computed.gearLifesteal || 0));
+      if (ls > 0 && totalHpHit > 0) {
+        healPlayer(Math.max(2, Math.round(totalHpHit * ls)));
       }
 
       if (enemy.isFinal && !state.finalPhase2 && enemy.hp > 0 && enemy.hp / enemy.maxHp <= 0.5) {
@@ -1524,7 +1526,7 @@ window.Hakimi.Battle = (function () {
           state.shake = Math.max(state.shake, 1.5);
         }
         const dmg = dealPlayerDamage(primaryTarget, {
-          mult: b.mult * ((useOC ? 1.45 : 1) + abyssBonus),
+          mult: b.mult * ((useOC ? 1.25 : 1) + abyssBonus),
           armorPen: (b.armorPen || 0) + (useOC ? 0.2 : 0),
           defToDmg: b.defToDmg || 0,
           bonusCrit: b.bonusCrit || 0,
@@ -1532,7 +1534,7 @@ window.Hakimi.Battle = (function () {
           applySin: b.applySin || 0,
           forceCrit: useOC,
           usedOvercharge: useOC,
-          lifesteal: useOC ? 0.12 : 0,
+          lifesteal: useOC ? 0.08 : 0,
           poiseDmg: useOC ? 3 : 1,
         });
         if (!useOC) gainSoul(1);
@@ -1826,7 +1828,7 @@ window.Hakimi.Battle = (function () {
         }
       }
 
-      const regenPct = (p.classId === 'paladin' ? 0.08 : p.classId === 'priest' ? 0.06 : 0) + (ps.turnRegenPct || 0);
+      const regenPct = ((p.classId === 'paladin' ? 0.08 : p.classId === 'priest' ? 0.06 : 0) + (ps.turnRegenPct || 0)) * 0.7;
       if (regenPct > 0 && p.hp > 0 && aliveEnemies().length > 0) healPlayer(Math.round(p.maxHp * regenPct));
       if (ps.turnAoeBurn && aliveEnemies().length > 0) {
         for (const e of aliveEnemies()) {
@@ -2197,7 +2199,7 @@ window.Hakimi.Battle = (function () {
       state.superCritShockUsed = false;
       state.superCritSoulUsed = false;
 
-      const turnSh = (p.classId === 'shield' ? 0.14 : 0) + (ps.turnShieldPct || 0);
+      const turnSh = ((p.classId === 'shield' ? 0.14 : 0) + (ps.turnShieldPct || 0)) * 0.7;
       if (turnSh > 0) {
         const g = Math.round(p.maxHp * turnSh);
         p.shield += g;

@@ -434,12 +434,7 @@ window.Hakimi.App = (function () {
     if (saved.equipped.backpack === undefined && Loot.createStarterBackpack) {
       saved.equipped.backpack = Loot.createStarterBackpack();
     }
-    const maxAcc = window.Hakimi.MAX_ACCESSORIES || 6;
-    if (saved.accessories && saved.accessories.length > maxAcc) {
-      saved.accessories.sort((a, b) => Loot.calcGearScore(b) - Loot.calcGearScore(a));
-      const overflowAccs = saved.accessories.splice(maxAcc);
-      saved.bag = (saved.bag || []).concat(overflowAccs);
-    }
+    // v29.2：饰品已开放无限佩戴（∞），不再将超出 6 件的饰品踢回背包
     // 自动精炼旧存档里超过 6 字的装备/饰品名称，保证新旧存档全员 ≤ 6 字！
     const clampName = (it) => {
       if (!it || !it.name || it.name.length <= 6) return;
@@ -1119,17 +1114,12 @@ window.Hakimi.App = (function () {
       }
     }
 
-    // v28.0 饰品上限 6 格：未满 6 格直接佩戴进饰品圣柜，已满 6 格自动收入背包待替换/出售！
-    const maxAcc = window.Hakimi.MAX_ACCESSORIES || 6;
+    // v29.2 饰品无限佩戴（∞）：所有爆出的饰品直接佩戴进饰品圣柜
     finalDrops.forEach((item) => {
       if (item.kind === 'accessory') {
-        if ((runState.accessories || []).length < maxAcc) {
-          runState.accessories.push(item);
-          item._storedInBag = false;
-        } else {
-          runState.bag.unshift(item);
-          item._storedInBag = true;
-        }
+        if (!runState.accessories) runState.accessories = [];
+        runState.accessories.push(item);
+        item._storedInBag = false;
       } else {
         runState.bag.unshift(item);
         if (item.isArtifact && !codex.artifactsFound.includes(item.name)) {

@@ -139,18 +139,23 @@ window.Hakimi.computePlayerStats = function (runState) {
     activeSets.push({ setDef, count: cnt, unlockedTiers });
   });
 
-  // 4. 叠加全部「无上限独立饰品」属性！
-  (runState.accessories || []).forEach((acc) => {
-    if (!acc || !acc.stats) return;
-    stats.maxHp += acc.stats.hp || 0;
-    stats.atk += acc.stats.atk || 0;
-    stats.def += acc.stats.def || 0;
-    stats.crit += acc.stats.crit || 0;
-    stats.dodge += acc.stats.dodge || 0;
-    stats.startShield += acc.stats.startShield || 0;
-    stats.gearLifesteal += acc.stats.lifesteal || 0;
-    stats.skillDmgBonus += acc.stats.skillDmg || 0;
+  // 4. 叠加全部「无上限独立饰品」属性（v29.2 P0：前 6 件全额，第 7~12 件 40%，第 13 件起 20%，并限制闪避 ≤ 65%，守住方案 A 难度！）
+  const sortedAccs = (runState.accessories || []).filter((a) => a && a.stats).slice().sort((a, b) => {
+    const score = (x) => (x.stats.hp || 0) * 0.25 + (x.stats.atk || 0) * 2 + (x.stats.def || 0) * 1.8 + (x.stats.crit || 0) * 3 + (x.stats.dodge || 0) * 3;
+    return score(b) - score(a);
   });
+  sortedAccs.forEach((acc, idx) => {
+    const mult = idx < 6 ? 1.0 : idx < 12 ? 0.4 : 0.2;
+    stats.maxHp += Math.round((acc.stats.hp || 0) * mult);
+    stats.atk += Math.round((acc.stats.atk || 0) * mult);
+    stats.def += Math.round((acc.stats.def || 0) * mult);
+    stats.crit += Math.round((acc.stats.crit || 0) * mult);
+    stats.dodge += Math.round((acc.stats.dodge || 0) * mult);
+    stats.startShield += Math.round((acc.stats.startShield || 0) * mult);
+    stats.gearLifesteal += (acc.stats.lifesteal || 0) * mult;
+    stats.skillDmgBonus += (acc.stats.skillDmg || 0) * mult;
+  });
+  stats.dodge = Math.min(65, stats.dodge);
 
   // 5. 叠加「永夜星盘」跨局永久传承星位加成 + v29.0 圣衣神话微规则 + 整档唯一「超神器」属性/4被动/3主动！
   let activeSkinObj = null;

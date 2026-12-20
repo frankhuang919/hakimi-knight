@@ -1261,22 +1261,22 @@ window.Hakimi.Renderer = (function () {
     } else if (ornament === 'eclipse_halo') {
       ctx.save();
       ctx.translate(0, -r * 0.14);
-      // 炽亮神光背晕
-      const eg = ctx.createRadialGradient(0, 0, r * 0.95, 0, 0, r * 1.95);
-      eg.addColorStop(0, glow + 'cc');
-      eg.addColorStop(0.45, accent + '66');
+      // 炽亮神光背晕（v29.2：略收透明度与外发光半径，让眼部与轮廓更锐利）
+      const eg = ctx.createRadialGradient(0, 0, r * 0.95, 0, 0, r * 1.88);
+      eg.addColorStop(0, glow + '8a');
+      eg.addColorStop(0.45, accent + '48');
       eg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = eg;
       ctx.beginPath();
-      ctx.arc(0, 0, r * 1.95, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 1.88, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = '#fff5d4';
       ctx.shadowColor = glow;
-      ctx.shadowBlur = 24;
-      ctx.lineWidth = 3.8;
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 2.9;
       ctx.beginPath();
-      ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 1.46, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.fillStyle = '#09070d';
@@ -1304,16 +1304,16 @@ window.Hakimi.Renderer = (function () {
     const accent = pal.accent || '#ebe2cd';
     const rank = skin.rank || 1;
     const cid = skin.classId || 'heavy';
-    const power = rank >= 6 ? 1.0 : rank >= 5 ? 0.88 : rank >= 4 ? 0.72 : rank >= 3 ? 0.56 : rank >= 2 ? 0.4 : 0.24;
+    const power = rank >= 6 ? 0.62 : rank >= 5 ? 0.72 : rank >= 4 ? 0.64 : rank >= 3 ? 0.52 : rank >= 2 ? 0.38 : 0.24;
 
     ctx.save();
     ctx.globalAlpha = power;
     ctx.shadowColor = glow;
-    ctx.shadowBlur = rank >= 5 ? 20 : rank >= 3 ? 12 : 6;
+    ctx.shadowBlur = rank >= 5 ? 12 : rank >= 3 ? 9 : 5;
 
     if (cid === 'heavy') {
       ctx.strokeStyle = glow;
-      ctx.lineWidth = rank >= 5 ? 4.2 : 2.6;
+      ctx.lineWidth = rank >= 5 ? 2.8 : 2.1;
       const a0 = -0.8 + Math.sin(t * 2.4) * 0.22;
       ctx.beginPath();
       ctx.arc(r * 0.08, 0, r * 1.38, a0, a0 + 1.45);
@@ -1470,29 +1470,29 @@ window.Hakimi.Renderer = (function () {
         const phase = (t * (0.55 + (i % 3) * 0.16) + i * 0.23) % 1;
         const px = Math.sin(i * 2.1 + t * 2.0) * r * 1.38;
         const py = r * 1.0 - phase * r * 2.5;
-        ctx.globalAlpha = (1 - phase) * (skin.rank >= 5 ? 0.95 : 0.72);
+        ctx.globalAlpha = (1 - phase) * (skin.rank >= 5 ? 0.45 : 0.42);
         ctx.fillStyle = i % 2 === 0 ? glow : '#fff4d4';
         ctx.shadowColor = glow;
-        ctx.shadowBlur = skin.rank >= 4 ? 10 : 4;
+        ctx.shadowBlur = skin.rank >= 4 ? 5 : 3;
         ctx.beginPath();
-        ctx.arc(px, py, (1 - phase) * (skin.rank >= 6 ? 4.4 : skin.rank >= 5 ? 3.8 : 2.8) + 1.0, 0, Math.PI * 2);
+        ctx.arc(px, py, (1 - phase) * (skin.rank >= 6 ? 3.2 : skin.rank >= 5 ? 2.8 : 2.2) + 0.8, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // 3档+ 呼吸双弧刀光残影
+    // 3档+ 呼吸双弧刀光残影（v29.2：扩至外环 r*1.38 并压低前景透明度，绝不遮挡头盔与眼神！）
     if (skin.rank >= 3) {
-      ctx.globalAlpha = skin.rank >= 5 ? 0.92 : 0.65;
+      ctx.globalAlpha = skin.rank >= 5 ? 0.34 : 0.28;
       ctx.strokeStyle = glow;
       ctx.shadowColor = glow;
-      ctx.shadowBlur = skin.rank >= 5 ? 20 : 12;
-      ctx.lineWidth = skin.rank >= 5 ? 3.2 : 2.0;
+      ctx.shadowBlur = skin.rank >= 5 ? 8 : 6;
+      ctx.lineWidth = skin.rank >= 5 ? 1.8 : 1.4;
       const start = t * (skin.rank >= 5 ? 2.8 : 1.7);
       ctx.beginPath();
-      ctx.arc(0, 0, r * 1.24, start, start + Math.PI * 0.65);
+      ctx.arc(0, 0, r * 1.38, start, start + Math.PI * 0.6);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(0, 0, r * 1.24, start + Math.PI, start + Math.PI * 1.65);
+      ctx.arc(0, 0, r * 1.38, start + Math.PI, start + Math.PI * 1.6);
       ctx.stroke();
     }
 
@@ -3361,10 +3361,15 @@ window.Hakimi.Renderer = (function () {
     ctx.arc(cssW / 2, cssH / 2, cssW * 0.5, 0, Math.PI * 2);
     ctx.fill();
 
+    // v29.2：神话档（如焚天日蚀巨像）在展柜画布内微缩至 0.86× 并下移中心，保证剑尖与日蚀天冕完整不贴边
+    const skinRank = (cfg.skin && cfg.skin.rank) ? cfg.skin.rank : 0;
+    const isMythicPreview = skinRank >= 6;
+    const previewScale = isMythicPreview ? 0.86 : 1.0;
+
     drawKnightOrb(ctx, {
-      x: cssW * 0.45,
-      y: cssH * 0.58,
-      radius: Math.min(cssW, cssH) * 0.25,
+      x: cssW * (isMythicPreview ? 0.46 : 0.45),
+      y: cssH * (isMythicPreview ? 0.61 : 0.58),
+      radius: Math.min(cssW, cssH) * 0.25 * previewScale,
       color: cfg.color,
       accent: cfg.accent,
       eyeColor: cfg.eyeColor,

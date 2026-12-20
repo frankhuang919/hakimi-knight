@@ -833,6 +833,14 @@ window.Hakimi.Loot = (function () {
         }
       }
       if (!tpl) tpl = uPool[Math.floor(Math.random() * uPool.length)];
+      // v29.2 位面秘商悬赏降爆率：若该装备已被玩家揭榜追寻，65% 概率重随为其他同品装备
+      const activeBounties = (runState && Array.isArray(runState.merchantBounties))
+        ? runState.merchantBounties.filter((b) => b && b.accepted && !b.completed)
+        : [];
+      if (tpl && activeBounties.some((b) => b.targetName === tpl.name) && Math.random() < 0.65) {
+        const others = uPool.filter((u) => u.name !== tpl.name);
+        if (others.length > 0) tpl = others[Math.floor(Math.random() * others.length)];
+      }
       const rObj = RARITIES[rarityId];
       const chScale = 1 + chapterIdx * 0.22;
       const scaledStats = {};

@@ -174,40 +174,62 @@ window.Hakimi.SPECIAL_POTIONS = [
   },
 ];
 
-// 命运奖盘严格概率表（单抽 10,000 金，总和严格 100.0%，完全纯随机无保底！）
+// 命运奖盘严格概率表（单抽 10,000 金，总和严格 100.0%，v29.2 空盘 62%→42% + 双层保底！）
 window.Hakimi.WHEEL_COST = 10000;
 window.Hakimi.WHEEL_PRIZES = [
-  { id: 'nothing', name: '祝你下次好运', short: '下次好运', weight: 62.0, color: '#3b3446', textColor: '#c4b8cc' },
-  { id: 'gold_1000', name: '1000 金币', short: '1000金', weight: 11.0, color: '#5c4620', textColor: '#f2cf84' },
-  { id: 'dust_1000', name: '1000 粉尘', short: '1000尘', weight: 11.0, color: '#24464f', textColor: '#8ae3e8' },
-  { id: 'free_spin', name: '再抽一次', short: '再抽一次', weight: 7.5, color: '#2b4736', textColor: '#9be0b5' },
-  { id: 'special_potion', name: '随机特殊药水', short: '特殊药水', weight: 4.5, color: '#3b2b59', textColor: '#cbb0f5' },
-  { id: 'pick_artifact', name: '自选神器', short: '自选神器', weight: 1.8, color: '#6b3e19', textColor: '#ffd084' },
-  { id: 'pick_skin', name: '自选皮肤', short: '自选皮肤', weight: 1.2, color: '#203861', textColor: '#9cd2ff' },
-  { id: 'custom_skin', name: '定制皮肤', short: '定制皮肤', weight: 0.7, color: '#5e1f4a', textColor: '#ffa8dc' },
-  { id: 'random_super', name: '随机超神器', short: '超神器', weight: 0.3, color: '#6e1923', textColor: '#ff96a3' },
+  { id: 'nothing', name: '祝你下次好运', short: '下次好运', weight: 42.0, color: '#3b3446', textColor: '#c4b8cc' },
+  { id: 'gold_1000', name: '1000 金币', short: '1000金', weight: 15.0, color: '#5c4620', textColor: '#f2cf84' },
+  { id: 'dust_1000', name: '1000 粉尘', short: '1000尘', weight: 15.0, color: '#24464f', textColor: '#8ae3e8' },
+  { id: 'free_spin', name: '再抽一次', short: '再抽一次', weight: 11.5, color: '#2b4736', textColor: '#9be0b5' },
+  { id: 'special_potion', name: '随机特殊药水', short: '特殊药水', weight: 9.0, color: '#3b2b59', textColor: '#cbb0f5' },
+  { id: 'pick_artifact', name: '自选神器', short: '自选神器', weight: 3.5, color: '#6b3e19', textColor: '#ffd084' },
+  { id: 'pick_skin', name: '自选皮肤', short: '自选皮肤', weight: 2.0, color: '#203861', textColor: '#9cd2ff' },
+  { id: 'custom_skin', name: '定制皮肤', short: '定制皮肤', weight: 1.2, color: '#5e1f4a', textColor: '#ffa8dc' },
+  { id: 'random_super', name: '随机超神器', short: '超神器', weight: 0.8, color: '#6e1923', textColor: '#ff96a3' },
 ];
 
-// 完全纯随机抽取（零保底；若存档已拥有超神器，0.3% 自动顺延为「自选神器」绝不抽空）
+// v29.2 带双层保底抽取：10 抽保底出稀缺档（特殊药水/自选神器/自选皮肤），50 抽保底出超神器！
 window.Hakimi.rollWheelPrize = function (codex) {
   const prizes = window.Hakimi.WHEEL_PRIZES;
-  const total = prizes.reduce((s, p) => s + p.weight, 0);
-  let r = Math.random() * total;
-  let picked = prizes[0];
-  for (const p of prizes) {
-    r -= p.weight;
-    if (r <= 0) {
-      picked = p;
-      break;
+  const hasSuper = !!(codex && codex.superArtifact && codex.superArtifact.id);
+  const cObj = codex || {};
+  cObj.wheelPityHigh = (cObj.wheelPityHigh || 0) + 1;
+  cObj.wheelPitySuper = (cObj.wheelPitySuper || 0) + 1;
+
+  let picked = null;
+  let pityHit = null;
+  if (cObj.wheelPitySuper >= 50) {
+    picked = prizes.find((p) => p.id === 'random_super') || prizes[prizes.length - 1];
+    pityHit = 'super';
+  } else if (cObj.wheelPityHigh >= 10) {
+    const hiPool = prizes.filter((p) => ['special_potion', 'pick_artifact', 'pick_skin'].includes(p.id));
+    picked = hiPool[Math.floor(Math.random() * hiPool.length)] || prizes[4];
+    pityHit = 'high';
+  } else {
+    const total = prizes.reduce((s, p) => s + p.weight, 0);
+    let r = Math.random() * total;
+    picked = prizes[0];
+    for (const p of prizes) {
+      r -= p.weight;
+      if (r <= 0) {
+        picked = p;
+        break;
+      }
     }
   }
-  const hasSuper = !!(codex && codex.superArtifact && codex.superArtifact.id);
+
   let redirected = false;
   if (picked.id === 'random_super' && hasSuper) {
     picked = prizes.find((p) => p.id === 'pick_artifact') || picked;
     redirected = true;
   }
-  return { prize: picked, redirected };
+  if (['special_potion', 'pick_artifact', 'pick_skin', 'custom_skin', 'random_super'].includes(picked.id)) {
+    cObj.wheelPityHigh = 0;
+  }
+  if (picked.id === 'random_super' || (redirected && pityHit === 'super')) {
+    cObj.wheelPitySuper = 0;
+  }
+  return { prize: picked, redirected, pityHit };
 };
 
 // 生成位面秘商「百宝袋」5 件商品（保证含 4 种特殊药水池抽样 + 星尘批发箱 + 定向洗练印记 + 越级装备坯子）
