@@ -5111,3 +5111,15 @@ html, body {
   border-radius: 4px;
   line-height: 1.5;
 }
+
+/* ---- 神域赐福 3 选 1 响应式卡片格 ---- */
+.endless-boon-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .endless-boon-grid {
+    grid-template-columns: 1fr;
+  }
+}

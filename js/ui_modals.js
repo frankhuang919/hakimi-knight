@@ -1459,13 +1459,13 @@ window.Hakimi.createUIModals = function (appCtx) {
     const eShard = (isEndlessWin && rsNow.lastEndlessReward) ? rsNow.lastEndlessReward : (10 + eFloor * 2);
     const eMilestone = (isEndlessWin && rsNow.endlessMilestoneReward) ? rsNow.endlessMilestoneReward : null;
     const kicker = isEndlessWin
-      ? `ENDLESS RIFT · 第 ${eFloor} 层突破${eAffixLabel ? `（词缀：${eAffixLabel}）` : ''}`
+      ? `DIVINE REALM · 第 ${eFloor} 层突破${eAffixLabel ? `（词缀：${eAffixLabel}）` : ''}`
       : isTrueEnding
       ? trueObj.kicker
       : 'ACT V CLEAR · 表结局反转 · 隐藏第六章解封';
     const headingEl = $('final-modal-heading');
     if (headingEl) headingEl.textContent = isEndlessWin
-      ? `无 尽 裂 隙 · 第 ${eFloor} 层 突 破`
+      ? `神 域 · 第 ${eFloor} 层 突 破`
       : isTrueEnding
       ? '真 结 局 · 弑 神 破 晓'
       : '终 焉 王 座 已 破 · 隐 藏 境 开 启';
@@ -1481,9 +1481,9 @@ window.Hakimi.createUIModals = function (appCtx) {
     const boonsHtml = (isEndlessWin && boonChoices.length > 0)
       ? `<div id="endless-boon-wrap" style="margin-top:10px;text-align:left;">
           <div style="font-size:12px;color:#e8c973;font-weight:700;margin-bottom:6px;">
-            裂隙赐福（3 选 1，仅本轮裂隙生效 · 当前已叠加 ${boonCount} 层）
+            神域赐福（3 选 1，仅本轮神域生效 · 当前已叠加 ${boonCount} 层）
           </div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <div class="endless-boon-grid">
             ${boonChoices.map((b, idx) => `
               <button type="button" class="endless-boon-card" data-boon-idx="${idx}" style="text-align:left;padding:9px 10px;border-radius:8px;border:1px solid rgba(212,160,23,0.42);background:rgba(24,17,36,0.92);color:#f3ecf8;cursor:pointer;">
                 <div style="font-size:13px;font-weight:800;color:#ffd166;">${b.name}</div>
@@ -1495,7 +1495,7 @@ window.Hakimi.createUIModals = function (appCtx) {
       : '';
 
     const beatsHtml = isEndlessWin
-      ? `<p class="ending-beat">裂隙震颤，第 <b>${eFloor}</b> 层强敌已在你剑下溃散。本层奖励：<b>星辰碎片 +${eShard}</b>，<b>金币 +${goldEarned}</b>。</p>${milestoneHtml}${boonsHtml}`
+      ? `<p class="ending-beat">神域震颤，第 <b>${eFloor}</b> 层强敌已在你剑下溃散。本层奖励：<b>星辰碎片 +${eShard}</b>，<b>金币 +${goldEarned}</b>。</p>${milestoneHtml}${boonsHtml}`
       : beats.map((b) => `<p class="ending-beat">${b}</p>`).join('');
     $('final-summary').innerHTML = `
       <div class="ending-kicker">${kicker}</div>
@@ -1554,17 +1554,7 @@ window.Hakimi.createUIModals = function (appCtx) {
       sanctumBtn.onclick = () => {
         Audio.horn();
         closeAllModals();
-        const rsClr = appCtx.getRunState();
-        if (rsClr) {
-          rsClr.endlessFloor = 0;
-          rsClr.endlessAffix = null;
-          rsClr.endlessAffixes = [];
-          rsClr.endlessBoons = [];
-          rsClr.endlessBonusBossId = null;
-          rsClr.endlessMilestoneReward = null;
-          rsClr.pendingEndlessBoonChoices = null;
-          rsClr.endlessBoonPickedThisFloor = false;
-        }
+        if (window.Hakimi.clearEndlessState) window.Hakimi.clearEndlessState(appCtx.getRunState());
         startStage(40);
       };
     }
@@ -1575,8 +1565,8 @@ window.Hakimi.createUIModals = function (appCtx) {
       const nextFloor = curFloor > 0 ? curFloor + 1 : 1;
       endlessBtn.classList.toggle('hidden', !isTrueEnding && curFloor <= 0);
       endlessBtn.textContent = curFloor > 0
-        ? `无尽裂隙 · 继续第 ${nextFloor} 层（最高 ${appCtx.getCodex().bestEndlessFloor || curFloor} 层）`
-        : '无尽裂隙 · 挑战第 1 层';
+        ? `神域 · 继续第 ${nextFloor} 层（最高 ${appCtx.getCodex().bestEndlessFloor || curFloor} 层）`
+        : '神域 · 挑战第 1 层';
       endlessBtn.onclick = () => {
         Audio.horn();
         closeAllModals();
@@ -1585,13 +1575,20 @@ window.Hakimi.createUIModals = function (appCtx) {
     }
     const fPoster = $('btn-final-poster');
     if (fPoster) {
-      fPoster.textContent = isTrueEnding ? '📸 保存真结局荣耀海报' : '📸 保存终局通关海报';
+      fPoster.textContent = isEndlessWin
+        ? '保存神域战绩海报'
+        : (isTrueEnding ? '保存真结局荣耀海报' : '保存终局通关海报');
       fPoster.onclick = async () => {
         Audio.click();
-        fPoster.textContent = '⏳ 生成海报中…';
+        fPoster.textContent = '生成海报中…';
         if (window.Hakimi.Poster) {
-          await window.Hakimi.Poster.downloadBattlePoster(appCtx.getRunState(), isTrueEnding ? trueObj.posterTitle : '终焉王座 · 哈基米暗影皇', { grade: 'S', turns: 0, breaks: 0, parries: 0 }, true);
-          fPoster.textContent = '✅ 终局海报已保存！';
+          await window.Hakimi.Poster.downloadBattlePoster(
+            appCtx.getRunState(),
+            isEndlessWin ? `神域 · 第 ${eFloor} 层` : (isTrueEnding ? trueObj.posterTitle : '终焉王座 · 哈基米暗影皇'),
+            { grade: 'S', turns: 0, breaks: 0, parries: 0 },
+            !isEndlessWin
+          );
+          fPoster.textContent = isEndlessWin ? '神域海报已保存' : '终局海报已保存';
         }
       };
     }

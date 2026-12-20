@@ -558,24 +558,24 @@ window.Hakimi.App = (function () {
   }
 
   const ENDLESS_AFFIXES = [
-    { id: 'fury', name: '裂界狂怒', short: '攻+18%', color: '#ff5e78', atkMult: 1.18, desc: '裂隙强敌伤害提升 18%，请善用 G 铁壁弹反。' },
-    { id: 'iron', name: '玄铁重壁', short: '防+25%', color: '#90e0ef', defMult: 1.25, desc: '裂隙强敌防御提升 25%，破甲与真伤尤为关键。' },
-    { id: 'vital', name: '永夜生机', short: '血+20%', color: '#52b788', hpMult: 1.2, desc: '裂隙强敌生命上限额外提升 20%。' },
-    { id: 'poise', name: '不屈星魄', short: '韧性+2', color: '#ffd166', poiseDelta: 2, desc: '裂隙首领额外拥有 2 点韧性，破防节奏更紧凑。' },
-    { id: 'pen', name: '破甲蚀锋', short: '穿甲+15%', color: '#c77dff', penBonus: 0.15, desc: '裂隙强敌攻击额外无视你 15% 防御。' },
-    { id: 'thorn', name: '赤铁重棘', short: '防+15%·攻+10%', color: '#f4a261', defMult: 1.15, atkMult: 1.1, desc: '裂隙强敌兼修攻防，防御 +15% 且攻击 +10%。' },
-    { id: 'haste', name: '蚀魂疾袭', short: '血+15%·穿甲+10%', color: '#e76f51', hpMult: 1.15, penBonus: 0.1, desc: '裂隙强敌韧命更厚且攻击附带 10% 额外穿甲。' },
+    { id: 'fury', name: '神域狂怒', short: '攻+18%', color: '#ff5e78', atkMult: 1.18, desc: '神域强敌伤害提升 18%，请善用 G 铁壁弹反。' },
+    { id: 'iron', name: '玄铁重壁', short: '防+25%', color: '#90e0ef', defMult: 1.25, desc: '神域强敌防御提升 25%，破甲与真伤尤为关键。' },
+    { id: 'vital', name: '永夜生机', short: '血+20%', color: '#52b788', hpMult: 1.2, desc: '神域强敌生命上限额外提升 20%。' },
+    { id: 'poise', name: '不屈星魄', short: '韧性+2', color: '#ffd166', poiseDelta: 2, desc: '神域首领额外拥有 2 点韧性，破防节奏更紧凑。' },
+    { id: 'pen', name: '破甲蚀锋', short: '穿甲+15%', color: '#c77dff', penBonus: 0.15, desc: '神域强敌攻击额外无视你 15% 防御。' },
+    { id: 'thorn', name: '赤铁重棘', short: '防+15%·攻+10%', color: '#f4a261', defMult: 1.15, atkMult: 1.1, desc: '神域强敌兼修攻防，防御 +15% 且攻击 +10%。' },
+    { id: 'haste', name: '蚀魂疾袭', short: '血+15%·穿甲+10%', color: '#e76f51', hpMult: 1.15, penBonus: 0.1, desc: '神域强敌韧命更厚且攻击附带 10% 额外穿甲。' },
   ];
 
   const ENDLESS_BOONS = [
-    { id: 'boon_blade', name: '裂界锋刃', short: '攻击 +18%', desc: '仅本轮裂隙生效：攻击力提升 18%。', effect: { atkPct: 0.18 } },
-    { id: 'boon_aegis', name: '星穹铁壁', short: '防御 +22% · 开场护盾', desc: '仅本轮裂隙生效：防御力提升 22%，且每战开场获得 12% 最大生命护盾。', effect: { defPct: 0.22, startShieldPct: 0.12 } },
-    { id: 'boon_vital', name: '永夜血契', short: '生命 +22%', desc: '仅本轮裂隙生效：最大生命值提升 22%。', effect: { hpPct: 0.22 } },
-    { id: 'boon_shadow', name: '绝影瞬步', short: '暴击 +10% · 闪避 +6%', desc: '仅本轮裂隙生效：暴击率 +10%，闪避率 +6%。', effect: { crit: 10, dodge: 6 } },
-    { id: 'boon_star', name: '碎星重击', short: '技能伤害 +20%', desc: '仅本轮裂隙生效：所有主动技能伤害提升 20%。', effect: { skillDmgBonus: 0.20 } },
-    { id: 'boon_drain', name: '饮血古印', short: '吸血 +8%', desc: '仅本轮裂隙生效：攻击吸血提升 8%（仍受上限约束）。', effect: { gearLifesteal: 0.08 } },
-    { id: 'boon_pierce', name: '破甲秘纹', short: '无视防御 +10%', desc: '仅本轮裂隙生效：攻击额外无视敌人 10% 防御。', effect: { armorPen: 0.10 } },
-    { id: 'boon_bastion', name: '战魂奔涌', short: '开场护盾 +18% · 防御 +10%', desc: '仅本轮裂隙生效：每战开场获得 18% 最大生命护盾，防御力 +10%。', effect: { startShieldPct: 0.18, defPct: 0.10 } },
+    { id: 'boon_blade', name: '神域锋刃', short: '攻击 +18%', desc: '仅本轮神域生效：攻击力提升 18%。', effect: { atkPct: 0.18 } },
+    { id: 'boon_aegis', name: '星穹铁壁', short: '防御 +22% · 开场护盾', desc: '仅本轮神域生效：防御力提升 22%，且每战开场获得 12% 最大生命护盾。', effect: { defPct: 0.22, startShieldPct: 0.12 } },
+    { id: 'boon_vital', name: '永夜血契', short: '生命 +22%', desc: '仅本轮神域生效：最大生命值提升 22%。', effect: { hpPct: 0.22 } },
+    { id: 'boon_shadow', name: '绝影瞬步', short: '暴击 +10% · 闪避 +6%', desc: '仅本轮神域生效：暴击率 +10%，闪避率 +6%。', effect: { crit: 10, dodge: 6 } },
+    { id: 'boon_star', name: '碎星重击', short: '技能伤害 +20%', desc: '仅本轮神域生效：所有主动技能伤害提升 20%。', effect: { skillDmgBonus: 0.20 } },
+    { id: 'boon_drain', name: '饮血古印', short: '吸血 +8%', desc: '仅本轮神域生效：攻击吸血提升 8%（仍受上限约束）。', effect: { gearLifesteal: 0.08 } },
+    { id: 'boon_pierce', name: '破甲秘纹', short: '无视防御 +10%', desc: '仅本轮神域生效：攻击额外无视敌人 10% 防御。', effect: { armorPen: 0.10 } },
+    { id: 'boon_bastion', name: '战魂奔涌', short: '开场护盾 +18% · 防御 +10%', desc: '仅本轮神域生效：每战开场获得 18% 最大生命护盾，防御力 +10%。', effect: { startShieldPct: 0.18, defPct: 0.10 } },
   ];
   window.Hakimi.ENDLESS_BOONS = ENDLESS_BOONS;
 
@@ -627,13 +627,17 @@ window.Hakimi.App = (function () {
       runState.endlessBonusBossId = null;
     }
 
-    startStage(targetStage);
+    startStage(targetStage, true);
   };
 
   // ---- 进入关卡 ----
-  function startStage(stageNum) {
+  function startStage(stageNum, fromEndless) {
     hideTooltip();
     closeAllModals();
+    // P1 兜底：任何非神域入口切回主线关卡时，统一清零神域临时状态
+    if (!fromEndless && runState && runState.endlessFloor > 0 && window.Hakimi.clearEndlessState) {
+      window.Hakimi.clearEndlessState(runState);
+    }
     runState.currentStage = stageNum;
     saveRun();
 
@@ -648,7 +652,7 @@ window.Hakimi.App = (function () {
     }
 
     $('hud-chapter').textContent = runState.endlessFloor > 0
-      ? `无尽裂隙 · 裂界第 ${runState.endlessFloor} 层`
+      ? `神域 · 第 ${runState.endlessFloor} 层`
       : `${chapter.name} · ${group.name}`;
     $('hud-stage').textContent = runState.endlessFloor > 0
       ? `第 ${runState.endlessFloor} 层 · ${stage.name}`
@@ -669,10 +673,10 @@ window.Hakimi.App = (function () {
           : (runState.endlessAffix ? [runState.endlessAffix] : []);
         const affSummary = affList.map((a) => `${a.name}(${a.short})`).join(' · ');
         const isMilestone = runState.endlessFloor % 5 === 0 && !!runState.endlessBonusBossId;
-        mechPill.textContent = `◆ ${isMilestone ? '双首领里程碑 · ' : ''}${affSummary || '裂界试炼'}`;
+        mechPill.textContent = `◆ ${isMilestone ? '双首领里程碑 · ' : ''}${affSummary || '神域试炼'}`;
         mechPill.onmouseenter = () => showTooltip(
-          `无尽裂隙 · 第 ${runState.endlessFloor} 层`,
-          isMilestone ? '每 5 层里程碑：双首领同屏，通关额外必掉高阶饰品与星辰碎片。' : (runState.endlessFloor >= 10 ? '10 层起双词缀叠加，难度与收益同步攀升。' : '随机首领与词缀轮换，通关可挑选 1 项裂隙赐福。'),
+          `神域 · 第 ${runState.endlessFloor} 层`,
+          isMilestone ? '每 5 层里程碑：双首领同屏，通关额外必掉高阶饰品与星辰碎片。' : (runState.endlessFloor >= 10 ? '10 层起双词缀叠加，难度与收益同步攀升。' : '随机首领与词缀轮换，通关可挑选 1 项神域赐福。'),
           affList.map((a) => `${a.name}：${a.desc}`).join(' / ') || ''
         );
         mechPill.onmouseleave = hideTooltip;
@@ -1237,7 +1241,7 @@ window.Hakimi.App = (function () {
       return;
     }
 
-    // v30.1 无尽裂隙模式胜利结算：随机赐福 3 选 1 + 每 5 层里程碑必掉高阶饰品与额外碎片
+    // v30.2 神域模式胜利结算：随机赐福 3 选 1 + 每 5 层里程碑必掉高阶饰品与额外碎片
     if (runState.endlessFloor && runState.endlessFloor > 0) {
       const floor = runState.endlessFloor;
       const isMilestone = floor % 5 === 0;
@@ -2313,16 +2317,8 @@ window.Hakimi.App = (function () {
       showScreen('select');
     });
     $('btn-final-keep').addEventListener('click', () => {
-      if (runState) {
-        runState.endlessFloor = 0;
-        runState.endlessAffix = null;
-        runState.endlessAffixes = [];
-        runState.endlessBoons = [];
-        runState.endlessBonusBossId = null;
-        runState.endlessMilestoneReward = null;
-        runState.pendingEndlessBoonChoices = null;
-        runState.endlessBoonPickedThisFloor = false;
-        runState.lastEndlessReward = 0;
+      if (runState && window.Hakimi.clearEndlessState) {
+        window.Hakimi.clearEndlessState(runState);
         saveRun();
       }
       closeAllModals();

@@ -1,5 +1,5 @@
 // 哈基米骑士 v30.0 - 暗黑奇幻荣耀战绩分享海报生成器（离线 Canvas 导出高精 PNG）
-// 全量矢量蚀刻徽记（零系统彩色 emoji）· 动态高度 · 2×3 装备卡片格 · 暗金菱形盾徽印章 · 无尽裂隙专属标题
+// 全量矢量蚀刻徽记（零系统彩色 emoji）· 动态高度 · 2×3 装备卡片格 · 暗金菱形盾徽印章 · 神域专属标题
 window.Hakimi = window.Hakimi || {};
 
 window.Hakimi.Poster = (function () {
@@ -320,7 +320,7 @@ window.Hakimi.Poster = (function () {
     }
 
     // 底部铭牌丝带
-    const ribbonText = mode === 'final' ? '传说通关' : (mode === 'endless' ? '裂隙突破' : '战绩评级');
+    const ribbonText = mode === 'final' ? '传说通关' : (mode === 'endless' ? '神域突破' : '战绩评级');
     ctx.fillStyle = 'rgba(20, 13, 28, 0.96)';
     ctx.strokeStyle = isTop ? 'rgba(243, 215, 134, 0.72)' : 'rgba(170, 150, 200, 0.55)';
     ctx.lineWidth = 1.2;
@@ -423,7 +423,7 @@ window.Hakimi.Poster = (function () {
     ctx.fillStyle = '#e6c87a';
     ctx.font = '800 13px "Segoe UI", "Microsoft YaHei", sans-serif';
     const topTag = isEndless
-      ? 'ENDLESS RIFT · 裂界征途 · 突破认证'
+      ? 'DIVINE REALM · 神域征途 · 突破认证'
       : (isFinalClear ? 'TRUE ENDING · 破晓传火 · 终局通关认证' : 'DARK MEDIEVAL EXPEDITION · 远征荣耀战报');
     ctx.fillText(topTag, W / 2, 64);
 
@@ -436,7 +436,7 @@ window.Hakimi.Poster = (function () {
     ctx.fillText('哈 基 米 骑 士', W / 2, 116);
 
     const subTitle = isEndless
-      ? `无尽裂隙 · 第 ${endlessFloor} 层突破`
+      ? `神域 · 第 ${endlessFloor} 层突破`
       : (isFinalClear ? '斩灭终焉吞世魔王 · 终结三百年日蚀' : `胜果关卡：${stageName || '圣殿远征'}`);
     ctx.fillStyle = '#e3d9f0';
     ctx.font = '700 16px "Microsoft YaHei", sans-serif';
@@ -556,7 +556,7 @@ window.Hakimi.Poster = (function () {
       { lbl: '最高单次伤害', val: `${(report && report.maxHit) || comp.atk * 3}` },
       { lbl: '本战回合 / 破防', val: `${(report && report.turns) || '-'} 回合 · ${(report && report.breaks) || 0} 次` },
       { lbl: comp.superArtifact ? '唯一超神器' : '精准弹反次数', val: comp.superArtifact ? comp.superArtifact.name : `${(report && report.parries) || 0} 次` },
-      { lbl: isEndless ? '当前突破层数' : (bestFloor > 0 ? '无尽裂隙最高层' : '佩戴独立饰品 (∞)'), val: isEndless ? `第 ${endlessFloor} 层` : (bestFloor > 0 ? `第 ${bestFloor} 层` : `${(runState.accessories || []).length} 件`) },
+      { lbl: isEndless ? '当前突破层数' : (bestFloor > 0 ? '神域最高层' : '佩戴独立饰品 (∞)'), val: isEndless ? `第 ${endlessFloor} 层` : (bestFloor > 0 ? `第 ${bestFloor} 层` : `${(runState.accessories || []).length} 件`) },
     ];
     kpis.forEach((k, i) => {
       const col = i % 2;
@@ -679,12 +679,12 @@ window.Hakimi.Poster = (function () {
     ctx.fillText('在线免费直玩：https://frankhuang919.github.io/hakimi-knight/', W / 2, footerY);
     ctx.fillStyle = '#9689a8';
     ctx.font = '700 12px "Microsoft YaHei", sans-serif';
-    ctx.fillText('哈基米骑士 v30.0 · 10 职业进化树 · 六境灾厄 & 无尽裂隙 · 电脑/手机打开即战', W / 2, footerY + 23);
+    ctx.fillText('哈基米骑士 v30.0 · 10 职业进化树 · 六境灾厄 & 神域 · 电脑/手机打开即战', W / 2, footerY + 23);
 
     // 触发浏览器无感下载 PNG，同时返回 dataUrl 供预览
     const dataUrl = canvas.toDataURL('image/png');
     const link = document.createElement('a');
-    link.download = `哈基米骑士_${isEndless ? `无尽裂隙${endlessFloor}层` : (runState.currentTitle || '荣耀战报')}_${Date.now().toString().slice(-4)}.png`;
+    link.download = `哈基米骑士_${isEndless ? `神域${endlessFloor}层` : (runState.currentTitle || '荣耀战报')}_${Date.now().toString().slice(-4)}.png`;
     link.href = dataUrl;
     document.body.appendChild(link);
     link.click();

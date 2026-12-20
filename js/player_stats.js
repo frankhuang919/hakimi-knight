@@ -1,6 +1,19 @@
 // 哈基米骑士 - 核心数值计算、存档读写、跨设备存档码与技能点规则（纯数据/逻辑层，零 DOM 依赖）
 window.Hakimi = window.Hakimi || {};
 
+window.Hakimi.clearEndlessState = function (rs) {
+  if (!rs) return;
+  rs.endlessFloor = 0;
+  rs.endlessAffix = null;
+  rs.endlessAffixes = [];
+  rs.endlessBoons = [];
+  rs.endlessBonusBossId = null;
+  rs.endlessMilestoneReward = null;
+  rs.pendingEndlessBoonChoices = null;
+  rs.endlessBoonPickedThisFloor = false;
+  rs.lastEndlessReward = 0;
+};
+
 window.Hakimi.computePlayerStats = function (runState) {
   const { CLASSES, EQUIP_SETS, getEvolutionChoices, applySkillMastery } = window.Hakimi;
   const cls = CLASSES[runState.classId];
@@ -227,7 +240,7 @@ window.Hakimi.computePlayerStats = function (runState) {
     stats.def = Math.round(stats.def * mult);
   }
 
-  // v30.1 无尽裂隙专属：局内临时【裂隙赐福】叠加（退出裂隙即清零，绝不影响主线）
+  // v30.2 神域专属：局内临时【神域赐福】叠加（退出神域即清零，绝不影响主线）
   if (runState.endlessFloor > 0 && Array.isArray(runState.endlessBoons) && runState.endlessBoons.length > 0) {
     let boonHpPct = 0, boonAtkPct = 0, boonDefPct = 0, boonShieldPct = 0;
     runState.endlessBoons.forEach((b) => {

@@ -260,13 +260,21 @@ window.Hakimi.Battle = (function () {
       state.enemies.push(u);
     });
 
-    // v30.1 无尽裂隙每 5 层里程碑：随机双首领同屏（副首领血攻 0.72×，兼顾压迫感与通关体验）
+    // v30.2 神域每 5 层里程碑：随机双首领同屏（副首领血攻 0.72×，并禁用复活/召唤/双形态等拖节奏机制）
     if (runState && runState.endlessFloor > 0 && runState.endlessFloor % 5 === 0 && runState.endlessBonusBossId && ENEMIES[runState.endlessBonusBossId]) {
       const subBoss = createEnemyUnit(runState.endlessBonusBossId, 740, 240);
       subBoss.maxHp = Math.round(subBoss.maxHp * 0.72);
       subBoss.hp = subBoss.maxHp;
       subBoss.atk = Math.round(subBoss.atk * 0.72);
       subBoss.isBoss = true;
+      subBoss.stance = null;
+      subBoss.traits = Object.assign({}, subBoss.traits || {}, {
+        maxRevives: 0,
+        reviveOnDeath: false,
+        summonGhost: false,
+        summonThrall: false,
+        dualStance: false,
+      });
       subBoss.intentIdx = 1 % subBoss.intents.length;
       rollIntent(subBoss);
       state.enemies.push(subBoss);
