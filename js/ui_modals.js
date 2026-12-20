@@ -1478,7 +1478,23 @@ window.Hakimi.createUIModals = function (appCtx) {
       sanctumBtn.onclick = () => {
         Audio.horn();
         closeAllModals();
+        if (appCtx.getRunState()) appCtx.getRunState().endlessFloor = 0;
         startStage(40);
+      };
+    }
+    const endlessBtn = $('btn-final-endless');
+    if (endlessBtn) {
+      const rsNow = appCtx.getRunState();
+      const curFloor = (rsNow && rsNow.endlessFloor) || 0;
+      const nextFloor = curFloor > 0 ? curFloor + 1 : 1;
+      endlessBtn.classList.toggle('hidden', !isTrueEnding && curFloor <= 0);
+      endlessBtn.textContent = curFloor > 0
+        ? `无尽裂隙 · 继续第 ${nextFloor} 层（最高 ${appCtx.getCodex().bestEndlessFloor || curFloor} 层）`
+        : '无尽裂隙 · 挑战第 1 层';
+      endlessBtn.onclick = () => {
+        Audio.horn();
+        closeAllModals();
+        if (window.Hakimi.startEndlessRiftFloor) window.Hakimi.startEndlessRiftFloor(nextFloor);
       };
     }
     const fPoster = $('btn-final-poster');

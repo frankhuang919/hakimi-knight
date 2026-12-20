@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://frankhuang919.github.io/hakimi-knight/assets/bg_title.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" as="image" href="assets/bg_title.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="dist/style.min.css?v=29.2" />
+  <link rel="stylesheet" href="dist/style.min.css?v=30.0" />
 </head>
 <body>
   <!-- ==================== 场景零：殿堂级暗黑哥特标题封面页（Title Screen） ==================== -->
@@ -59,7 +59,7 @@
       </nav>
     </div>
 
-    <div id="title-ver-badge" class="title-foot-left">VER. 29.2<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
+    <div id="title-ver-badge" class="title-foot-left">VER. 30.0<span id="offline-ready-badge" style="display:none;margin-left:8px;color:#72efdd;">离线包已就绪</span><span id="busuanzi_container_site_pv" style="display:none;margin-left:8px;opacity:0.85;">已有 <span id="busuanzi_value_site_pv"></span> 次踏入圣殿</span></div>
     <div id="title-dev-toast" class="title-dev-toast hidden"></div>
     <div class="title-foot-right">轻触任意处唤醒圣殿回响</div>
   </section>
@@ -409,7 +409,7 @@
           </div>
         </div>
 
-        <!-- 右：6 格独立饰品圣柜（含神话神器饰品，可自由卸下与替换） -->
+        <!-- 右：无限饰品圣柜（含神话神器饰品，可自由卸下与替换） -->
         <div class="trophy-pane">
           <div id="equip-acc-label" class="pane-label">◆ 饰品圣柜（已佩戴 0 件 · 无限佩戴 ∞ · 点击可卸下或出售）</div>
           <div id="equip-acc-grid" class="trophy-grid"></div>
@@ -483,7 +483,7 @@
           <div id="forge-result-box" class="forge-result-box"></div>
         </div>
         <div class="shop-section-block shop-potion-section">
-          <div class="pane-label">◆ 炼金药水陈列柜</div>
+          <div class="pane-label">◆ 炼金药水陈列柜（随章节动态调价）</div>
           <div id="shop-potion-list" class="apothecary-grid apothecary-row-5"></div>
         </div>
         <div class="shop-skins-merged">
@@ -577,6 +577,7 @@
       <div id="final-summary" class="final-summary"></div>
       <div class="modal-actions final-actions-bar">
         <button id="btn-final-sanctum" class="btn btn-gold hidden">撕裂日蚀 · 踏入隐藏第六章《原初星庭》</button>
+        <button id="btn-final-endless" class="btn btn-gold hidden">无尽裂隙 · 挑战第 1 层</button>
         <button id="btn-final-poster" class="btn btn-outline">保存终局通关海报</button>
         <button id="btn-final-keep" class="btn btn-outline">留在本局刷神器</button>
         <button id="btn-final-new" class="btn btn-gold">开启新职业进化树</button>
@@ -744,6 +745,7 @@
         </div>
         <div class="wheel-action-dock">
           <button id="btn-wheel-spin" class="btn btn-gold wheel-spin-btn">转动命运奖盘</button>
+          <div id="merchant-pity-hint" class="merchant-pity-hint" style="font-size:11.5px;color:#b4a9bf;margin-top:2px;">保底进度：稀缺 0/10 · 超神器 0/50</div>
           <div id="merchant-wheel-result" class="merchant-result-box">放下金币，看看黄铜天平今晚偏向哪一边。</div>
         </div>
       </div>
@@ -808,7 +810,7 @@
   </div>
 
   <!-- v26.4 单文件极速合包 -->
-  <script src="dist/app.min.js?v=29.2"></script>
+  <script src="dist/app.min.js?v=30.0"></script>
   <script>
     // v26.10 边玩边缓存完整离线包（Service Worker）：仅公网启用；本地 127.0.0.1/localhost 自动注销旧 SW 并清缓存，确保本地预览永远秒见最新样式！
     (function () {
@@ -827,7 +829,7 @@
           return;
         }
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('sw.js?v=29.2').then(function (reg) {
+          navigator.serviceWorker.register('sw.js?v=30.0').then(function (reg) {
             var triggerTrickle = function () {
               var sw = reg.active || navigator.serviceWorker.controller;
               if (sw) sw.postMessage({ type: 'CACHE_ALL_OFFLINE' });

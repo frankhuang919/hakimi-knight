@@ -171,12 +171,15 @@ window.Hakimi.Poster = (function () {
       ctx.fillText(ln, 68, 548 + i * 22);
     });
 
-    // 6. 战斗高光四宫格
+    // 6. 战斗高光四宫格（v30.0：新增超神器/无尽裂隙最高层荣誉展示）
+    const bestFloor = (typeof localStorage !== 'undefined')
+      ? ((JSON.parse(localStorage.getItem('hakimi_knight_v2_codex') || '{}') || {}).bestEndlessFloor || 0)
+      : 0;
     const kpis = [
       { lbl: '最高单次伤害', val: `${(report && report.maxHit) || comp.atk * 3}` },
       { lbl: '本战回合 / 破防', val: `${(report && report.turns) || '-'} 回合 · ${(report && report.breaks) || 0} 次` },
-      { lbl: '精准弹反次数', val: `${(report && report.parries) || 0} 次` },
-      { lbl: '佩戴独立饰品 (∞)', val: `${(runState.accessories || []).length} 件` },
+      { lbl: comp.superArtifact ? '唯一超神器' : '精准弹反次数', val: comp.superArtifact ? comp.superArtifact.name : `${(report && report.parries) || 0} 次` },
+      { lbl: bestFloor > 0 ? '无尽裂隙最高层' : '佩戴独立饰品 (∞)', val: bestFloor > 0 ? `第 ${bestFloor} 层` : `${(runState.accessories || []).length} 件` },
     ];
     kpis.forEach((k, i) => {
       const col = i % 2;

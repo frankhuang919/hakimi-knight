@@ -1,4 +1,4 @@
-// 哈基米骑士 2.0 - 5大全新灾难章节 40 关配置、怪物特性模板与炼金药水（无净化圣水）
+// 哈基米骑士 v30.0 - 6大灾难章节 44 关配置、怪物特性模板与炼金药水（无净化圣水）
 window.Hakimi = window.Hakimi || {};
 
 window.Hakimi.CHAPTERS = [
@@ -247,43 +247,43 @@ window.Hakimi.ENEMIES = {
   ghost_wisp: {
     name: '游荡冤魂球', hp: 290, atk: 45, def: 11, gold: 64,
     color: '#2a6f97', eyeColor: '#72efdd', style: 'ghost', helmet: 'spirithelm', weapon: 'soulflame', size: 0.96,
-    traits: { ghost: true, reviveChance: 0.54, maxRevives: 5, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
+    traits: { ghost: true, reviveChance: 0.54, maxRevives: 3, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
     intents: ['vuln', 'heavy', 'attack'],
   },
   ghost_knight: {
     name: '断头骑士魂', hp: 360, atk: 52, def: 18, gold: 74,
     color: '#1d4e89', eyeColor: '#90e0ef', style: 'ghost', helmet: 'spirithelm', weapon: 'ghostblade', size: 1.08,
-    traits: { ghost: true, reviveChance: 0.56, maxRevives: 5, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
+    traits: { ghost: true, reviveChance: 0.56, maxRevives: 3, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
     intents: ['shield', 'heavy', 'attack'],
   },
   ghost_banshee: {
     name: '哭嚎女妖球', hp: 325, atk: 58, def: 13, gold: 78,
     color: '#4361ee', eyeColor: '#e0fbfc', style: 'ghost', helmet: 'spiritcrown', weapon: 'soulflame', size: 1.0,
-    traits: { ghost: true, reviveChance: 0.58, maxRevives: 5, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
+    traits: { ghost: true, reviveChance: 0.58, maxRevives: 3, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
     intents: ['vuln', 'heavy', 'heavy'],
   },
   ghost_priest: {
     name: '魂火祭司球', hp: 380, atk: 56, def: 16, gold: 86,
     color: '#3a0ca3', eyeColor: '#72efdd', style: 'ghost', helmet: 'spiritcrown', weapon: 'staff', size: 1.04,
-    traits: { ghost: true, reviveChance: 0.58, maxRevives: 5, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
+    traits: { ghost: true, reviveChance: 0.58, maxRevives: 3, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
     intents: ['heal', 'vuln', 'heavy'],
   },
   ghost_reaper: {
     name: '噬魂死神球', hp: 410, atk: 65, def: 17, gold: 94,
     color: '#1b263b', eyeColor: '#00f5d4', style: 'ghost', helmet: 'spirithelm', weapon: 'scythe', size: 1.12,
-    traits: { ghost: true, reviveChance: 0.62, maxRevives: 5, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
+    traits: { ghost: true, reviveChance: 0.62, maxRevives: 3, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
     intents: ['bleed', 'heavy', 'heavy'],
   },
   ghost_general: {
     name: '古墓大将魂', hp: 485, atk: 68, def: 23, gold: 105,
     color: '#0d3b66', eyeColor: '#caf0f8', style: 'ghost', helmet: 'spiritcrown', weapon: 'ghostblade', size: 1.16,
-    traits: { ghost: true, reviveChance: 0.62, maxRevives: 5, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
+    traits: { ghost: true, reviveChance: 0.62, maxRevives: 3, reviveHpPct: 0.42, reviveSummon: 'ghost_soldier' },
     intents: ['shield', 'heavy', 'vuln'],
   },
   boss_grave_lord: {
     name: '守墓幽冥领主', hp: 840, atk: 72, def: 22, gold: 240, isBoss: true,
     color: '#14213d', eyeColor: '#72efdd', style: 'ghost', helmet: 'spiritcrown', weapon: 'scythe', size: 1.42,
-    traits: { ghost: true, reviveChance: 0.66, maxRevives: 5, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
+    traits: { ghost: true, reviveChance: 0.66, maxRevives: 3, reviveHpPct: 0.4, reviveSummon: 'ghost_soldier' },
     intents: ['vuln', 'heavy', 'shield', 'heavy'],
   },
   boss_phantom_duke: {

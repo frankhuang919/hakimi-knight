@@ -130,8 +130,10 @@ window.Hakimi.Battle = (function () {
       const endgameAdapt = (tpl.isBoss && chapterIdx >= 3 && computed.atk > 260)
         ? (1 + Math.min(1.4, (computed.atk - 260) / 340))
         : 1;
-      const baseHp = Math.round(tpl.hp * thrallScale * eggScale * endgameAdapt * (mut && mut.enemyHpMult ? mut.enemyHpMult : 1));
-      const baseAtk = Math.round(tpl.atk * thrallScale * (state.enemyAtkMult || 1));
+      const endlessFloor = (runState && runState.endlessFloor) ? runState.endlessFloor : 0;
+      const endlessScale = endlessFloor > 0 ? (1 + (endlessFloor - 1) * 0.22) : 1;
+      const baseHp = Math.round(tpl.hp * thrallScale * eggScale * endgameAdapt * endlessScale * (mut && mut.enemyHpMult ? mut.enemyHpMult : 1));
+      const baseAtk = Math.round(tpl.atk * thrallScale * (1 + Math.max(0, endlessFloor - 1) * 0.14) * (state.enemyAtkMult || 1));
       const baseDef = Math.round(tpl.def * (mut && mut.enemyDefMult ? mut.enemyDefMult : 1));
       const poiseBase = tpl.isEgg ? 0 : tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6));
       const poiseFinal = poiseBase > 0 ? Math.max(2, poiseBase + (mut && mut.enemyPoiseDelta ? mut.enemyPoiseDelta : 0)) : 0;
@@ -1554,7 +1556,7 @@ window.Hakimi.Battle = (function () {
           primaryTarget.statuses.burnDmg = Math.max(primaryTarget.statuses.burnDmg || 0, Math.round(p.atk * 0.38));
         }
         if (b.healPct) healPlayer(Math.round(p.maxHp * b.healPct));
-        addLog(`${useOC ? '🔥【战魂超载】' : '⚔️ '}施放【${b.name}】，对 ${primaryTarget.name} 造成 ${dmg} 点伤害${useOC ? '（必爆·吸血·CD-1）' : ''}。`);
+        addLog(`${useOC ? '🔥【战魂超载】' : '⚔️ '}施放【${b.name}】，对 ${primaryTarget.name} 造成 ${dmg} 点伤害${useOC ? '（必爆·吸血）' : ''}。`);
         await wait(210);
         p.lungeTarget = 0;
         p.weaponSwingTarget = 0;

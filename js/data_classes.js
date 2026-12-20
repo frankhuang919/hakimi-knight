@@ -1015,6 +1015,20 @@ window.Hakimi.getEvolutionChoices = function (classId, pathIndices) {
       pope: ['判官', '牧座', '帷卿'],
     };
     const t4Roles = t4RoleMap[classId] || ['铁誓', '灯祝', '风斩'];
+    // v30.0：10 职业专属四阶终局被动差异化（保留原有键名，100% 兼容旧存档）
+    const classT4Passive = {
+      heavy: [{ hpToDmgPct: 0.14, allDmgBonus: 0.2 }, { turnRegenPct: 0.08, permanentThorns: 0.45 }, { lifesteal: 0.22, critMultBonus: 0.48 }],
+      magic: [{ armorPen: 0.45, turnAoeBurn: true }, { turnShieldPct: 0.18, cdReduce: 1 }, { cdReduce: 1, critMultBonus: 0.45, allDmgBonus: 0.18 }],
+      commander: [{ minionDmgBonus: 0.45, allDmgBonus: 0.2 }, { autoSummon: true, turnShieldPct: 0.16 }, { minionAuraDmg: true, cdReduce: 1 }],
+      shield: [{ defReflectBonus: 1.8, permanentThorns: 0.55 }, { cheatDeath: true, turnShieldPct: 0.22 }, { turnShieldPct: 0.16, armorPen: 0.38, lifesteal: 0.14 }],
+      spear: [{ armorPen: 0.55, allDmgBonus: 0.22 }, { dodgeCounter: 1.1, turnShieldPct: 0.14 }, { cdReduce: 1, critMultBonus: 0.52 }],
+      paladin: [{ allDmgBonus: 0.22, turnAoeBurn: true }, { cheatDeath: true, turnRegenPct: 0.12 }, { turnRegenPct: 0.09, lifesteal: 0.2, turnAoeBurn: true }],
+      alchemist: [{ armorPen: 0.52, turnAoeBurn: true }, { turnRegenPct: 0.11, lifesteal: 0.18 }, { cdReduce: 1, turnAoeBurn: true, armorPen: 0.35 }],
+      priest: [{ allDmgBonus: 0.18, turnAoeBurn: true, armorPen: 0.35 }, { cheatDeath: true, turnRegenPct: 0.14, turnShieldPct: 0.18 }, { cdReduce: 1, turnRegenPct: 0.1 }],
+      wuwang: [{ trueDmgBonus: 0.15, critMultBonus: 0.35 }, { dodgeCounter: 1.25, cheatDeath: true }, { cdReduce: 1, trueDmgBonus: 0.12, lifesteal: 0.18 }],
+      pope: [{ armorPen: 0.55, allDmgBonus: 0.24 }, { permanentThorns: 0.5, turnShieldPct: 0.16 }, { cdReduce: 1, allDmgBonus: 0.2, turnAoeBurn: true }],
+    };
+    const clsP4 = classT4Passive[classId];
     return t4Templates.map((tpl, idx) => ({
       id: `${classId}:${pathIndices[0]}-${pathIndices[1]}-${idx}`,
       branchIndex: idx,
@@ -1023,7 +1037,7 @@ window.Hakimi.getEvolutionChoices = function (classId, pathIndices) {
       desc: tpl.desc,
       bonuses: tpl.bonuses,
       visual: tpl.visual,
-      passiveUpgrade: tpl.passiveUpgrade,
+      passiveUpgrade: (clsP4 && clsP4[idx]) ? Object.assign({}, tpl.passiveUpgrade, clsP4[idx]) : tpl.passiveUpgrade,
       lineageDesc: `${b2.name} 专属四阶升华`,
     }));
   }

@@ -557,6 +557,14 @@ window.Hakimi.App = (function () {
     cutinTimer = setTimeout(() => ov.classList.add('hidden'), 980);
   }
 
+  window.Hakimi.startEndlessRiftFloor = function (floor) {
+    const f = Math.max(1, Math.floor(floor || 1));
+    runState.endlessFloor = f;
+    const pool = [15, 23, 31, 39, 43];
+    const targetStage = pool[(f - 1) % pool.length];
+    startStage(targetStage);
+  };
+
   // ---- 进入关卡 ----
   function startStage(stageNum) {
     hideTooltip();
@@ -574,13 +582,17 @@ window.Hakimi.App = (function () {
       currentBattle = null;
     }
 
-    $('hud-chapter').textContent = `${chapter.name} · ${group.name}`;
-    $('hud-stage').textContent = `第 ${stageNum + 1}/${isSanctumUnlocked() ? 44 : 40} 关 · ${stage.name}`;
+    $('hud-chapter').textContent = runState.endlessFloor > 0
+      ? `无尽裂隙 · 裂界第 ${runState.endlessFloor} 层`
+      : `${chapter.name} · ${group.name}`;
+    $('hud-stage').textContent = runState.endlessFloor > 0
+      ? `裂隙首领 · ${stage.name}（强敌 ×${(1 + (runState.endlessFloor - 1) * 0.22).toFixed(2)}）`
+      : `第 ${stageNum + 1}/${isSanctumUnlocked() ? 44 : 40} 关 · ${stage.name}`;
     const mechPill = $('hud-mechanic-pill');
     if (mechPill) {
       const shortRules = {
         swarm: '◆ 每回合产卵 · 拍碎虫卵引爆酸爆',
-        ghost: '◆ 亡灵可复活5次并召鬼兵 · 破防/超载斩杀直接【超度】',
+        ghost: '◆ 亡灵可复活3次并召鬼兵 · 破防/超载斩杀直接【超度】',
         abyss: '◆ 15层穿透复活必死 · G弹反可净蚀-2层 / ≥8层超载逆转-2层',
         blood: '◆ 魔族沉睡/重伤(G弹反可反弹) · 毒油破血族吸血',
         finale: '◆ 终局高穿甲死斗 · 善用 G 弹反与破防超载',
@@ -1142,6 +1154,19 @@ window.Hakimi.App = (function () {
       saveCodex();
       saveRun();
       openFinalVictoryModal(goldEarned, false);
+      return;
+    }
+
+    // v30.0 无尽裂隙模式胜利结算：发放星辰碎片 + 更新历史最高层，直接弹出下一层挑战！
+    if (runState.endlessFloor && runState.endlessFloor > 0) {
+      const floor = runState.endlessFloor;
+      const shardBonus = 10 + floor * 2;
+      codex.starShards = (codex.starShards || 0) + shardBonus;
+      codex.bestEndlessFloor = Math.max(codex.bestEndlessFloor || 0, floor);
+      runState.endlessFloor = floor;
+      saveCodex();
+      saveRun();
+      openFinalVictoryModal(goldEarned, true);
       return;
     }
 

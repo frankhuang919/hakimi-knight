@@ -165,6 +165,12 @@ window.Hakimi.createMerchantController = function (appCtx) {
     if (merchantTab === 'wheel') {
       drawWheelCanvas(wheelAngle);
       startWheelIdleLoop();
+      const pityEl = $('merchant-pity-hint');
+      if (pityEl) {
+        const hi = codex.wheelPityHigh || 0;
+        const sp = codex.wheelPitySuper || 0;
+        pityEl.textContent = `保底进度：稀缺 ${hi}/10 · 超神器 ${sp}/50`;
+      }
       const spinBtn = $('btn-wheel-spin');
       if (spinBtn) {
         const cost = getEffectiveWheelCost(rs);
@@ -720,18 +726,6 @@ window.Hakimi.createMerchantController = function (appCtx) {
       ctx.stroke();
     }
     ctx.restore();
-  }
-
-  function renderWheelOdds() {
-    const el = $('merchant-odds-list');
-    if (!el) return;
-    el.innerHTML = WHEEL_PRIZES.map((p) => `
-      <div class="odds-row">
-        <span class="odds-dot" style="background:${p.textColor || p.color}"></span>
-        <span class="odds-name">${p.name}</span>
-        <span class="odds-pct num-font">${p.weight.toFixed(1)}%</span>
-      </div>
-    `).join('');
   }
 
   function setMerchantResult(text, toneColor) {
