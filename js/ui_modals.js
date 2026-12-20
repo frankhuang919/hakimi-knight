@@ -1447,11 +1447,26 @@ window.Hakimi.createUIModals = function (appCtx) {
     const story = window.Hakimi.Story || {};
     const trueObj = story.getTrueEndingForClass ? story.getTrueEndingForClass(appCtx.getRunState().classId) : { kicker: 'TRUE ENDING · 破晓传火', posterTitle: '原初星庭 · 真结局', beats: story.TRUE_ENDING_BEATS || [] };
     const beats = isTrueEnding ? trueObj.beats : (story.FALSE_ENDING_BEATS || story.TRUE_ENDING_BEATS || []);
-    const kicker = isTrueEnding ? trueObj.kicker : 'ACT V CLEAR · 表结局反转 · 隐藏第六章解封';
+    const rsNow = appCtx.getRunState();
+    const isEndlessWin = !!(rsNow && rsNow.endlessFloor > 0);
+    const eFloor = isEndlessWin ? rsNow.endlessFloor : 0;
+    const eAffix = (isEndlessWin && rsNow.endlessAffix) ? rsNow.endlessAffix : null;
+    const eShard = (isEndlessWin && rsNow.lastEndlessReward) ? rsNow.lastEndlessReward : (10 + eFloor * 2);
+    const kicker = isEndlessWin
+      ? `ENDLESS RIFT · 第 ${eFloor} 层突破${eAffix ? `（词缀：${eAffix.name}）` : ''}`
+      : isTrueEnding
+      ? trueObj.kicker
+      : 'ACT V CLEAR · 表结局反转 · 隐藏第六章解封';
     const headingEl = $('final-modal-heading');
-    if (headingEl) headingEl.textContent = isTrueEnding ? '真 结 局 · 弑 神 破 晓' : '终 焉 王 座 已 破 · 隐 藏 境 开 启';
+    if (headingEl) headingEl.textContent = isEndlessWin
+      ? `无 尽 裂 隙 · 第 ${eFloor} 层 突 破`
+      : isTrueEnding
+      ? '真 结 局 · 弑 神 破 晓'
+      : '终 焉 王 座 已 破 · 隐 藏 境 开 启';
 
-    const beatsHtml = beats.map((b) => `<p class="ending-beat">${b}</p>`).join('');
+    const beatsHtml = isEndlessWin
+      ? `<p class="ending-beat">裂隙震颤，第 <b>${eFloor}</b> 层强敌已在你剑下溃散。本层奖励：<b>星辰碎片 +${eShard}</b> ｜ <b>金币 +${goldEarned}</b>。</p>`
+      : beats.map((b) => `<p class="ending-beat">${b}</p>`).join('');
     $('final-summary').innerHTML = `
       <div class="ending-kicker">${kicker}</div>
       ${beatsHtml}

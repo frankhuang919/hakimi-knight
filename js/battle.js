@@ -131,12 +131,13 @@ window.Hakimi.Battle = (function () {
         ? (1 + Math.min(1.4, (computed.atk - 260) / 340))
         : 1;
       const endlessFloor = (runState && runState.endlessFloor) ? runState.endlessFloor : 0;
-      const endlessScale = endlessFloor > 0 ? (1 + (endlessFloor - 1) * 0.22) : 1;
+      const endlessAffix = (endlessFloor > 0 && runState.endlessAffix) ? runState.endlessAffix : null;
+      const endlessScale = endlessFloor > 0 ? (1 + (endlessFloor - 1) * 0.22) * (endlessAffix && endlessAffix.hpMult ? endlessAffix.hpMult : 1) : 1;
       const baseHp = Math.round(tpl.hp * thrallScale * eggScale * endgameAdapt * endlessScale * (mut && mut.enemyHpMult ? mut.enemyHpMult : 1));
-      const baseAtk = Math.round(tpl.atk * thrallScale * (1 + Math.max(0, endlessFloor - 1) * 0.14) * (state.enemyAtkMult || 1));
-      const baseDef = Math.round(tpl.def * (mut && mut.enemyDefMult ? mut.enemyDefMult : 1));
+      const baseAtk = Math.round(tpl.atk * thrallScale * (1 + Math.max(0, endlessFloor - 1) * 0.14) * (endlessAffix && endlessAffix.atkMult ? endlessAffix.atkMult : 1) * (state.enemyAtkMult || 1));
+      const baseDef = Math.round(tpl.def * (endlessAffix && endlessAffix.defMult ? endlessAffix.defMult : 1) * (mut && mut.enemyDefMult ? mut.enemyDefMult : 1));
       const poiseBase = tpl.isEgg ? 0 : tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6));
-      const poiseFinal = poiseBase > 0 ? Math.max(2, poiseBase + (mut && mut.enemyPoiseDelta ? mut.enemyPoiseDelta : 0)) : 0;
+      const poiseFinal = poiseBase > 0 ? Math.max(2, poiseBase + (endlessAffix && endlessAffix.poiseDelta ? endlessAffix.poiseDelta : 0) + (mut && mut.enemyPoiseDelta ? mut.enemyPoiseDelta : 0)) : 0;
       const u = {
         id: eid,
         name: tpl.name,
@@ -144,7 +145,7 @@ window.Hakimi.Battle = (function () {
         hp: baseHp,
         atk: baseAtk,
         def: baseDef,
-        armorPen: tpl.armorPen || 0,
+        armorPen: (tpl.armorPen || 0) + (endlessAffix && endlessAffix.penBonus ? endlessAffix.penBonus : 0),
         maxSingleHitPct: tpl.maxSingleHitPct || 0,
         gold: tpl.gold,
         baseName: tpl.name,

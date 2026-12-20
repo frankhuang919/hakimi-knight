@@ -557,9 +557,18 @@ window.Hakimi.App = (function () {
     cutinTimer = setTimeout(() => ov.classList.add('hidden'), 980);
   }
 
+  const ENDLESS_AFFIXES = [
+    { id: 'fury', name: '裂界狂怒', short: '攻+18%', color: '#ff5e78', atkMult: 1.18, desc: '裂隙强敌伤害提升 18%，请善用 G 铁壁弹反。' },
+    { id: 'iron', name: '玄铁重壁', short: '防+25%', color: '#90e0ef', defMult: 1.25, desc: '裂隙强敌防御提升 25%，破甲与真伤尤为关键。' },
+    { id: 'vital', name: '永夜生机', short: '血+20%', color: '#52b788', hpMult: 1.2, desc: '裂隙强敌生命上限额外提升 20%。' },
+    { id: 'poise', name: '不屈星魄', short: '韧性+2', color: '#ffd166', poiseDelta: 2, desc: '裂隙首领额外拥有 2 点韧性，破防节奏更紧凑。' },
+    { id: 'pen', name: '破甲蚀锋', short: '穿甲+15%', color: '#c77dff', penBonus: 0.15, desc: '裂隙强敌攻击额外无视你 15% 防御。' },
+  ];
+
   window.Hakimi.startEndlessRiftFloor = function (floor) {
     const f = Math.max(1, Math.floor(floor || 1));
     runState.endlessFloor = f;
+    runState.endlessAffix = ENDLESS_AFFIXES[(f - 1) % ENDLESS_AFFIXES.length];
     const pool = [15, 23, 31, 39, 43];
     const targetStage = pool[(f - 1) % pool.length];
     startStage(targetStage);
@@ -1164,6 +1173,7 @@ window.Hakimi.App = (function () {
       codex.starShards = (codex.starShards || 0) + shardBonus;
       codex.bestEndlessFloor = Math.max(codex.bestEndlessFloor || 0, floor);
       runState.endlessFloor = floor;
+      runState.lastEndlessReward = shardBonus;
       saveCodex();
       saveRun();
       openFinalVictoryModal(goldEarned, true);
@@ -2206,6 +2216,12 @@ window.Hakimi.App = (function () {
       showScreen('select');
     });
     $('btn-final-keep').addEventListener('click', () => {
+      if (runState) {
+        runState.endlessFloor = 0;
+        runState.endlessAffix = null;
+        runState.lastEndlessReward = 0;
+        saveRun();
+      }
       closeAllModals();
       openMapModal();
     });

@@ -35,7 +35,7 @@ window.Hakimi.Poster = (function () {
     const comp = computePlayerStats(runState);
 
     const W = 720;
-    const H = 1040;
+    const H = 1076;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -200,11 +200,11 @@ window.Hakimi.Poster = (function () {
       ctx.fillText(k.val, bx + 16, by + 51);
     });
 
-    // 7. 5 槽核心装备展示栏
+    // 7. 6 槽核心装备展示栏（v30.0：扩高至 206px，彻底告别第 6 槽压底）
     ctx.fillStyle = 'rgba(22, 16, 34, 0.9)';
     ctx.strokeStyle = 'rgba(212, 160, 23, 0.45)';
     ctx.beginPath();
-    ctx.roundRect(48, 766, W - 96, 178, 12);
+    ctx.roundRect(48, 766, W - 96, 206, 12);
     ctx.fill();
     ctx.stroke();
 
@@ -214,7 +214,7 @@ window.Hakimi.Poster = (function () {
 
     EQUIP_SLOTS.forEach((sl, idx) => {
       const it = runState.equipped && runState.equipped[sl.id];
-      const y = 824 + idx * 23;
+      const y = 826 + idx * 24;
       ctx.fillStyle = '#9f93b0';
       ctx.font = '700 14px "Microsoft YaHei", sans-serif';
       ctx.fillText(`${sl.icon} ${sl.name}：`, 68, y);
@@ -235,19 +235,20 @@ window.Hakimi.Poster = (function () {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#e2c57a';
     ctx.font = '800 15px "Microsoft YaHei", sans-serif';
-    ctx.fillText('在线免费直玩：https://frankhuang919.github.io/hakimi-knight/', W / 2, 980);
+    ctx.fillText('在线免费直玩：https://frankhuang919.github.io/hakimi-knight/', W / 2, 1006);
     ctx.fillStyle = '#9689a8';
     ctx.font = '700 12px "Microsoft YaHei", sans-serif';
-    ctx.fillText('哈基米骑士 v15.0 封神版 · 720 独立进化树 · 四境灾厄 · 电脑/手机打开即战', W / 2, 1004);
+    ctx.fillText('哈基米骑士 v30.0 · 10 职业进化树 · 六境灾厄 & 无尽裂隙 · 电脑/手机打开即战', W / 2, 1030);
 
-    // 触发浏览器无感下载 PNG
+    // 触发浏览器无感下载 PNG，同时返回 dataUrl 供预览
+    const dataUrl = canvas.toDataURL('image/png');
     const link = document.createElement('a');
     link.download = `哈基米骑士_${runState.currentTitle || '荣耀战报'}_${Date.now().toString().slice(-4)}.png`;
-    link.href = canvas.toDataURL('image/png');
+    link.href = dataUrl;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    return true;
+    return dataUrl;
   }
 
   return { downloadBattlePoster };
