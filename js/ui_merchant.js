@@ -246,7 +246,7 @@ window.Hakimi.createMerchantController = function (appCtx) {
     };
     const caption = document.createElement('div');
     caption.textContent = HOVER_QUOTES.default;
-    caption.style.cssText = 'position:fixed;bottom:26px;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:2px;color:#f0d48a;font-family:"STZhongsong","Microsoft YaHei",serif;pointer-events:none;opacity:0;transition:opacity 0.35s ease;text-shadow:0 2px 14px rgba(0,0,0,0.95);white-space:nowrap;padding:6px 18px;border-radius:6px;background:rgba(10,6,18,0.58);border:1px solid rgba(212,160,23,0.28);';
+    caption.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);font-size:clamp(12px,3.5vw,15px);letter-spacing:1.5px;color:#f0d48a;font-family:"STZhongsong","Microsoft YaHei",serif;pointer-events:none;opacity:0;transition:opacity 0.35s ease;text-shadow:0 2px 14px rgba(0,0,0,0.95);text-align:center;line-height:1.45;padding:6px 14px;border-radius:6px;background:rgba(10,6,18,0.64);border:1px solid rgba(212,160,23,0.28);';
     overlay.appendChild(caption);
 
     const closeBtn = document.createElement('button');
@@ -558,10 +558,19 @@ window.Hakimi.createMerchantController = function (appCtx) {
       const targetTilt = hovered === 'wheel' ? -0.15 : (hovered === 'bag' ? 0.15 : Math.sin(timeSec * 1.1) * 0.025);
       tiltCurrent += (targetTilt - tiltCurrent) * 0.12;
 
-      const uScale = Math.max(0.68, Math.min(1.18, drawH / 540));
-      const pivotX = scaleHandX - 18 * uScale;
-      const pivotY = scaleHandY - 58 * uScale;
-      const halfBeam = 84 * uScale;
+      const isCompact = W < 540;
+      const uScale = Math.max(0.56, Math.min(1.18, drawH / (isCompact ? 440 : 540)));
+      const signW = isCompact ? Math.round(Math.max(82, Math.min(102, W * 0.24))) : Math.max(106, 116 * uScale);
+      const signH = isCompact ? 38 : Math.max(40, 44 * uScale);
+      const bSignW = isCompact ? Math.round(Math.max(90, Math.min(110, W * 0.26))) : Math.max(116, 128 * uScale);
+      const bSignH = isCompact ? 48 : Math.max(54, 60 * uScale);
+      const edgePad = isCompact ? 12 : 18;
+      const halfBeam = isCompact
+        ? Math.max(signW * 0.56, Math.min(84 * uScale, (W - edgePad * 2 - signW - bSignW - 22) * 0.5))
+        : 84 * uScale;
+      const minPivotX = edgePad + halfBeam + signW * 0.54;
+      const pivotX = Math.max(minPivotX, scaleHandX - (isCompact ? 4 : 18) * uScale);
+      const pivotY = scaleHandY - (isCompact ? 50 : 58) * uScale;
 
       // 掌心承托光环 + 暗金立柱
       ctx.save();
@@ -621,8 +630,6 @@ window.Hakimi.createMerchantController = function (appCtx) {
       ctx.quadraticCurveTo(lPanX, lPanY + 14 * uScale, lPanX + 28 * uScale, lPanY);
       ctx.stroke();
 
-      const signW = Math.max(106, 116 * uScale);
-      const signH = Math.max(40, 44 * uScale);
       const lSignY = lPanY + 34 * uScale;
       ctx.strokeStyle = 'rgba(232, 198, 114, 0.58)';
       ctx.lineWidth = 1.2;
@@ -661,9 +668,10 @@ window.Hakimi.createMerchantController = function (appCtx) {
 
       // ========== 2. 右手悬垂牌子「悬赏榜」 ==========
       const bountySway = hovered === 'bounty' ? Math.sin(timeSec * 8) * 0.036 : Math.sin(timeSec * 1.4 + 1) * 0.018;
-      const bSignW = Math.max(116, 128 * uScale);
-      const bSignH = Math.max(54, 60 * uScale);
-      const bSignX = signHandX + 18 * uScale;
+      const minBSignX = rPanX + signW * 0.52 + bSignW * 0.52 + (isCompact ? 10 : 14);
+      const maxBSignX = W - edgePad - bSignW * 0.54;
+      const rawBSignX = signHandX + (isCompact ? 10 : 18) * uScale;
+      const bSignX = Math.min(maxBSignX, Math.max(minBSignX, rawBSignX));
       const bSignY = signHandY + 66 * uScale;
 
       // 掌心托起的暗金横杆 + 双挂链
@@ -672,8 +680,8 @@ window.Hakimi.createMerchantController = function (appCtx) {
       ctx.lineWidth = 2.8 * uScale;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(signHandX - 10 * uScale, signHandY + 2 * uScale);
-      ctx.lineTo(bSignX + 46 * uScale, signHandY + 2 * uScale);
+      ctx.moveTo(Math.min(signHandX - 10 * uScale, bSignX - 28 * uScale), signHandY + 2 * uScale);
+      ctx.lineTo(Math.min(W - 8, Math.max(signHandX + 12 * uScale, bSignX + (isCompact ? 32 : 46) * uScale)), signHandY + 2 * uScale);
       ctx.stroke();
       ctx.fillStyle = '#ffe599';
       ctx.shadowColor = '#ffb703';
@@ -698,9 +706,11 @@ window.Hakimi.createMerchantController = function (appCtx) {
       ctx.restore();
 
       // 同步透明点击热区
-      placeHotButton(hotWheel, lPanX, lSignY, signW + 16, signH + 18, interactive && !exiting);
-      placeHotButton(hotBag, rPanX, rSignY, signW + 16, signH + 18, interactive && !exiting);
-      placeHotButton(hotBounty, bSignX, bSignY, bSignW + 16, bSignH + 18, interactive && !exiting);
+      const hitPadX = isCompact ? 6 : 16;
+      const hitPadY = isCompact ? 12 : 18;
+      placeHotButton(hotWheel, lPanX, lSignY, signW + hitPadX, signH + hitPadY, interactive && !exiting);
+      placeHotButton(hotBag, rPanX, rSignY, signW + hitPadX, signH + hitPadY, interactive && !exiting);
+      placeHotButton(hotBounty, bSignX, bSignY, bSignW + hitPadX, bSignH + hitPadY, interactive && !exiting);
 
       ctx.restore();
     }
