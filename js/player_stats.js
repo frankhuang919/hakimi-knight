@@ -1,9 +1,71 @@
 // 哈基米骑士 - 核心数值计算、存档读写、跨设备存档码与技能点规则（纯数据/逻辑层，零 DOM 依赖）
 window.Hakimi = window.Hakimi || {};
 
+window.Hakimi.ENDLESS_BOON_MAX_STACKS = 5;
+window.Hakimi.ENDLESS_BOON_DIMINISH = [1.0, 1.0, 0.7, 0.7, 0.5];
+
+window.Hakimi.ENDLESS_BOONS = [
+  { id: 'boon_blade', name: '神域锋刃', short: '攻击 +18%', desc: '仅本轮神域生效：攻击力提升 18%。', maxStacks: 5, effect: { atkPct: 0.18 } },
+  { id: 'boon_aegis', name: '星穹铁壁', short: '防御 +22%，开场护盾 +12%', desc: '仅本轮神域生效：防御力提升 22%，且每战开场获得 12% 最大生命护盾。', maxStacks: 5, effect: { defPct: 0.22, startShieldPct: 0.12 } },
+  { id: 'boon_vital', name: '永夜血契', short: '生命 +22%', desc: '仅本轮神域生效：最大生命值提升 22%。', maxStacks: 5, effect: { hpPct: 0.22 } },
+  { id: 'boon_shadow', name: '绝影瞬步', short: '暴击 +10%，闪避 +6%', desc: '仅本轮神域生效：暴击率 +10%，闪避率 +6%。', maxStacks: 5, effect: { crit: 10, dodge: 6 } },
+  { id: 'boon_star', name: '碎星重击', short: '技能伤害 +20%', desc: '仅本轮神域生效：所有主动技能伤害提升 20%。', maxStacks: 5, effect: { skillDmgBonus: 0.20 } },
+  { id: 'boon_drain', name: '饮血古印', short: '吸血 +8%', desc: '仅本轮神域生效：攻击吸血提升 8%（总上限 35%）。', maxStacks: 5, effect: { gearLifesteal: 0.08 } },
+  { id: 'boon_pierce', name: '破甲秘纹', short: '无视防御 +10%', desc: '仅本轮神域生效：攻击额外无视敌人 10% 防御（总上限 85%）。', maxStacks: 5, effect: { armorPen: 0.10 } },
+  { id: 'boon_bastion', name: '战魂奔涌', short: '开场护盾 +18%，防御 +10%', desc: '仅本轮神域生效：每战开场获得 18% 最大生命护盾，防御力 +10%。', maxStacks: 5, effect: { startShieldPct: 0.18, defPct: 0.10 } },
+];
+
+window.Hakimi.getEndlessBoonById = function (idOrObj) {
+  if (!idOrObj) return null;
+  const id = typeof idOrObj === 'string' ? idOrObj : idOrObj.id;
+  const found = (window.Hakimi.ENDLESS_BOONS || []).find((b) => b.id === id);
+  if (found) return found;
+  if (typeof idOrObj === 'object' && idOrObj.effect) return idOrObj;
+  return null;
+};
+
+window.Hakimi.normalizeEndlessBoonIds = function (list) {
+  if (!Array.isArray(list)) return [];
+  const counts = {};
+  const out = [];
+  const maxDefault = window.Hakimi.ENDLESS_BOON_MAX_STACKS || 5;
+  list.forEach((item) => {
+    const boon = window.Hakimi.getEndlessBoonById(item);
+    if (!boon || !boon.id) return;
+    const cap = boon.maxStacks || maxDefault;
+    const cur = counts[boon.id] || 0;
+    if (cur >= cap) return;
+    counts[boon.id] = cur + 1;
+    out.push(boon.id);
+  });
+  return out;
+};
+
+window.Hakimi.getEndlessBoonCounts = function (list) {
+  const counts = {};
+  window.Hakimi.normalizeEndlessBoonIds(list).forEach((id) => {
+    counts[id] = (counts[id] || 0) + 1;
+  });
+  return counts;
+};
+
+window.Hakimi.rollEndlessBoonChoices = function (existingBoons, count) {
+  const counts = window.Hakimi.getEndlessBoonCounts(existingBoons);
+  const maxDefault = window.Hakimi.ENDLESS_BOON_MAX_STACKS || 5;
+  const pool = (window.Hakimi.ENDLESS_BOONS || []).filter((b) => (counts[b.id] || 0) < (b.maxStacks || maxDefault));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
+  }
+  return pool.slice(0, Math.min(count || 3, pool.length)).map((b) => b.id);
+};
+
 window.Hakimi.clearEndlessState = function (rs) {
   if (!rs) return;
   rs.endlessFloor = 0;
+  rs.endlessFloorCleared = false;
   rs.endlessAffix = null;
   rs.endlessAffixes = [];
   rs.endlessBoons = [];
@@ -11,6 +73,7 @@ window.Hakimi.clearEndlessState = function (rs) {
   rs.endlessMilestoneReward = null;
   rs.pendingEndlessBoonChoices = null;
   rs.endlessBoonPickedThisFloor = false;
+  rs.endlessBoonFullBonus = 0;
   rs.lastEndlessReward = 0;
 };
 
@@ -240,22 +303,39 @@ window.Hakimi.computePlayerStats = function (runState) {
     stats.def = Math.round(stats.def * mult);
   }
 
-  // v30.2 神域专属：局内临时【神域赐福】叠加（退出神域即清零，绝不影响主线）
+  // v30.5 神域专属：局内临时【神域赐福】叠加（单种上限 5 层 + 阶梯递减 + 退出神域清零，零污染主线）
   if (runState.endlessFloor > 0 && Array.isArray(runState.endlessBoons) && runState.endlessBoons.length > 0) {
     let boonHpPct = 0, boonAtkPct = 0, boonDefPct = 0, boonShieldPct = 0;
-    runState.endlessBoons.forEach((b) => {
+    const diminish = window.Hakimi.ENDLESS_BOON_DIMINISH || [1.0, 1.0, 0.7, 0.7, 0.5];
+    const maxDefault = window.Hakimi.ENDLESS_BOON_MAX_STACKS || 5;
+    const stackSeen = {};
+    const preLifesteal = stats.gearLifesteal;
+    const prePen = passive.armorPen || 0;
+    runState.endlessBoons.forEach((rawBoon) => {
+      const b = window.Hakimi.getEndlessBoonById ? window.Hakimi.getEndlessBoonById(rawBoon) : rawBoon;
       if (!b || !b.effect) return;
+      const key = b.id || b.name || '_legacy';
+      const idx = stackSeen[key] || 0;
+      const cap = b.maxStacks || maxDefault;
+      if (idx >= cap) return;
+      stackSeen[key] = idx + 1;
+      const mult = diminish[idx] !== undefined ? diminish[idx] : 0.5;
       const ef = b.effect;
-      if (ef.hpPct) boonHpPct += ef.hpPct;
-      if (ef.atkPct) boonAtkPct += ef.atkPct;
-      if (ef.defPct) boonDefPct += ef.defPct;
-      if (ef.crit) stats.crit += ef.crit;
-      if (ef.dodge) stats.dodge += ef.dodge;
-      if (ef.skillDmgBonus) stats.skillDmgBonus += ef.skillDmgBonus;
-      if (ef.gearLifesteal) stats.gearLifesteal += ef.gearLifesteal;
-      if (ef.armorPen) passive.armorPen = Math.min(1, (passive.armorPen || 0) + ef.armorPen);
-      if (ef.startShieldPct) boonShieldPct += ef.startShieldPct;
+      if (ef.hpPct) boonHpPct += ef.hpPct * mult;
+      if (ef.atkPct) boonAtkPct += ef.atkPct * mult;
+      if (ef.defPct) boonDefPct += ef.defPct * mult;
+      if (ef.crit) stats.crit += ef.crit * mult;
+      if (ef.dodge) stats.dodge += ef.dodge * mult;
+      if (ef.skillDmgBonus) stats.skillDmgBonus += ef.skillDmgBonus * mult;
+      if (ef.gearLifesteal) {
+        stats.gearLifesteal = Math.min(Math.max(preLifesteal, 0.35), stats.gearLifesteal + ef.gearLifesteal * mult);
+      }
+      if (ef.armorPen) {
+        passive.armorPen = Math.min(Math.max(prePen, 0.85), (passive.armorPen || 0) + ef.armorPen * mult);
+      }
+      if (ef.startShieldPct) boonShieldPct += ef.startShieldPct * mult;
     });
+    boonShieldPct = Math.min(0.90, boonShieldPct);
     if (boonHpPct > 0) stats.maxHp = Math.round(stats.maxHp * (1 + boonHpPct));
     if (boonAtkPct > 0) stats.atk = Math.round(stats.atk * (1 + boonAtkPct));
     if (boonDefPct > 0) stats.def = Math.round(stats.def * (1 + boonDefPct));
@@ -369,13 +449,33 @@ window.Hakimi.PlayerStats = (function () {
     try { localStorage.setItem(CODEX_KEY, JSON.stringify(codex)); } catch {}
   }
 
+  function normalizeRunEndlessSave(rs) {
+    if (!rs || typeof rs !== 'object') return rs;
+    if (Array.isArray(rs.endlessBoons) && window.Hakimi.normalizeEndlessBoonIds) {
+      rs.endlessBoons = window.Hakimi.normalizeEndlessBoonIds(rs.endlessBoons);
+    }
+    if (Array.isArray(rs.pendingEndlessBoonChoices) && window.Hakimi.getEndlessBoonById) {
+      rs.pendingEndlessBoonChoices = rs.pendingEndlessBoonChoices
+        .map((c) => {
+          const b = window.Hakimi.getEndlessBoonById(c);
+          return b ? b.id : null;
+        })
+        .filter(Boolean);
+    }
+    return rs;
+  }
+
   function saveRun(runState) {
     if (!runState) return;
+    normalizeRunEndlessSave(runState);
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(runState)); } catch {}
   }
 
   function loadRun() {
-    try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; }
+    try {
+      const rs = JSON.parse(localStorage.getItem(SAVE_KEY));
+      return normalizeRunEndlessSave(rs);
+    } catch { return null; }
   }
 
   function clearRun() {
@@ -516,7 +616,8 @@ window.Hakimi.PlayerStats = (function () {
       data.run.level = Math.max(1, Math.min(99, Math.floor(Number(data.run.level) || 1)));
       data.run.gold = Math.max(0, Math.min(9999999, Math.floor(Number(data.run.gold) || 0)));
       data.run.currentStage = Math.max(0, Math.min(43, Math.floor(Number(data.run.currentStage) || 0)));
-      data.run.maxUnlockedStage = Math.max(0, Math.min(43, Math.floor(Number(data.run.maxUnlockedStage) || 0)));
+      data.run.maxUnlockedStage = Math.max(0, Math.min(44, Math.floor(Number(data.run.maxUnlockedStage) || 0)));
+      normalizeRunEndlessSave(data.run);
     }
     return data;
   }

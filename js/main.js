@@ -40,6 +40,17 @@ window.Hakimi.App = (function () {
   function isSanctumUnlocked() {
     return !!codex.devUnlockAll || (codex.wins || 0) >= 1;
   }
+  function isEndlessUnlocked() {
+    return !!codex.devUnlockAll || (codex.trueWins || 0) >= 1 || (codex.maxStageReached || 0) >= 44 || (codex.bestEndlessFloor || 0) >= 1;
+  }
+  function canRunEnterEndless(rs) {
+    const target = rs || runState;
+    return !!(target && CLASSES[target.classId] && (codex.devUnlockAll || target.completed || (target.maxUnlockedStage || 0) >= 44 || (target.endlessFloor || 0) > 0));
+  }
+  function getActiveEndlessFloorLabel(rs) {
+    if (!rs || !(rs.endlessFloor > 0)) return 0;
+    return rs.endlessFloorCleared ? rs.endlessFloor + 1 : rs.endlessFloor;
+  }
   // 周目数：0 = 一周目（纯净无异变），1 = 二周目（每关 1 异变），2+ = 三周目+（每关 2 异变叠加）
   function getCycleCount() {
     const w = codex.wins || 0;
@@ -154,10 +165,39 @@ window.Hakimi.App = (function () {
         const c = stageIndexToCoords(saved.currentStage);
         contBtn.classList.remove('hidden');
         if (contSub) {
-          contSub.textContent = `${saved.currentTitle} · 第${c.chapterIdx + 1}章 ${c.chapterIdx + 1}-${c.groupIdx * 4 + c.stageIdx + 1}`;
+          const activeEndless = getActiveEndlessFloorLabel(saved);
+          contSub.textContent = activeEndless > 0
+            ? `${saved.currentTitle} 神域第 ${activeEndless} 层`
+            : `${saved.currentTitle} 第${c.chapterIdx + 1}章 ${c.chapterIdx + 1}-${c.groupIdx * 4 + c.stageIdx + 1}`;
         }
       } else {
         contBtn.classList.add('hidden');
+      }
+    }
+    const endlessTitleBtn = $('btn-title-endless');
+    const endlessTitleSub = $('title-endless-sub');
+    if (endlessTitleBtn) {
+      const ready = canRunEnterEndless(saved);
+      const unlocked = ready || isEndlessUnlocked();
+      if (unlocked) {
+        endlessTitleBtn.classList.remove('hidden');
+        endlessTitleBtn.classList.toggle('is-locked-hint', !ready);
+        const best = codex.bestEndlessFloor || 0;
+        if (endlessTitleSub) {
+          if (ready) {
+            const activeF = getActiveEndlessFloorLabel(saved);
+            const recTxt = best > 0 ? `（最高第 ${best} 层）` : '';
+            endlessTitleSub.textContent = activeF > 0
+              ? `${saved.currentTitle} 续战第 ${activeF} 层${recTxt}`
+              : `${saved.currentTitle} 直达第 1 层${recTxt}`;
+          } else {
+            endlessTitleSub.textContent = best > 0
+              ? `最高第 ${best} 层（当前骑士通关第 44 关后开启）`
+              : '当前骑士通关第 44 关后开启';
+          }
+        }
+      } else {
+        endlessTitleBtn.classList.add('hidden');
       }
     }
 
@@ -196,8 +236,11 @@ window.Hakimi.App = (function () {
     const resumeBtn = $('btn-resume');
     if (saved && CLASSES[saved.classId]) {
       const c = stageIndexToCoords(saved.currentStage);
+      const activeEndless = getActiveEndlessFloorLabel(saved);
       resumeBtn.classList.remove('hidden');
-      resumeBtn.textContent = `▶ 继续：${saved.currentTitle} (${c.chapterIdx + 1}-${c.groupIdx * 4 + c.stageIdx + 1})`;
+      resumeBtn.textContent = activeEndless > 0
+        ? `▶ 继续：${saved.currentTitle}（神域第 ${activeEndless} 层）`
+        : `▶ 继续：${saved.currentTitle} (${c.chapterIdx + 1}-${c.groupIdx * 4 + c.stageIdx + 1})`;
     } else {
       resumeBtn.classList.add('hidden');
     }
@@ -402,9 +445,8 @@ window.Hakimi.App = (function () {
     startStage(0);
   }
 
-  function resumeRun() {
-    const saved = loadRun();
-    if (!saved) return;
+  function hydrateSavedRun(saved) {
+    if (!saved) return null;
     if (saved.rushMode) saved.rushMode = false;
     // 兼容旧存档：补全等级与技能点字段
     if (!saved.level) saved.level = Math.max(1, Math.floor((saved.maxUnlockedStage || 0) / 2) + 1);
@@ -419,6 +461,14 @@ window.Hakimi.App = (function () {
         Math.max(1, saved.skillLevels[2] || 1),
       ];
     }
+    if (!saved.visual || typeof saved.visual !== 'object') saved.visual = {};
+    if (!Array.isArray(saved.pathIndices)) saved.pathIndices = [];
+    if (!Array.isArray(saved.evolutionNames) || saved.evolutionNames.length === 0) {
+      const cDef = CLASSES[saved.classId];
+      saved.evolutionNames = [saved.currentTitle || (cDef && cDef.name) || '星核骑士'];
+    }
+    if (!Array.isArray(saved.bag)) saved.bag = [];
+    if (!Array.isArray(saved.accessories)) saved.accessories = [];
     if (saved.dust === undefined) saved.dust = 40;
     if (!saved.permBonus) saved.permBonus = { hp: 0, atk: 0, def: 0 };
     if (!saved.nextBattleBuff) saved.nextBattleBuff = {};
@@ -429,13 +479,10 @@ window.Hakimi.App = (function () {
     if (saved.reforgeTokens === undefined) saved.reforgeTokens = 0;
     if (saved.merchantRefreshCount === undefined) saved.merchantRefreshCount = 0;
     if (!saved.alchemyMats) saved.alchemyMats = {};
-    // v28.0 兼容老存档：自动补发黑铁制式行军袋（6格），并将超出 6 格上限的饰品移入背包
     if (!saved.equipped) saved.equipped = {};
     if (saved.equipped.backpack === undefined && Loot.createStarterBackpack) {
       saved.equipped.backpack = Loot.createStarterBackpack();
     }
-    // v29.2：饰品已开放无限佩戴（∞），不再将超出 6 件的饰品踢回背包
-    // 自动精炼旧存档里超过 6 字的装备/饰品名称，保证新旧存档全员 ≤ 6 字！
     const clampName = (it) => {
       if (!it || !it.name || it.name.length <= 6) return;
       const clean = it.name.replace(/^.*?·/, '');
@@ -444,12 +491,58 @@ window.Hakimi.App = (function () {
     Object.values(saved.equipped || {}).forEach(clampName);
     (saved.bag || []).forEach(clampName);
     (saved.accessories || []).forEach(clampName);
+    if (Array.isArray(saved.endlessBoons) && window.Hakimi.normalizeEndlessBoonIds) {
+      saved.endlessBoons = window.Hakimi.normalizeEndlessBoonIds(saved.endlessBoons);
+    }
+    return saved;
+  }
+
+  function resumeRun() {
+    const saved = hydrateSavedRun(loadRun());
+    if (!saved) return;
     runState = saved;
     Audio.click();
     showScreen('battle');
+    if ((runState.endlessFloor || 0) > 0) {
+      if (runState.endlessFloorCleared) {
+        window.Hakimi.startEndlessRiftFloor(runState.endlessFloor + 1);
+      } else {
+        startStage(runState.currentStage, true);
+      }
+      return;
+    }
     startStage(runState.currentStage);
     if (runState.pendingAscensionDepth !== null && runState.pendingAscensionDepth !== undefined) {
       openAscensionModal(runState.pendingAscensionDepth);
+    }
+  }
+
+  function enterEndlessFromMenu(forceFloor1) {
+    const raw = (runState && !$('screen-battle').classList.contains('hidden')) ? runState : loadRun();
+    if (!canRunEnterEndless(raw)) {
+      Audio.click();
+      const toast = $('title-dev-toast');
+      if (toast) {
+        toast.classList.remove('hidden');
+        toast.textContent = raw
+          ? '当前骑士尚未通关第 44 关（原初星庭），请先继续征途击败真终极首领后再踏入神域。'
+          : '请先踏入圣殿创建骑士并通关第 44 关（原初星庭），即可开启神域试炼。';
+        setTimeout(() => toast.classList.add('hidden'), 3400);
+      }
+      return;
+    }
+    runState = (raw === runState) ? runState : hydrateSavedRun(raw);
+    Audio.horn();
+    closeAllModals();
+    showScreen('battle');
+    if (!forceFloor1 && (runState.endlessFloor || 0) > 0) {
+      if (runState.endlessFloorCleared) {
+        window.Hakimi.startEndlessRiftFloor(runState.endlessFloor + 1);
+      } else {
+        startStage(runState.currentStage, true);
+      }
+    } else {
+      window.Hakimi.startEndlessRiftFloor(1);
     }
   }
 
@@ -567,17 +660,7 @@ window.Hakimi.App = (function () {
     { id: 'haste', name: '蚀魂疾袭', short: '血+15%·穿甲+10%', color: '#e76f51', hpMult: 1.15, penBonus: 0.1, desc: '神域强敌韧命更厚且攻击附带 10% 额外穿甲。' },
   ];
 
-  const ENDLESS_BOONS = [
-    { id: 'boon_blade', name: '神域锋刃', short: '攻击 +18%', desc: '仅本轮神域生效：攻击力提升 18%。', effect: { atkPct: 0.18 } },
-    { id: 'boon_aegis', name: '星穹铁壁', short: '防御 +22% · 开场护盾', desc: '仅本轮神域生效：防御力提升 22%，且每战开场获得 12% 最大生命护盾。', effect: { defPct: 0.22, startShieldPct: 0.12 } },
-    { id: 'boon_vital', name: '永夜血契', short: '生命 +22%', desc: '仅本轮神域生效：最大生命值提升 22%。', effect: { hpPct: 0.22 } },
-    { id: 'boon_shadow', name: '绝影瞬步', short: '暴击 +10% · 闪避 +6%', desc: '仅本轮神域生效：暴击率 +10%，闪避率 +6%。', effect: { crit: 10, dodge: 6 } },
-    { id: 'boon_star', name: '碎星重击', short: '技能伤害 +20%', desc: '仅本轮神域生效：所有主动技能伤害提升 20%。', effect: { skillDmgBonus: 0.20 } },
-    { id: 'boon_drain', name: '饮血古印', short: '吸血 +8%', desc: '仅本轮神域生效：攻击吸血提升 8%（仍受上限约束）。', effect: { gearLifesteal: 0.08 } },
-    { id: 'boon_pierce', name: '破甲秘纹', short: '无视防御 +10%', desc: '仅本轮神域生效：攻击额外无视敌人 10% 防御。', effect: { armorPen: 0.10 } },
-    { id: 'boon_bastion', name: '战魂奔涌', short: '开场护盾 +18% · 防御 +10%', desc: '仅本轮神域生效：每战开场获得 18% 最大生命护盾，防御力 +10%。', effect: { startShieldPct: 0.18, defPct: 0.10 } },
-  ];
-  window.Hakimi.ENDLESS_BOONS = ENDLESS_BOONS;
+  const ENDLESS_BOONS = window.Hakimi.ENDLESS_BOONS || [];
 
   function pickRandomItems(arr, count) {
     const copy = arr.slice();
@@ -600,10 +683,14 @@ window.Hakimi.App = (function () {
     const f = Math.max(1, Math.floor(floor || 1));
     if (f === 1 || !Array.isArray(runState.endlessBoons)) {
       runState.endlessBoons = [];
+    } else if (window.Hakimi.normalizeEndlessBoonIds) {
+      runState.endlessBoons = window.Hakimi.normalizeEndlessBoonIds(runState.endlessBoons);
     }
     runState.endlessFloor = f;
+    runState.endlessFloorCleared = false;
     runState.pendingEndlessBoonChoices = null;
     runState.endlessMilestoneReward = null;
+    runState.endlessBoonFullBonus = 0;
 
     // 1. 随机化 Boss 池（尽量不连续重复上一层 Boss）
     const pool = [15, 23, 31, 39, 43];
@@ -1268,13 +1355,26 @@ window.Hakimi.App = (function () {
           accessoryRarity: accItem ? (RARITIES[accItem.rarity] ? RARITIES[accItem.rarity].name : '') : '',
         };
       }
+      runState.endlessBoons = window.Hakimi.normalizeEndlessBoonIds
+        ? window.Hakimi.normalizeEndlessBoonIds(runState.endlessBoons)
+        : (runState.endlessBoons || []);
+      const boonChoiceIds = window.Hakimi.rollEndlessBoonChoices
+        ? window.Hakimi.rollEndlessBoonChoices(runState.endlessBoons, 3)
+        : pickRandomItems(ENDLESS_BOONS, 3).map((b) => b.id);
+      if (boonChoiceIds.length === 0) {
+        shardBonus += 15;
+        runState.endlessBoonFullBonus = 15;
+      } else {
+        runState.endlessBoonFullBonus = 0;
+      }
       codex.starShards = (codex.starShards || 0) + shardBonus;
       codex.bestEndlessFloor = Math.max(codex.bestEndlessFloor || 0, floor);
       runState.endlessFloor = floor;
+      runState.endlessFloorCleared = true;
       runState.lastEndlessReward = shardBonus;
       runState.endlessMilestoneReward = milestoneInfo;
-      runState.pendingEndlessBoonChoices = pickRandomItems(ENDLESS_BOONS, 3);
-      runState.endlessBoonPickedThisFloor = false;
+      runState.pendingEndlessBoonChoices = boonChoiceIds;
+      runState.endlessBoonPickedThisFloor = boonChoiceIds.length === 0;
       saveCodex();
       saveRun();
       openFinalVictoryModal(goldEarned, true);
@@ -1284,6 +1384,7 @@ window.Hakimi.App = (function () {
     // 隐藏第六章第 44 关（6-4 真最终 BOSS）：触发 5 职业分支好莱坞真结局！
     if (stageNum === 43) {
       runState.completed = true;
+      runState.maxUnlockedStage = Math.max(runState.maxUnlockedStage || 0, 44);
       codex.trueWins = (codex.trueWins || 0) + 1;
       codex.maxStageReached = 44;
       saveCodex();
@@ -1791,8 +1892,11 @@ window.Hakimi.App = (function () {
       defPanel.classList.remove('hidden');
     }
 
-    $('btn-result-primary').textContent = '⚔️ 重战当前关卡 (Space)';
-    $('btn-result-primary').onclick = () => startStage(runState.currentStage);
+    const inEndless = !!(runState && runState.endlessFloor > 0);
+    $('btn-result-primary').textContent = inEndless
+      ? `重战神域第 ${runState.endlessFloor} 层 (Space)`
+      : '⚔️ 重战当前关卡 (Space)';
+    $('btn-result-primary').onclick = () => startStage(runState.currentStage, inEndless);
     $('modal-result').classList.remove('hidden');
   }
 
@@ -1821,6 +1925,9 @@ window.Hakimi.App = (function () {
     grantExperience,
     hideTooltip,
     isSanctumUnlocked,
+    isEndlessUnlocked,
+    canRunEnterEndless,
+    enterEndlessFromMenu,
     getNextStageNum,
     openPrologueCinema,
     closeAllModals,
@@ -1987,6 +2094,13 @@ window.Hakimi.App = (function () {
       btnTitleCont.addEventListener('click', () => {
         if (Audio.unlock) Audio.unlock();
         resumeRun();
+      });
+    }
+    const btnTitleEndless = $('btn-title-endless');
+    if (btnTitleEndless) {
+      btnTitleEndless.addEventListener('click', () => {
+        if (Audio.unlock) Audio.unlock();
+        enterEndlessFromMenu(false);
       });
     }
     const btnTitleNew = $('btn-title-new');
@@ -2293,7 +2407,12 @@ window.Hakimi.App = (function () {
           closeAllModals();
           if (runState) {
             showScreen('battle');
-            startStage(runState.currentStage || 0);
+            if ((runState.endlessFloor || 0) > 0) {
+              if (runState.endlessFloorCleared) window.Hakimi.startEndlessRiftFloor(runState.endlessFloor + 1);
+              else startStage(runState.currentStage, true);
+            } else {
+              startStage(runState.currentStage || 0);
+            }
           } else {
             showScreen('title');
           }

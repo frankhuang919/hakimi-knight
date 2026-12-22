@@ -1242,7 +1242,34 @@ window.Hakimi.createUIModals = function (appCtx) {
 
     const ch = CHAPTERS[mapChapterTab];
     const board = $('map-content');
+    const rsMap = appCtx.getRunState();
+    const codexMap = appCtx.getCodex();
+    const runEndlessReady = appCtx.canRunEnterEndless ? appCtx.canRunEnterEndless(rsMap) : false;
+    const accEndlessOpen = appCtx.isEndlessUnlocked ? appCtx.isEndlessUnlocked() : runEndlessReady;
+    const bestEndless = (codexMap && codexMap.bestEndlessFloor) || 0;
+    const curEndlessF = (rsMap && rsMap.endlessFloor > 0)
+      ? (rsMap.endlessFloorCleared ? rsMap.endlessFloor + 1 : rsMap.endlessFloor)
+      : 0;
+    const endlessReadyBannerHtml = runEndlessReady
+      ? `<div class="map-endless-banner">
+          <div class="map-endless-info">
+            <div class="map-endless-title-row">
+              <span class="map-endless-title">神域无尽试炼</span>
+              <span class="map-endless-badge">${bestEndless > 0 ? `最高第 ${bestEndless} 层` : '终局已解封'}</span>
+            </div>
+            <div class="map-endless-desc">五大终章首领随机轮换，10 层起双词缀，每 5 层双首领同屏必掉高阶饰品与额外星辰碎片。</div>
+          </div>
+          <div class="map-endless-actions">
+            ${curEndlessF > 0
+              ? `<button type="button" id="btn-map-endless-go" class="btn btn-gold btn-sm">继续第 ${curEndlessF} 层</button>
+                 <button type="button" id="btn-map-endless-reset" class="btn btn-outline btn-sm">重开第 1 层</button>`
+              : `<button type="button" id="btn-map-endless-go" class="btn btn-gold btn-sm">直达神域第 1 层</button>`}
+          </div>
+        </div>`
+      : '';
+
     board.innerHTML = `
+      ${endlessReadyBannerHtml}
       <div class="map-board-banner">
         <div>
           <h3>${ch.name}</h3>
@@ -1250,6 +1277,15 @@ window.Hakimi.createUIModals = function (appCtx) {
         </div>
       </div>
     `;
+
+    const btnMapEndGo = $('btn-map-endless-go');
+    if (btnMapEndGo && appCtx.enterEndlessFromMenu) {
+      btnMapEndGo.onclick = () => appCtx.enterEndlessFromMenu(curEndlessF <= 0);
+    }
+    const btnMapEndReset = $('btn-map-endless-reset');
+    if (btnMapEndReset && appCtx.enterEndlessFromMenu) {
+      btnMapEndReset.onclick = () => appCtx.enterEndlessFromMenu(true);
+    }
 
     ch.groups.forEach((grp, gIdx) => {
       const wrap = document.createElement('div');
@@ -1278,6 +1314,21 @@ window.Hakimi.createUIModals = function (appCtx) {
       });
       board.appendChild(wrap);
     });
+
+    if (!runEndlessReady && accEndlessOpen) {
+      const lockHint = document.createElement('div');
+      lockHint.className = 'map-endless-banner is-locked';
+      lockHint.innerHTML = `
+        <div class="map-endless-info">
+          <div class="map-endless-title-row">
+            <span class="map-endless-title">神域无尽试炼</span>
+            ${bestEndless > 0 ? `<span class="map-endless-badge">历史最高第 ${bestEndless} 层</span>` : ''}
+          </div>
+          <div class="map-endless-desc">当前骑士通关第六章第 44 关后，即可随时从此处直达神域挑战。</div>
+        </div>
+      `;
+      board.appendChild(lockHint);
+    }
   }
 
   // ---- 3A 骑士典籍（双页签：6职业树状独立进化树 + 15大传说神器殿堂） ----
@@ -1476,21 +1527,46 @@ window.Hakimi.createUIModals = function (appCtx) {
         </div>`
       : '';
 
-    const boonCount = (isEndlessWin && Array.isArray(rsNow.endlessBoons)) ? rsNow.endlessBoons.length : 0;
-    const boonChoices = (isEndlessWin && Array.isArray(rsNow.pendingEndlessBoonChoices)) ? rsNow.pendingEndlessBoonChoices : [];
+    const boonCounts = (isEndlessWin && window.Hakimi.getEndlessBoonCounts)
+      ? window.Hakimi.getEndlessBoonCounts(rsNow.endlessBoons)
+      : {};
+    const boonCount = (isEndlessWin && Array.isArray(rsNow.endlessBoons))
+      ? (window.Hakimi.normalizeEndlessBoonIds ? window.Hakimi.normalizeEndlessBoonIds(rsNow.endlessBoons).length : rsNow.endlessBoons.length)
+      : 0;
+    const rawChoices = (isEndlessWin && Array.isArray(rsNow.pendingEndlessBoonChoices)) ? rsNow.pendingEndlessBoonChoices : [];
+    const boonChoices = rawChoices
+      .map((c) => (window.Hakimi.getEndlessBoonById ? window.Hakimi.getEndlessBoonById(c) : c))
+      .filter(Boolean);
+    const maxBoonStacks = window.Hakimi.ENDLESS_BOON_MAX_STACKS || 5;
+    const diminishArr = window.Hakimi.ENDLESS_BOON_DIMINISH || [1, 1, 0.7, 0.7, 0.5];
+    const fullBoonBonus = (isEndlessWin && rsNow.endlessBoonFullBonus) ? rsNow.endlessBoonFullBonus : 0;
     const boonsHtml = (isEndlessWin && boonChoices.length > 0)
       ? `<div id="endless-boon-wrap" style="margin-top:10px;text-align:left;">
           <div style="font-size:12px;color:#e8c973;font-weight:700;margin-bottom:6px;">
-            神域赐福（3 选 1，仅本轮神域生效 · 当前已叠加 ${boonCount} 层）
+            神域赐福（3 选 1，单种上限 ${maxBoonStacks} 层，当前总计 ${boonCount} 层）
           </div>
           <div class="endless-boon-grid">
-            ${boonChoices.map((b, idx) => `
+            ${boonChoices.map((b, idx) => {
+              const curSt = boonCounts[b.id] || 0;
+              const capSt = b.maxStacks || maxBoonStacks;
+              const nextRate = diminishArr[curSt] !== undefined ? diminishArr[curSt] : 0.5;
+              const rateHint = nextRate < 1 ? `<div style="font-size:10.5px;color:#e0b76a;margin-top:2px;">高层递减：本层按 ${Math.round(nextRate * 100)}% 生效</div>` : '';
+              return `
               <button type="button" class="endless-boon-card" data-boon-idx="${idx}" style="text-align:left;padding:9px 10px;border-radius:8px;border:1px solid rgba(212,160,23,0.42);background:rgba(24,17,36,0.92);color:#f3ecf8;cursor:pointer;">
-                <div style="font-size:13px;font-weight:800;color:#ffd166;">${b.name}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span style="font-size:13px;font-weight:800;color:#ffd166;">${b.name}</span>
+                  <span class="boon-stack-tag" style="font-size:10.5px;color:#f6df9d;opacity:0.9;">${curSt}/${capSt} 层</span>
+                </div>
                 <div style="font-size:11px;color:#c9bce0;margin-top:3px;">${b.short}</div>
+                ${rateHint}
               </button>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
+        </div>`
+      : (isEndlessWin && fullBoonBonus > 0)
+      ? `<div style="margin-top:10px;padding:8px 12px;border:1px solid rgba(212,160,23,0.45);border-radius:8px;background:rgba(36,24,14,0.52);font-size:12px;color:#f5d782;text-align:left;">
+          全部神域赐福均已修满 ${maxBoonStacks} 层上限，本层自动折算额外星辰碎片 +${fullBoonBonus}。
         </div>`
       : '';
 
@@ -1501,8 +1577,8 @@ window.Hakimi.createUIModals = function (appCtx) {
       <div class="ending-kicker">${kicker}</div>
       ${beatsHtml}
       <div class="ending-stats">
-        <div><b>神话血统传记：</b>${appCtx.getRunState().evolutionNames.join(' › ')}</div>
-        <div><b>通关耗时：</b>${m}分${s}秒 ｜ <b>无上限饰品：</b>${appCtx.getRunState().accessories.length} 件 ｜ <b>终战赏金：</b>+${goldEarned} 金</div>
+        <div><b>神话血统传记：</b>${(appCtx.getRunState().evolutionNames || [cls.name]).join(' › ')}</div>
+        <div><b>通关耗时：</b>${m}分${s}秒 ｜ <b>无上限饰品：</b>${(appCtx.getRunState().accessories || []).length} 件 ｜ <b>终战赏金：</b>+${goldEarned} 金</div>
       </div>
     `;
     if (isEndlessWin && boonChoices.length > 0) {
@@ -1514,24 +1590,30 @@ window.Hakimi.createUIModals = function (appCtx) {
           if (!rs || rs.endlessBoonPickedThisFloor) return;
           const idx = Number(btn.getAttribute('data-boon-idx'));
           const picked = boonChoices[idx];
-          if (!picked) return;
+          if (!picked || !picked.id) return;
           if (!Array.isArray(rs.endlessBoons)) rs.endlessBoons = [];
-          rs.endlessBoons.push(picked);
+          rs.endlessBoons.push(picked.id);
+          if (window.Hakimi.normalizeEndlessBoonIds) {
+            rs.endlessBoons = window.Hakimi.normalizeEndlessBoonIds(rs.endlessBoons);
+          }
           rs.endlessBoonPickedThisFloor = true;
           appCtx.saveRun();
           Audio.click();
+          const newCounts = window.Hakimi.getEndlessBoonCounts ? window.Hakimi.getEndlessBoonCounts(rs.endlessBoons) : {};
           cards.forEach((other, oi) => {
             other.disabled = true;
             if (oi === idx) {
               other.style.borderColor = '#ffd166';
               other.style.background = 'rgba(84,54,14,0.68)';
+              const tagEl = other.querySelector('.boon-stack-tag');
+              if (tagEl) tagEl.textContent = `${newCounts[picked.id] || 1}/${picked.maxStacks || maxBoonStacks} 层`;
             } else {
               other.style.opacity = '0.45';
             }
           });
           const titleEl = wrap.querySelector('div');
           if (titleEl) {
-            titleEl.textContent = `已选定「${picked.name}」（当前已叠加 ${rs.endlessBoons.length} 层）`;
+            titleEl.textContent = `已选定「${picked.name}」（当前总计 ${rs.endlessBoons.length} 层）`;
           }
         };
       });
@@ -1543,8 +1625,8 @@ window.Hakimi.createUIModals = function (appCtx) {
       large: true,
       circle: false,
       fallback: {
-        color: cls.color, accent: cls.accent, eyeColor: appCtx.getRunState().visual.eyeColor || cls.eyeColor,
-        helmet: cls.helmet, weapon: cls.weapon, visual: appCtx.getRunState().visual, gearVisual: Renderer.buildGearVisual(appCtx.getRunState()),
+        color: cls.color, accent: cls.accent, eyeColor: (appCtx.getRunState().visual && appCtx.getRunState().visual.eyeColor) || cls.eyeColor,
+        helmet: cls.helmet, weapon: cls.weapon, visual: appCtx.getRunState().visual || {}, gearVisual: Renderer.buildGearVisual(appCtx.getRunState()),
         tier: appCtx.getRunState().tier, expression: 'victory',
       },
     });

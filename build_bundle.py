@@ -226,7 +226,34 @@ const bag5 = H.rollMerchantBag(0);
 assert(bag5.length === 5, 'Merchant bag must roll 5 items');
 assert((H.ENEMIES.swarm_larva.traits.eggEvery || 1) === 1 && (H.ENEMIES.swarm_drone.traits.eggEvery || 1) === 1, 'Swarm enemies must lay eggs every turn');
 
-console.log('SMOKE_TEST_OK: v29.0 (10 classes + 44 stages + 60 skins + custom quiz + 100% wheel + 7 unique super artifacts + 4 elixirs + eggEvery=1) passed headless!');
+// 7. 验证 v30.5 P1：神域赐福短 ID 归一化、旧存档兼容、单种 5 层上限与阶梯递减 [1,1,0.7,0.7,0.5]、第2/6章数值校准
+const legacyBoons = [
+  { id: 'boon_blade', name: '神域锋刃', effect: { atkPct: 0.18 } },
+  'boon_blade', 'boon_blade', 'boon_blade', 'boon_blade', 'boon_blade', 'boon_blade', // 超出 5 层应自动截断
+];
+const normIds = H.normalizeEndlessBoonIds(legacyBoons);
+assert(normIds.length === 5 && normIds.every((x) => x === 'boon_blade'), 'Expected boon_blade capped at 5 ID strings');
+const rolledAfterCap = H.rollEndlessBoonChoices(normIds, 3);
+assert(rolledAfterCap.length === 3 && !rolledAfterCap.includes('boon_blade'), 'Maxed boon must be excluded from roll');
+const allMaxed = [];
+H.ENDLESS_BOONS.forEach((b) => { for (let i = 0; i < 5; i++) allMaxed.push(b.id); });
+assert(H.rollEndlessBoonChoices(allMaxed, 3).length === 0, 'All 40 stacks maxed should return empty choice pool');
+
+const baseNoBoon = H.computePlayerStats({ classId: 'heavy', level: 20, pathIndices: [], skillLevels: [1, 1, 1], equipped: {}, accessories: [], endlessFloor: 3, endlessBoons: [] });
+const with5Blades = H.computePlayerStats({ classId: 'heavy', level: 20, pathIndices: [], skillLevels: [1, 1, 1], equipped: {}, accessories: [], endlessFloor: 3, endlessBoons: legacyBoons });
+// 5 层阶梯递减：1 + 1 + 0.7 + 0.7 + 0.5 = 3.9 倍单层 (3.9 * 0.18 = +70.2%)，而非无限加法 7 * 0.18 = +126%
+assert(with5Blades.atk === Math.round(baseNoBoon.atk * (1 + 0.18 * 3.9)), `Diminishing atk mismatch: ${with5Blades.atk} vs ${Math.round(baseNoBoon.atk * (1 + 0.18 * 3.9))}`);
+H.PlayerStats.saveRun({ classId: 'heavy', level: 20, currentStage: 43, maxUnlockedStage: 44, endlessFloor: 3, endlessBoons: legacyBoons, pendingEndlessBoonChoices: [{ id: 'boon_star' }] });
+const savedSlim = JSON.parse(ctx.localStorage.getItem(H.PlayerStats.SAVE_KEY));
+assert(savedSlim.endlessBoons.length === 5 && typeof savedSlim.endlessBoons[0] === 'string' && savedSlim.pendingEndlessBoonChoices[0] === 'boon_star', 'Save normalization failed');
+
+// 验证第 2 章鬼魂攻击温和回调 & 第 6 章 6-2 伴生魔眼 / 6-3 三灾化身终局补强
+assert(H.ENEMIES.boss_phantom_duke.atk >= 145 && H.ENEMIES.boss_phantom_duke.atk <= 165, `Unexpected Ch2 duke atk: ${H.ENEMIES.boss_phantom_duke.atk}`);
+assert(H.ENEMIES.boss_tri_blood.atk >= 580, `Expected 6-3 tri_blood atk >= 580, got ${H.ENEMIES.boss_tri_blood.atk}`);
+const b62 = H.Battle.createBattle(mockCanvas, sampleRun, 5, 0, 1, {});
+assert(b62.state.enemies[1].atk >= 480, `Expected 6-2 companion abyss_eye scaled atk >= 480, got ${b62.state.enemies[1].atk}`);
+
+console.log('SMOKE_TEST_OK: v29.0 (10 classes + 44 stages + 60 skins + custom quiz + 100% wheel + 7 unique super artifacts + 4 elixirs + eggEvery=1 + v30.5 P1 endless & balance) passed headless!');
 '''
     res = subprocess.run(['node', '-e', smoke_js, ROOT], capture_output=True, text=True, encoding='utf-8')
     if res.stdout:

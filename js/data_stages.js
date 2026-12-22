@@ -33,8 +33,8 @@ window.Hakimi.CHAPTERS = [
     id: 2,
     key: 'ghost',
     name: '第二章 · 鬼魂降临',
-    subtitle: '亡灵复活增至5次 · 每次复活召唤【幽冥鬼兵】 · 破防/超载可超度！',
-    mechanicHint: '👻 强化亡灵生态：鬼魂战死有概率当场复活（单怪最多 5 次），且每次复活立即召唤 1 只无复活次数的【幽冥鬼兵】！处于【BREAK 破防】或【🔥战魂超载】状态下斩杀可直接【✨圣光超度】封印复活！',
+    subtitle: '亡灵最多复活3次 · 每次复活召唤【幽冥鬼兵】 · 破防/超载可超度！',
+    mechanicHint: '👻 强化亡灵生态：鬼魂战死有概率当场复活（单怪最多 3 次），且每次复活立即召唤 1 只无复活次数的【幽冥鬼兵】！处于【BREAK 破防】或【🔥战魂超载】状态下斩杀可直接【✨圣光超度】封印复活！',
     groups: [
       {
         name: '第 3 组 · 迷雾坟场',
@@ -505,7 +505,7 @@ window.Hakimi.ENEMIES = {
     intents: ['demon_hex', 'vamp_bite', 'ultimate'],
   },
   boss_false_dawn: {
-    name: '原初星神 · 虚伪圣光', hp: 28500, atk: 515, def: 132, armorPen: 0.44, maxSingleHitPct: 0.22, gold: 5000, isBoss: true, isFinal: true, isTrueFinal: true,
+    name: '原初星神 · 虚伪圣光', hp: 31500, atk: 555, def: 132, armorPen: 0.44, maxSingleHitPct: 0.22, gold: 5000, isBoss: true, isFinal: true, isTrueFinal: true,
     color: '#f8e6b4', eyeColor: '#ffd700', style: 'sanctum', helmet: 'popecrown', weapon: 'judgestaff', size: 1.72,
     traits: { dualStance: true, demon: true, sanctumThorns: 0.18 },
     intents: ['shield', 'heavy', 'ultimate', 'demon_hex'],
@@ -568,12 +568,15 @@ window.Hakimi.ENEMY_SKILLS = {
     if (!tpl.isEgg && !tpl.isThrall && !tpl.isGhostSoldier) {
       const isTri = id.startsWith('boss_tri_');
       if (isTri) {
-        // 6-3 永夜三灾化身已自带终局面板，不再吃二次缩放
+        // v30.5 补齐 6-3 永夜三灾化身终局团本压迫感（衔接第 5 章末与 6-1/6-2 强度）
+        tpl.hp = Math.round(tpl.hp * 1.42);
+        tpl.atk = Math.round(tpl.atk * 1.50);
+        if (tpl.gold) tpl.gold = Math.round(tpl.gold * 0.75);
       } else if (tpl.style === 'swarm' || tpl.style === 'ghost') {
         const hpScale = tpl.style === 'swarm' ? (tpl.isBoss ? 1.45 : 1.35) : (tpl.isBoss ? 1.48 : 1.42);
-        const atkScale = tpl.style === 'swarm' ? (tpl.isBoss ? 1.25 : 1.28) : (tpl.isBoss ? 2.15 : 2.12);
+        const atkScale = tpl.style === 'swarm' ? (tpl.isBoss ? 1.25 : 1.28) : (tpl.isBoss ? 1.80 : 1.76);
         const defScale = tpl.style === 'swarm' ? 1.05 : 1.18;
-        tpl.armorPen = tpl.style === 'swarm' ? 0 : 0.15;
+        tpl.armorPen = tpl.style === 'swarm' ? 0 : 0.12;
         tpl.hp = Math.round(tpl.hp * hpScale);
         tpl.atk = Math.round(tpl.atk * atkScale);
         tpl.def = Math.round(tpl.def * defScale);

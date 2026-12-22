@@ -124,8 +124,24 @@ window.Hakimi.Battle = (function () {
 
     function createEnemyUnit(eid, x, y) {
       const tpl = ENEMIES[eid];
-      const thrallScale = tpl.isThrall ? (chapterIdx >= 4 ? 1.55 : 1) : 1;
-      const eggScale = tpl.isEgg ? (1 + chapterIdx * 0.25) : 1;
+      const thrallScale = tpl.isThrall ? (chapterIdx >= 5 ? 2.15 : chapterIdx >= 4 ? 1.60 : 1) : 1;
+      const eggScale = tpl.isEgg ? (1 + chapterIdx * 0.32) : 1;
+      const lateSummonHp = tpl.isGhostSoldier
+        ? (chapterIdx >= 5 ? 9.0 : chapterIdx >= 4 ? 6.5 : 1)
+        : ((eid === 'swarm_larva' || eid === 'swarm_adv_larva') && chapterIdx >= 4)
+        ? (chapterIdx >= 5 ? 7.5 : 5.5)
+        : (chapterIdx >= 5 && tpl.style === 'abyss' && !tpl.isBoss)
+        ? 2.85
+        : 1;
+      const lateSummonAtk = tpl.isGhostSoldier
+        ? (chapterIdx >= 5 ? 8.5 : chapterIdx >= 4 ? 6.2 : 1)
+        : ((eid === 'swarm_larva' || eid === 'swarm_adv_larva') && chapterIdx >= 4)
+        ? (chapterIdx >= 5 ? 7.5 : 5.5)
+        : (chapterIdx >= 5 && tpl.style === 'abyss' && !tpl.isBoss)
+        ? 2.35
+        : 1;
+      const lateSummonDef = lateSummonHp > 1 ? (chapterIdx >= 5 ? 2.6 : 2.0) : 1;
+      const latePenFloor = (chapterIdx >= 5 && lateSummonAtk > 1) ? 0.34 : 0;
       // v18.0 暴雪级后期动态压迫感：若玩家在第 4~6 章装备极度成型，首领智能提升血量以保证 6~10 回合史诗对决而非 2 回合秒杀！
       const endgameAdapt = (tpl.isBoss && chapterIdx >= 3 && computed.atk > 260)
         ? (1 + Math.min(1.4, (computed.atk - 260) / 340))
@@ -146,9 +162,9 @@ window.Hakimi.Battle = (function () {
         if (af.penBonus) affPenBonus += af.penBonus;
       });
       const endlessScale = endlessFloor > 0 ? (1 + (endlessFloor - 1) * 0.22) * affHpMult : 1;
-      const baseHp = Math.round(tpl.hp * thrallScale * eggScale * endgameAdapt * endlessScale * (mut && mut.enemyHpMult ? mut.enemyHpMult : 1));
-      const baseAtk = Math.round(tpl.atk * thrallScale * (1 + Math.max(0, endlessFloor - 1) * 0.14) * affAtkMult * (state.enemyAtkMult || 1));
-      const baseDef = Math.round(tpl.def * affDefMult * (mut && mut.enemyDefMult ? mut.enemyDefMult : 1));
+      const baseHp = Math.round(tpl.hp * thrallScale * lateSummonHp * eggScale * endgameAdapt * endlessScale * (mut && mut.enemyHpMult ? mut.enemyHpMult : 1));
+      const baseAtk = Math.round(tpl.atk * thrallScale * lateSummonAtk * (1 + Math.max(0, endlessFloor - 1) * 0.14) * affAtkMult * (state.enemyAtkMult || 1));
+      const baseDef = Math.round(tpl.def * lateSummonDef * affDefMult * (mut && mut.enemyDefMult ? mut.enemyDefMult : 1));
       const poiseBase = tpl.isEgg ? 0 : tpl.isFinal ? 12 : tpl.isBoss ? (chapterIdx >= 3 ? 9 : 7) : (3 + Math.floor(chapterIdx * 0.6));
       const poiseFinal = poiseBase > 0 ? Math.max(2, poiseBase + affPoiseDelta + (mut && mut.enemyPoiseDelta ? mut.enemyPoiseDelta : 0)) : 0;
       const u = {
@@ -158,7 +174,7 @@ window.Hakimi.Battle = (function () {
         hp: baseHp,
         atk: baseAtk,
         def: baseDef,
-        armorPen: (tpl.armorPen || 0) + affPenBonus,
+        armorPen: Math.max(latePenFloor, tpl.armorPen || 0) + affPenBonus,
         maxSingleHitPct: tpl.maxSingleHitPct || 0,
         gold: tpl.gold,
         baseName: tpl.name,

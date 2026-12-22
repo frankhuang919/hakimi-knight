@@ -948,6 +948,31 @@ html, body {
 .map-board-banner h3 { font-size: 18px; color: var(--gold); letter-spacing: 2px; }
 .map-board-banner p { font-size: 12px; color: var(--cyan); }
 
+.map-endless-banner {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 12px 16px; border-radius: 12px;
+  border: 1.5px solid rgba(255, 209, 102, 0.55);
+  background: linear-gradient(135deg, rgba(64, 42, 14, 0.58) 0%, rgba(24, 16, 36, 0.92) 100%);
+  box-shadow: 0 0 20px rgba(255, 209, 102, 0.12);
+}
+.map-endless-banner.is-locked {
+  border-color: rgba(148, 138, 168, 0.35);
+  background: rgba(20, 15, 30, 0.65);
+  box-shadow: none;
+}
+.map-endless-info { flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px; }
+.map-endless-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.map-endless-title { font-size: 16px; font-weight: 800; color: #ffd166; letter-spacing: 1.5px; }
+.map-endless-banner.is-locked .map-endless-title { color: #cbbde2; }
+.map-endless-badge {
+  font-size: 11px; font-weight: 700; color: #f6df9d;
+  padding: 2px 9px; border-radius: 999px;
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  background: rgba(44, 28, 10, 0.72);
+}
+.map-endless-desc { font-size: 12px; color: #d5cae8; line-height: 1.45; }
+.map-endless-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
 .node-track-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .node-track-label { font-size: 12px; font-weight: 800; color: var(--gold); margin-bottom: 8px; }
 .node-link { flex: 1; height: 3px; background: #3b314a; border-radius: 2px; }
@@ -1517,6 +1542,14 @@ html, body {
 .title-blade-item.is-primary { color: #f8e6b4; }
 .title-blade-item.is-primary .tb-main { font-size: 19px; font-weight: 900; }
 .title-blade-item.is-continue { color: #f6df9d; }
+.title-blade-item.is-endless {
+  color: #ffd97d;
+  text-shadow: 0 0 16px rgba(255, 209, 102, 0.32), 0 2px 6px rgba(0, 0, 0, 0.82);
+}
+.title-blade-item.is-endless.is-locked-hint {
+  color: rgba(226, 208, 168, 0.72);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.78);
+}
 .title-blade-item.is-quiet { color: rgba(204, 194, 178, 0.6); }
 .title-blade-item.is-quiet .tb-main { font-size: 14px; letter-spacing: 6px; text-indent: 6px; }
 
